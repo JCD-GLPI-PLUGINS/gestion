@@ -1,11 +1,14 @@
 <?php
 include ('../../../inc/includes.php'); // Inclure les fichiers nécessaires de GLPI
 require_once('../vendor/autoload.php'); // Utiliser le chargement automatique de Composer
+
 require_once '../inc/SharePointGraph.php';
 
 global $DB, $CFG_GLPI;
 
 use setasign\Fpdi\Fpdi;
+use setasign\Fpdi\PdfParser\StreamReader;
+
 $sharepoint = new PluginGestionSharepoint();
 $config = new PluginGestionConfig();
 
@@ -102,7 +105,8 @@ if ($config->fields['ConfigModes'] == 0){
 // Créer un nouvel objet FPDI / ajouter signature
 $pdf = new FPDI();
 try {
-    $pageCount = $pdf->setSourceFile($existingPdfPath);
+    $stream = StreamReader::createByFile($existingPdfPath);
+    $pageCount = $pdf->setSourceFile($stream);
     $targetPage = $pageCount > 1 ? $pageCount : 1; // Utilisez la dernière page si plusieurs pages, sinon la première
 
     for ($i = 1; $i <= $pageCount; $i++) {
@@ -225,6 +229,3 @@ if ($pdf->Output('F', $outputPath) === '') {
 
 //Html::back();
 ?>
-
-
-Erreur lors de l'importation du fichier PDF : This PDF document probably uses a compression technique which is not supported by the free parser shipped with FPDI. (See https://www.setasign.com/fpdi-pdf-parser for more details)
