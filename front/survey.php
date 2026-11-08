@@ -117,6 +117,7 @@ if ($gestion->canView()) {
    }
    echo '</div></div>';
 
+   PluginGestionSurvey::ensureDefaultDisplay();
    Search::show('PluginGestionSurvey');
 
    if (Session::haveRight('plugin_gestion_survey', CREATE)) {

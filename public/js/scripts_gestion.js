@@ -15,6 +15,9 @@ function gestion_getCriFormTitle(response, params) {
       if (/id="gcm_rp"[^>]*checked/.test(html)) {
          return __('Signature du rapport', 'gestion');
       }
+      if (/id="gcm_bl"[^>]*checked/.test(html)) {
+         return __('Signature du bon de livraison', 'gestion');
+      }
       return __('Signature Rapport + BL', 'gestion');
    }
 
@@ -285,6 +288,11 @@ function gestion_switchCombinedMode(radio) {
          data: { action: 'showCriForm', params: p, modal: blId }
       }).done(function (html) {
          $(container).html(html); // jQuery .html() => execute/charge les scripts du formulaire
+         // Titre de la fenêtre selon le choix (BL seul, rapport, Rapport + BL)
+         var $title = $(container).closest('.modal').find('.modal-title').first();
+         if ($title.length) {
+            $title.text(gestion_getCriFormTitle(html, p));
+         }
       }).fail(function () {
          alert('Impossible de charger le formulaire.');
       });
@@ -1345,141 +1353,6 @@ function initializeSignatureGestion(uniqId) {
   function isTicketPage() {
     const path = (location && location.pathname) ? location.pathname : '';
     return /ticket\.form\.php$/i.test(path) || /\/front\/ticket\.form\.php$/i.test(path) || /ticket\.form\.php/i.test(path);
-  }
-
-  function injectHtmlWithScripts($container, html) {
-    $container.html(html);
-    $container.find('script').each(function(){
-      const src = this.getAttribute('src');
-      if (src) {
-        // Déjà chargé globalement, on évite les doublons.
-        return;
-      }
-      const code = this.text || this.textContent || this.innerText || '';
-      if (code.trim() !== '') {
-        try { (0, eval)(code); } catch (e) { console.error(e); }
-      }
-    });
-  }
-
-  function openSignatureModal(ctx) {
-    const modalId = 'gestion-task-signature-dialog';
-    const hasMultipleBL = Array.isArray(ctx.bls) && ctx.bls.length > 1;
-
-    let blOptions = '';
-    if (Array.isArray(ctx.bls)) {
-      ctx.bls.forEach(b => {
-        const sel = (b.id === ctx.default_bl_id) ? ' selected' : '';
-        blOptions += `<option value=\"${b.id}\"${sel}>${b.label}</option>`;
-      });
-    }
-
-    const defaultMode = ctx.default_mode || (ctx.rp_active ? 'both' : 'bl');
-    const radioHtml = ctx.rp_active ? `
-      <div class="mb-3">
-        <label class="form-label mb-1">Mode de signature</label>
-        <div class="d-flex flex-wrap gap-3">
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="gestion_sig_mode" id="gestion_sig_mode_rp" value="rp" ${defaultMode === 'rp' ? 'checked' : ''}>
-            <label class="form-check-label" for="gestion_sig_mode_rp">Signature Rapport</label>
-          </div>
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="gestion_sig_mode" id="gestion_sig_mode_both" value="both" ${defaultMode === 'both' ? 'checked' : ''}>
-            <label class="form-check-label" for="gestion_sig_mode_both">Signature Rapport + BL</label>
-          </div>
-        </div>
-      </div>
-    ` : '';
-
-    const blSelectHtml = hasMultipleBL ? `
-      <div class=\"mb-3\">
-        <label class=\"form-label mb-1\">Sélection du BL</label>
-        <select id=\"gestion_sig_bl_select\" class=\"form-select\">${blOptions}</select>
-      </div>
-    ` : '';
-
-    const loadingHtml = `
-      <div class="d-flex align-items-center gap-2 text-muted">
-        <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
-        <span>Chargement...</span>
-      </div>
-    `;
-
-    const body = `
-      <div id=\"gestion-task-signature-modal\" data-ticket-id=\"${ctx.ticket_id}\">
-        ${radioHtml}
-        ${blSelectHtml}
-        <div id=\"gestion-task-signature-container\">
-          ${loadingHtml}
-        </div>
-      </div>
-    `;
-
-    glpi_html_dialog({
-      title: defaultMode === 'both'
-         ? 'Signature Rapport + BL'
-         : (defaultMode === 'rp' ? 'Signature du rapport' : 'Signature du bon de livraison'),
-      body: body,
-      id: modalId,
-      show: function(){
-        const $modal = $('#gestion-task-signature-modal');
-        const $container = $('#gestion-task-signature-container');
-        const $blSelect = $('#gestion_sig_bl_select');
-
-        function currentMode() {
-          if (!ctx.rp_active) return 'bl';
-          const v = $modal.find('input[name=\"gestion_sig_mode\"]:checked').val();
-          return v || defaultMode;
-        }
-
-        function currentBlId() {
-          const v = $blSelect.length ? parseInt($blSelect.val(), 10) : (ctx.default_bl_id || 0);
-          return isNaN(v) ? 0 : v;
-        }
-
-        function loadForm() {
-          const mode = currentMode();
-          const blId = currentBlId();
-
-          // BL requis sauf mode RP
-          if (mode !== 'rp' && !blId) {
-            $container.html('<div class=\"alert alert-warning\">BL manquant.</div>');
-            return;
-          }
-
-          // Afficher/masquer le dropdown BL selon le mode
-          if ($blSelect.length) {
-            $blSelect.closest('.mb-3').toggle(mode !== 'rp');
-          }
-
-          $container.html(loadingHtml);
-          $.ajax({
-            url: root + '/ajax/task_signature_form.php',
-            method: 'POST',
-            data: { ticket_id: ctx.ticket_id, mode: mode, bl_id: blId },
-            dataType: 'html'
-          }).done(function(html){
-            if (!html || !String(html).trim()) {
-              $container.html('<div class=\"alert alert-warning\">Réponse vide du serveur.</div>');
-              return;
-            }
-            injectHtmlWithScripts($container, html);
-          }).fail(function(xhr, status, err){
-            const details = (xhr && xhr.responseText) ? String(xhr.responseText).slice(0, 600) : '';
-            const msg = '<div class=\"alert alert-danger\">Erreur de chargement du formulaire'
-              + (status ? ' (' + status + ')' : '') + '.</div>'
-              + (details ? '<pre style=\"white-space:pre-wrap; font-size:12px; margin-top:6px;\">' + details + '</pre>' : '');
-            $container.html(msg);
-          });
-        }
-
-        $modal.on('change', 'input[name=\"gestion_sig_mode\"]', function(){ loadForm(); });
-        $blSelect.on('change', function(){ loadForm(); });
-
-        // Chargement initial
-        loadForm();
-      }
-    });
   }
 
   $(document).on('submit', 'form', function(){

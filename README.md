@@ -1,5 +1,10 @@
 # Gestion signature PDF (Gestion BL)
 
+> **Documentation complète : https://lrydark.github.io/gestion/** — guide utilisateur (pas à pas, avec captures),
+> guide administrateur (installation, droits, configuration, tablettes, API, dépannage) et documentation
+> développeur (architecture, flux de signature, données, tests). Publiée depuis `docs/` de la branche `GLPI_11` ;
+> elle couvre GLPI 11 (série 1.8.x) et GLPI 12 (série 1.9.x).
+
 Plugin GLPI de gestion et signature de BL PDF (bons de livraison / documents assimilés), avec deux sources de recherche (`Local`, `Sage`), flux de signature web/API, signature déportée (kiosque/appareil), intégrations mobiles et possibilité de flux combiné BL + RP.
 
 Le plugin est un socle métier: il permet de retrouver un document, le lier au ticket, le prévisualiser, le signer, l'archiver/envoyer, et exposer ce flux via APIs pour applications externes.
@@ -333,10 +338,9 @@ La page mobile RP ne force plus « Rapport + BL » en dur : elle interroge
 par bon non signé — elles menaient toutes au même écran ; une entrée annonce le nombre en
 attente.
 
-`ajax/task_signature_form.php` et la fonction JS `openSignatureModal()` (première occurrence,
-vers la ligne 884 de `scripts_gestion.js`) sont du **code mort** : la signature à l'ajout de
-tâche passe par `gestion_loadCriForm` depuis la refonte. Ils sont laissés en place mais ne
-doivent pas servir de modèle — ils ne suivent pas l'arbitrage ci-dessus.
+L'ancienne fenêtre de signature à l'ajout de tâche (`ajax/task_signature_form.php` et la première
+fonction JS `openSignatureModal()`), que rien n'appelait plus depuis la refonte, a été retirée le
+08/11/2026 : la signature à l'ajout de tâche passe par `gestion_loadCriForm`, comme partout.
 
 #### Archivage : dossiers créés, échecs annoncés
 `<Entité>/<année>/<mois>` n'existe pas au premier document du mois : il est créé

@@ -152,4 +152,6 @@ if (isset($_POST["update"])) {
    Html::back();
 }
 
+// Fichier charge depuis une methode de GLPI : $CFG_GLPI n'y est visible qu'avec « global ».
+global $CFG_GLPI;
 Html::redirect($CFG_GLPI["root_doc"] . "/front/config.form.php?forcetab=" . urlencode('PluginGestionConfig$1'));

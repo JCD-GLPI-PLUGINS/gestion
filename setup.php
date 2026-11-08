@@ -11,7 +11,7 @@ define('PLUGIN_GESTION_VERSION', '1.8.4'); // version du plugin
  *
  * À incrémenter à chaque modification d'un fichier de public/js ou public/css.
  */
-define('PLUGIN_GESTION_ASSETS_REV', '46');
+define('PLUGIN_GESTION_ASSETS_REV', '48');
 $_SESSION['PLUGIN_GESTION_VERSION'] = PLUGIN_GESTION_VERSION;
 
 /**
@@ -361,7 +361,7 @@ function plugin_version_gestion() { // fonction version du plugin (verification 
       'name'           => _n('Gestion signature PDF', 'Gestion signature PDF', 2, 'gestion'),
       'version'        => PLUGIN_GESTION_VERSION,
       'author'         => 'REINERT Joris',
-      'homepage'       => 'https://www.jcd-groupe.fr',
+      'homepage'       => 'https://lrydark.github.io/gestion/',
       'requirements'   => [
          'glpi' => [
             'min' => PLUGIN_GESTION_MIN_GLPI,
