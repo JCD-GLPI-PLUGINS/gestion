@@ -2,6 +2,27 @@
 
 ## 1.9.1 — 2026-11-02
 
+### Republication du 08/11/2026 (même numéro de version)
+
+Copier les fichiers suffit : aucune modification de base. La révision des fichiers JS est montée : les navigateurs
+rechargent le nouveau script d'eux-mêmes.
+
+- **Liste « Signature des documents »** : colonnes par défaut (ticket, signé, date de signature, signataire,
+  technicien, bouton de signature) quand personne n'en a encore choisi ; une installation neuve n'affichait que le
+  nom, l'entité et la date de création. Les colonnes déjà choisies ne changent pas.
+- **Fiche d'un bon** : le titre affiche le nom du bon (« N/A » avant) ; libellé « Nom du document » corrigé.
+- **Fenêtre de signature** : le titre suit le choix (« Signature du bon de livraison », « Signature du rapport »,
+  « Signature Rapport + BL ») et se met à jour quand on change de choix ; il restait « Signature Rapport + BL ».
+- **Règlement au comptoir** : la fenêtre n'affiche plus « Montant TTC : Fonctionnalité en cours d'intégration € »
+  (montants pas encore lus dans Sage). L'API des applications ne change pas.
+- **Configuration** : coquilles corrigées (« Envoi des PDF par mail », « Autoriser la connexion à Sage local »,
+  « Paramètre », « Mode de recherche par défaut », carte Facturation comptoir) ; droits du profil : « Mettre à jour /
+  ajouter / supprimer » au lieu de « Update / Add / Delete ».
+- **Code mort retiré** : l'ancienne fenêtre de signature à l'ajout de tâche (`ajax/task_signature_form.php` et la
+  première fonction `openSignatureModal()` de `scripts_gestion.js`), que rien n'appelait plus.
+- Le lien du plugin (Configuration → Plugins) mène à sa documentation.
+- **Documentation** : https://lrydark.github.io/gestion/ (guides utilisateur, administrateur et développeur).
+
 **À faire après la mise à jour : cliquer « Mettre à jour » dans Configuration → Plugins**, puis vider le cache
 de GLPI (`php bin/console cache:clear`, en tant qu'utilisateur du serveur web).
 

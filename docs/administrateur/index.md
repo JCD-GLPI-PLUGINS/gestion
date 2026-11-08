@@ -1,0 +1,32 @@
+---
+title: Guide administrateur
+nav_order: 3
+has_children: true
+permalink: /administrateur/
+---
+
+# Guide administrateur
+
+Ce guide s'adresse à la personne qui **installe**, **règle** et **ouvre les droits** de Gestion. Il suppose de
+connaître GLPI (profils, entités, notifications, documents).
+
+## Mise en route, dans l'ordre
+
+| Étape | Où | Détail |
+|---|---|---|
+| 1. Installer et activer le plugin | Configuration → Plugins | [Installation](installation.md) |
+| 2. Ouvrir les droits aux profils | Administration → Profils → onglet GESTION | [Droits](droits.md) |
+| 3. Choisir la source des bons (Sage, dossier local) | Configuration → onglet Gestion BL | [Configuration](configuration.md) |
+| 4. Régler l'emplacement de la signature sur vos bons | Même page, *Positionnement des éléments* | [Configuration](configuration.md) |
+| 5. Régler l'envoi par mail et l'archivage | Même page, carte *Gestion* | [Configuration](configuration.md) |
+| 6. Si besoin : tablettes, comptoir, signature à l'ajout de tâche | Même page | [Tablettes, comptoir, tâches](options.md) |
+| 7. Si besoin : applications mobiles | Même page, *API application tierce* | [API et applications](api.md) |
+
+## Les pages de ce guide
+
+- [Installation et mise à jour](installation.md)
+- [Droits par profil](droits.md)
+- [Configuration du plugin](configuration.md)
+- [Tablettes, comptoir, tâches et planning](options.md)
+- [API et applications](api.md)
+- [Dépannage](depannage.md)

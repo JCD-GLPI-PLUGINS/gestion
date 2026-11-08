@@ -39,6 +39,45 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
 
    static string $rightname = "plugin_gestion_survey";
 
+   /**
+    * Titre de la fiche et des listes : le nom du fichier du bon (la table n'a pas de colonne `name`, GLPI
+    * affichait « N/A »).
+    */
+   public static function getNameField() {
+      return 'bl';
+   }
+
+   /** Colonnes de la liste tant que personne n'en a choisi : ticket, signé, date de signature, signataire,
+    *  technicien, bouton de signature (préférences globales de GLPI, utilisateur 0). */
+   const DEFAULT_COLUMNS = [2, 5, 7, 8, 9, 14];
+
+   /**
+    * Pose les colonnes par défaut de la liste si aucune préférence globale n'existe pour ce type : sans elles,
+    * GLPI n'affiche que le nom, l'entité et la date de création. Les préférences personnelles ne bougent pas.
+    */
+   public static function ensureDefaultDisplay(): void {
+      global $DB;
+
+      $count = $DB->request([
+         'COUNT' => 'cpt',
+         'FROM'  => DisplayPreference::getTable(),
+         'WHERE' => ['itemtype' => self::class, 'users_id' => 0],
+      ])->current();
+      if ((int)($count['cpt'] ?? 0) > 0) {
+         return;
+      }
+      $rank = 1;
+      foreach (self::DEFAULT_COLUMNS as $num) {
+         $DB->insert(DisplayPreference::getTable(), [
+            'itemtype'  => self::class,
+            'num'       => $num,
+            'rank'      => $rank++,
+            'users_id'  => 0,
+            'interface' => 'central',
+         ]);
+      }
+   }
+
    static function getTypeName($nb = 0) {
       return _n('Gestion', 'Gestion', $nb, 'gestion');
    }
@@ -322,7 +361,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
 
       if ($isExistingSurvey){
             echo "<tr class='tab_bg_1'>";
-               echo "<td>" . __('Non du document : ') . "</td>";
+               echo "<td>" . __('Nom du document : ') . "</td>";
                echo "<td>";
                echo $this->fields['bl'];
                echo "</td>";  

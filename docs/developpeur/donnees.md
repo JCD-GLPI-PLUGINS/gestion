@@ -1,0 +1,52 @@
+---
+title: Données
+parent: Documentation développeur
+nav_order: 2
+---
+
+# Données
+
+## Tables
+
+| Table | Contenu |
+|---|---|
+| `glpi_plugin_gestion_surveys` | Un bon : `tickets_id`, `entities_id`, `bl` (nom du fichier, sert de titre), `bl_number` (unique, `BL`/`BC` + chiffres), source `save` (`Local`, `Sage`), `url_bl`, `signed`, `users_id` (technicien), `users_ext` (signataire), `doc_id` / `doc_url` / `doc_date` (PDF signé), `tracker`, `relatedInvoiceToBL`, `paid` (comptoir), `comment`, `completion_type`, champs de l'envoi par transporteur (`transport_*`), `zendoc_sent_at`. |
+| `glpi_plugin_gestion_configs` | Une ligne : toute la configuration (carte *Gestion*, positions, Sage, comptoir, signature déportée, tâche, planning). `SageToken` est chiffré avec la clé de GLPI. |
+| `glpi_plugin_gestion_configsfolder` | Dossiers de destination : `folder_name`, `params` (2 ou 3 : archivage local des PDF signés). |
+| `glpi_plugin_gestion_devices` | Tablettes : `serial`, `name`, `ip`, `last_seen`, `status` (`active`, `banned`). |
+| `glpi_plugin_gestion_remote_sign_requests` | Demandes de signature sur tablette : `tickets_id`, `device_serial`, `parameters`, `status`, `signature_base64`, `signer_name`, `signer_email`. |
+| `glpi_plugin_gestion_offline_queue` | Garde des rejeux hors ligne : `uid`, `tickets_id`, `users_id`, `state`, dates, `documents_id`, `attempts`, `message`. |
+| `glpi_plugin_gestion_userprefs` | Préférences des boutons flottants par utilisateur : `fab_home`, `fab_ticket`, `fab_home_tabs`. |
+
+Le plugin utilise aussi `glpi_documents` (PDF signés, originaux du dossier local), `glpi_displaypreferences` (colonnes
+par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (gabarit *Gestion Mail PDF*) et
+`glpi_queuednotifications` (mails sans pièce jointe).
+
+## Fichiers
+
+Tout est sous `files/_plugins/gestion/` (`GLPI_PLUGIN_DOC_DIR`) :
+
+| Dossier | Contenu |
+|---|---|
+| `Documents/` | Bons déposés à la main (source *Local*). |
+| `DocumentsSigned/` ou les dossiers déclarés | PDF signés : `<dossier>/<entité>/<année>/<mois>/` (mois en toutes lettres, sans accent). |
+| `FilesTempSharePoint/` | Fichiers de travail (signature PNG, téléchargements Sage, fusions), nettoyés après usage. Le nom date de SharePoint, abandonné en 1.8.4. |
+
+Un document GLPI créé par le plugin a son `filepath` réécrit après `Document::add()` (`pluginGestionFixDocumentFile()`
+dans `setup.php`) : GLPI ignore ce champ à l'ajout, et le document pointerait vers un chemin vide.
+
+## Droits
+
+| Droit | Valeurs |
+|---|---|
+| `plugin_gestion_add` | `READ` (section des documents liés), `UPDATE` (*Lier des documents*) |
+| `plugin_gestion_sign` | `READ` (onglet du ticket), `CREATE` (signer), `PURGE` (suppression) |
+| `plugin_gestion` | `READ` — vérifié nulle part aujourd'hui |
+| `plugin_gestion_survey` | `READ` (menu, liste), `UPDATE`, `CREATE` (*Ajouter*, *Signature BL*), `PURGE` |
+| `plugin_gestion_boutons` | `READ` (bouton d'accueil), `UPDATE` (bouton des tickets) |
+
+## Options de recherche de la liste
+
+`PluginGestionSurvey` : 1 nom, 2 ticket, 3 entité, 4 URL du document, 5 signé, 6 date de création, 7 date de
+signature, 8 signataire, 9 technicien, 10 tracker, 11 document lié, 12 payé au comptoir, 13 commentaire, 14 bouton de
+signature. Colonnes par défaut (`DEFAULT_COLUMNS`) : 2, 5, 7, 8, 9, 14.

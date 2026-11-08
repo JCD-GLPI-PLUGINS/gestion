@@ -58,7 +58,7 @@ class PluginGestionProfile extends Profile {
          ['itemtype' => 'PluginGestionConfig',
             'label'    => __('Ajout de documents à signer', 'gestion'),
             'field'    => 'plugin_gestion_add',
-            'rights'   => [READ    => __('Read'), UPDATE  => __('Update / Add / Delete')]
+            'rights'   => [READ    => __('Read'), UPDATE  => __('Mettre à jour / ajouter / supprimer', 'gestion')]
          ],
          ['itemtype' => 'PluginGestionConfig',
             'label'    => __('Documents à signer', 'gestion'),

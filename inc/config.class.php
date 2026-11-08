@@ -89,7 +89,7 @@ class PluginGestionConfig extends CommonDBTM
             </div>
 
             <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Envoie des PDF par mail', 'gestion'); ?></label>
+            <label class="form-label mb-1"><?php echo __('Envoi des PDF par mail', 'gestion'); ?></label>
             <?php Dropdown::showYesNo('MailTo', $config->MailTo(), -1); ?>
             </div>
 
@@ -214,7 +214,7 @@ class PluginGestionConfig extends CommonDBTM
             </div>
 
             <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Autorisé la connexion à Sage local', 'gestion'); ?></label>
+            <label class="form-label mb-1"><?php echo __('Autoriser la connexion à Sage local', 'gestion'); ?></label>
             <?php Dropdown::showYesNo('SageOn', $config->SageOn(), -1); ?>
             </div>
 
@@ -672,7 +672,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
       <div class="card mb-3">
       <div class="card-header">
          <h3 class="card-title mb-0">
-            <?php echo __("Positionnement des éléments (Paramétre : 0 pour masqué)", 'gestion'); ?>
+            <?php echo __("Positionnement des éléments (Paramètre : 0 pour masqué)", 'gestion'); ?>
          </h3>
       </div>
       <div class="card-body">
@@ -876,7 +876,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
       <div class="card-body">
          <div class="row g-3 align-items-end">
             <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Mode de recheche par defaut :', 'gestion'); ?></label>
+            <label class="form-label mb-1"><?php echo __('Mode de recherche par défaut :', 'gestion'); ?></label>
             <div>
                <?php
                $values4 = [];
@@ -1258,7 +1258,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
             <!-- Mail interne -->
             <div class="col-md-6">
             <label for="CounterInvoiceMail" class="form-label mb-1">
-               <?php echo __("Mail interne de configation de payement comptoir", "gestion"); ?>
+               <?php echo __("Mail interne de confirmation de paiement comptoir", "gestion"); ?>
             </label>
             <?php
                echo Html::input('CounterInvoiceMail', [
@@ -1273,7 +1273,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
             <!-- Titre du règlement -->
             <div class="col-md-6">
             <label for="CounterInvoiceText" class="form-label mb-1">
-               <?php echo __('Titre du réglement comptoir', 'gestion'); ?>
+               <?php echo __('Titre du règlement comptoir', 'gestion'); ?>
             </label>
             <?php
                echo Html::input('CounterInvoiceText', [
@@ -1288,7 +1288,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
             <!-- Libellé “Payé Comptoir” sur le BL -->
             <div class="col-md-6">
             <label for="CounterInvoicePdf_switch" class="form-label mb-1">
-               <?php echo __("Libelé 'Payé Comptoir' sur le BL", "gestion"); ?>
+               <?php echo __("Libellé « Payé comptoir » sur le BL", "gestion"); ?>
             </label>
             <div class="form-check form-switch">
                <input type="hidden" name="CounterInvoicePdf" value="0">

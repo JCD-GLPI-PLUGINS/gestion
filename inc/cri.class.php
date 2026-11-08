@@ -1403,6 +1403,9 @@ class PluginGestionCri extends CommonDBTM {
                   $val = $fields['HT'];
                   $ht = is_array($val) ? implode(',', $val) : (string)$val;
                }
+               // Montants pas encore lus dans Sage : Montant() renvoie un texte d'attente, qui ne s'affiche pas
+               if ($ttc !== null && !preg_match('/\d/', $ttc)) { $ttc = null; }
+               if ($ht !== null && !preg_match('/\d/', $ht)) { $ht = null; }
                echo '<div class="form-content">';
                echo '<div class="amount-group">';
                   if ($ttc !== null) {
@@ -1986,6 +1989,9 @@ class PluginGestionCri extends CommonDBTM {
             $val = $fields['HT'];
             $ht = is_array($val) ? implode(',', $val) : (string)$val;
          }
+         // Montants pas encore lus dans Sage : Montant() renvoie un texte d'attente, qui ne s'affiche pas
+         if ($ttc !== null && !preg_match('/\d/', $ttc)) { $ttc = null; }
+         if ($ht !== null && !preg_match('/\d/', $ht)) { $ht = null; }
          ?>
          <div class="form-card">
             <div class="form-label">Règlement effectué au comptoir</div>
