@@ -317,7 +317,7 @@ function downloadDocument(string $docId, string $destinationFile, int $attempts 
  * Affiche (stream) le PDF dans le navigateur.
  * AUCUNE sortie ne doit être envoyée avant l'appel (espaces, BOM, var_dump, etc.).
  */
-function streamDocument(string $docId, string $filename = null): void
+function streamDocument(string $docId, ?string $filename = null): void
 {
     $config     = new PluginGestionConfig();
     $apiKey     = $config->SageToken();
