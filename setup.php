@@ -316,7 +316,7 @@ function plugin_version_gestion() { // fonction version du plugin (verification 
       'name'           => _n('Gestion signature PDF', 'Gestion signature PDF', 2, 'gestion'),
       'version'        => PLUGIN_GESTION_VERSION,
       'author'         => 'REINERT Joris',
-      'homepage'       => 'https://lrydark.github.io/gestion/',
+      'homepage'       => 'https://glpi-jcd.github.io/gestion/',
       'requirements'   => [
          'glpi' => [
             'min' => PLUGIN_GESTION_MIN_GLPI,

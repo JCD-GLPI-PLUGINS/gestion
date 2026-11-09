@@ -21,7 +21,7 @@ rechargent le nouveau script d'eux-mêmes.
 - **Code mort retiré** : l'ancienne fenêtre de signature à l'ajout de tâche (`ajax/task_signature_form.php` et la
   première fonction `openSignatureModal()` de `scripts_gestion.js`), que rien n'appelait plus.
 - Le lien du plugin (Configuration → Plugins) mène à sa documentation.
-- **Documentation** : https://lrydark.github.io/gestion/ (guides utilisateur, administrateur et développeur).
+- **Documentation** : https://glpi-jcd.github.io/gestion/ (guides utilisateur, administrateur et développeur).
 
 **À faire après la mise à jour : cliquer « Mettre à jour » dans Configuration → Plugins**, puis vider le cache
 de GLPI (`php bin/console cache:clear`, en tant qu'utilisateur du serveur web).
