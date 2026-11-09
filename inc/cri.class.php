@@ -979,8 +979,8 @@ class PluginGestionCri extends CommonDBTM {
 
                echo '      <select id="remote-device" style="padding:6px">';
                foreach ($rows as $d) {
-                  $serial = Html::entities_deep((string)($d['serial'] ?? ''));
-                  $name   = Html::entities_deep((string)($d['name']   ?? ''));
+                  $serial = htmlescape((string)($d['serial'] ?? ''));
+                  $name   = htmlescape((string)($d['name']   ?? ''));
                   $label  = $name !== '' ? $name . ' (' . $serial . ')' : $serial;
                   // value = serial (pas de token)
                   echo '        <option value="' . $serial . '">' . $label . '</option>';

@@ -373,7 +373,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                if (function_exists('plugin_gestion_ensure_pdf_token')) {
                   $docUrl = plugin_gestion_ensure_pdf_token($docUrl);
                }
-               echo '<a href="' . Html::entities_deep($docUrl) . '" target="_blank"><strong>Voir le Document</strong></a>'; // Bouton pour voir le PDF en plein écran
+               echo '<a href="' . htmlescape($docUrl) . '" target="_blank"><strong>Voir le Document</strong></a>'; // Bouton pour voir le PDF en plein écran
             echo "</td></tr>";
 
          $this->Formulaire();
@@ -485,7 +485,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                      ? 'ZenDoc : ' . trim((string)$this->fields['zendoc_sent_at']) : '',
                ]);
                echo "<tr class='tab_bg_1'><td>" . __('Traçabilité transport', 'gestion') . "</td><td>"
-                  . Html::entities_deep(implode(' · ', $transportDetails)) . "</td></tr>";
+                  . htmlescape(implode(' · ', $transportDetails)) . "</td></tr>";
             }
          }else{
             echo "<tr class='tab_bg_1'>";
@@ -526,13 +526,13 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                            <input type="hidden" name="survey_id" value="<?php echo $ID; ?>">
                            <div class="mb-3">
                               <label class="form-label">Déstinataire principal</label>
-                              <input type="text" name="to" class="form-control" value="<?php echo Html::entities_deep($defaultEmail); ?>" placeholder="email1@example.com, email2@example.com">
+                              <input type="text" name="to" class="form-control" value="<?php echo htmlescape($defaultEmail); ?>" placeholder="email1@example.com, email2@example.com">
                               <?php if (!empty($availableEmails)) { ?>
                                  <div class="mt-2">
                                     <small class="text-muted">Suggestions :</small>
                                     <div class="mt-1" style="display:flex;flex-wrap:wrap;gap:6px;">
                                        <?php foreach ($availableEmails as $email) { ?>
-                                          <button type="button" class="btn btn-light btn-sm gestion-mail-suggestion" data-target="<?php echo $modalId; ?>" data-value="<?php echo Html::entities_deep($email); ?>"><?php echo Html::entities_deep($email); ?></button>
+                                          <button type="button" class="btn btn-light btn-sm gestion-mail-suggestion" data-target="<?php echo $modalId; ?>" data-value="<?php echo htmlescape($email); ?>"><?php echo htmlescape($email); ?></button>
                                        <?php } ?>
                                     </div>
                                  </div>

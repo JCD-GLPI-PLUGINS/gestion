@@ -114,7 +114,7 @@ class PluginGestionTicketConfig extends CommonDBTM
                   #AddGestionModal .select2-container { width:100%!important; max-width:100%; }
                 </style>
                 <div class="modal fade" id="AddGestionModal"
-                    data-root-doc="<?= Html::cleanInputText($CFG_GLPI['root_doc']) ?>"
+                    data-root-doc="<?= htmlescape($CFG_GLPI['root_doc']) ?>"
                     tabindex="-1" aria-labelledby="AddGestionModalLabel" aria-hidden="true">
                   <div class="modal-dialog modal-lg">
                     <div class="modal-content">
@@ -140,7 +140,7 @@ class PluginGestionTicketConfig extends CommonDBTM
                         </div>
                         <?php if ($connexion) { ?>
                           <!-- tokens/infos à lire côté JS -->
-                          <input type="hidden" id="gestion_csrf" value="<?= Html::cleanInputText(Session::getNewCSRFToken(true)) ?>">
+                          <input type="hidden" id="gestion_csrf" value="<?= htmlescape(Session::getNewCSRFToken(true)) ?>">
                           <input type="hidden" id="gestion_ticket_id" value="<?= (int)$ticketId ?>">
 
                           <!-- aide au-dessus du select -->

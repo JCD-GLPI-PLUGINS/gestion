@@ -241,7 +241,7 @@ class PluginGestionConfig extends CommonDBTM
                   <span class="badge bg-warning text-dark"><?php echo __('API legacy active', 'gestion'); ?></span>
                   <?php endif; ?>
                   <a class="btn btn-outline-primary btn-sm"
-                     href="<?php echo Html::entities_deep($api_rootdoc . '/plugins/gestion/front/api_docs.php'); ?>"
+                     href="<?php echo htmlescape($api_rootdoc . '/plugins/gestion/front/api_docs.php'); ?>"
                      target="_blank" rel="noopener">
                      <?php echo __('Voir la documentation API', 'gestion'); ?>
                   </a>
@@ -464,7 +464,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
                   </div>
                </div>
                <div class="modal-footer">
-                  <a class="btn btn-secondary" target="_blank" rel="noopener" href="<?php echo Html::entities_deep($api_rootdoc . '/plugins/gestion/front/api_docs.php'); ?>"><?php echo __('Voir doc API', 'gestion'); ?></a>
+                  <a class="btn btn-secondary" target="_blank" rel="noopener" href="<?php echo htmlescape($api_rootdoc . '/plugins/gestion/front/api_docs.php'); ?>"><?php echo __('Voir doc API', 'gestion'); ?></a>
                   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?php echo __('Fermer', 'gestion'); ?></button>
                </div>
             </div>
@@ -1857,7 +1857,7 @@ JS);
          $content_html = $ContentHtml;
 
          // Échapper le contenu HTML
-         $content_html_escaped = Toolbox::addslashes_deep($content_html);
+         $content_html_escaped = $DB->escape(str_replace(['&#039;', '&#39;', '&#x27;', '&apos;', '&quot;'], ["'", "'", "'", "'", '"'], $content_html));
    
          // Construire la requête d'insertion
          $insertQuery1 = "INSERT INTO `glpi_notificationtemplates` (`name`, `itemtype`, `date_mod`, `comment`, `css`, `date_creation`) VALUES ('Gestion Mail PDF', 'Ticket', NULL, 'Created by the plugin gestion', '', NULL);";

@@ -1032,7 +1032,7 @@ if ($gestion->canView()) {
    }
 
 } else {
-   Html::displayRightError();
+   throw new \Glpi\Exception\Http\AccessDeniedHttpException();
 }
 
 Html::footer();

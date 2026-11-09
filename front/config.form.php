@@ -4,7 +4,7 @@ global $DB;
 
 $plugin = new Plugin();
 if (!$plugin->isInstalled('gestion') || !$plugin->isActivated('gestion')) {
-   Html::displayNotFoundError();
+   throw new \Glpi\Exception\Http\NotFoundHttpException();
 }
 
 Session::checkRight('config', UPDATE);
