@@ -23,9 +23,9 @@ Gestion est un plugin pour GLPI qui fait **signer les bons de livraison** (BL) p
 
 | GLPI | Branche | Version du plugin | Téléchargement |
 |---|---|---|---|
-| 12.0.x | [`GLPI_12`](https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_12) | 1.9.1 | pas encore publiée |
-| 11.0 à 11.1 | [`GLPI_11`](https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_11) | 1.8.4 | [gestion-GLPI_11-1.8.4](https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/releases/tag/gestion-GLPI_11-1.8.4) |
-| 10.0 à 10.2 | [`GLPI_10`](https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_10) | 1.6.0 (figée) | [gestion-1.6.0](https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/releases/tag/gestion-1.6.0) |
+| 12.0.x | `GLPI_12` | 1.9.1 | pas encore publiée |
+| 11.0 à 11.1 | `GLPI_11` | 1.8.4 | `gestion-GLPI_11-1.8.4` |
+| 10.0 à 10.2 | `GLPI_10` | 1.6.0 (figée) | `gestion-1.6.0` |
 
 Prenez la version qui correspond à votre GLPI : une version prévue pour une série de GLPI ne s'installe pas sur une autre.
 La version pour GLPI 10 est figée : elle ne reçoit plus de correctifs. Seules les versions pour GLPI 11 et GLPI 12 évoluent.
