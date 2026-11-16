@@ -50,6 +50,11 @@ copie des fichiers, cliquer « Mettre à jour » puis « Activer » dans *Config
   listes lit ses références par tranches : les écrans restent rapides avec des dizaines de milliers de bons.
 - **Fiche d'un bon, menu Actions** : « Corriger le commentaire » remplace « Amender le commentaire » dès qu'un
   commentaire existe ; la fenêtre s'ouvre avec le texte actuel, modifiable (vidé, il est supprimé).
+- **Heure de signature d'un bon** (correction) : un bon signé seul, depuis une application ou une tablette, était
+  daté à l'heure du serveur (UTC), une à deux heures plus tôt que le rapport signé au même moment. La date de
+  signature, le nom du fichier et les mentions du PDF sont maintenant à l'heure locale, comme les rapports du
+  plugin RP (fuseau de GLPI quand il gère les fuseaux, « Europe/Paris » sinon). Les bons déjà signés gardent
+  l'heure enregistrée.
 
 ## 1.9.1 — 2026-11-02
 
