@@ -44,7 +44,7 @@ tablette, qui voit le règlement au comptoir, et quels techniciens ont la signat
 
 | Profil | Droits conseillés |
 |---|---|
-| **Technicien** | Documents à signer : Lecture, Signer · Ajout de documents : Lecture, Mettre à jour · Boutons flottants : les deux |
+| **Technicien** | Documents à signer : Lecture, Signer · Ajout de documents : Lecture, Mettre à jour · Boutons flottants : les deux · Signature à distance : Envoyer, relancer, annuler |
 | **Accueil / comptoir** | Documents à signer : Lecture, Signer · Gestion : Lecture, Créer |
-| **Secrétariat / facturation** | Gestion : Lecture · Documents à signer : Lecture |
+| **Secrétariat / facturation** | Gestion : Lecture · Documents à signer : Lecture · Signature à distance : Suivre les demandes |
 | **Administrateur** | Tout |

@@ -55,4 +55,4 @@ Les montants TTC et HT ne sont pas encore lus dans Sage : la fenêtre ne les aff
 
 Sans le plugin RP, Gestion affiche ses boutons ronds (accueil : scanner ou rechercher un bon ; ticket : signer). Ils
 dépendent du droit **Boutons flottants** du profil et de la préférence de chaque utilisateur (**Mes préférences →
-Gestion** : jamais, sur téléphone seulement, partout). Avec RP, ce sont les boutons de RP qui s'affichent.
+Boutons flottants** : jamais, sur téléphone seulement, partout). Avec RP, ce sont les boutons de RP qui s'affichent.

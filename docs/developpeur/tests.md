@@ -45,8 +45,8 @@ La génération des PDF n'a pas de test automatique : elle se vérifie en signan
 
 - Numéro dans `setup.php` (`PLUGIN_GESTION_VERSION`). Les migrations sont dans `install/update_*.php`, appelées par
   `hook.php`.
-- Chaque version a sa section dans `CHANGELOG.md` ; la release GitHub en reprend le contenu.
-- Tags : `gestion-GLPI_11-<version>` (GLPI 11).
+- Chaque version a sa section dans `CHANGELOG.md` ; la release en reprend le contenu.
+- Tags : `gestion-GLPI_11-<version>` (GLPI 11) et `gestion-GLPI_12-<version>` (GLPI 12).
 - **Pas de changement de base** : la correction peut être republiée sous le même numéro (tag déplacé, notes
   complétées). **Changement de base** : nouvelle version, migration, nouvelle release.
 - Le lien du plugin (`homepage`) mène au site de documentation.

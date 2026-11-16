@@ -70,12 +70,14 @@ Le client n'est pas à côté de vous mais devant une tablette de l'accueil ? Vo
 
 ## 5. Commentaire, règlement, mail
 
-![Tablette, commentaire et règlement au comptoir](../images/signer_bl_bas.png)
+![Tablette, commentaire, règlement au comptoir et mail du client](../images/signer_bl_bas.png)
 
 - **Commentaire** : une remarque, enregistrée avec le bon.
 - **Règlement effectué au comptoir** (si l'administrateur l'a activé pour vous) : cochez **Règlement effectué** quand
   le client a payé sur place. Le bon est marqué « payé au comptoir ».
-- **Mail client** (si l'envoi par mail est activé) : l'adresse du client, et la case **Envoyer le PDF par email**.
+- **Mail client** : l'adresse du client. Quand l'envoi par mail est activé, la case **Envoyer le PDF par email** lui
+  envoie le bon signé. **Faire signer à distance**, à droite de l'adresse, lui envoie un lien pour signer sans être
+  en face de vous : voir [Faire signer à distance](signature-a-distance.md).
 
 Cliquez enfin sur **Signer les BL sélectionnés** (ou **Signer tous les BL + Rapport**, selon le choix du début).
 

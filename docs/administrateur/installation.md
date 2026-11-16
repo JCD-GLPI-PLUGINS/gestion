@@ -24,7 +24,9 @@ nav_order: 1
 
 L'installation crée les tables du plugin, le gabarit de notification **Gestion Mail PDF**, et les dossiers de travail
 dans `files/_plugins/gestion/` (`Documents` pour les bons déposés à la main, `DocumentsSigned` pour les PDF signés,
-un dossier temporaire). Elle donne tous les droits du plugin au profil qui installe.
+un dossier temporaire). Elle donne tous les droits du plugin au profil qui installe. Elle crée aussi le droit
+**Signature à distance**, ses deux modèles de notification (demande de signature, code de validation) et la tâche
+automatique **esign** (relances, expiration des liens).
 
 ## Mettre à jour
 
@@ -41,8 +43,9 @@ Les bons, réglages et PDF signés sont conservés.
 ### Republication sous le même numéro
 
 Une correction peut être publiée sous le même numéro de version : GLPI ne propose alors pas « Mettre à jour ». Le
-CHANGELOG dit s'il faut faire quelque chose. Pour la republication du 08/11/2026, **copier les fichiers suffit** : les
-navigateurs rechargent le nouveau script d'eux-mêmes (la révision des fichiers JS est montée).
+CHANGELOG dit s'il faut faire quelque chose ; sinon **copier les fichiers suffit** : les navigateurs rechargent le
+nouveau script d'eux-mêmes (la révision des fichiers JS est montée). Pour rejouer l'installation sans changer de
+numéro : `php bin/console plugin:install gestion --force`, en tant qu'utilisateur du serveur web.
 
 ## Désinstaller
 
@@ -50,3 +53,7 @@ navigateurs rechargent le nouveau script d'eux-mêmes (la révision des fichiers
 > **Configuration → Plugins → Désinstaller** supprime les tables du plugin **et le dossier `files/_plugins/gestion/`,
 > donc tous les PDF signés qui y sont rangés.** Sauvegardez ce dossier avant. Les documents GLPI déjà rattachés aux
 > tickets pointent vers ces fichiers.
+
+Les **preuves de signature** et le suivi des demandes à distance ne sont pas supprimés : leurs trois tables
+(`glpi_plugin_gestion_proofs`, `glpi_plugin_gestion_proofevents`, `glpi_plugin_gestion_signrequests`) restent dans
+la base, et une réinstallation les retrouve. Les PDF signés, eux, partent avec le dossier.

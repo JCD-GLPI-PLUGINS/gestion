@@ -24,7 +24,7 @@ Quand le plugin RP n'est **pas** installé, Gestion affiche ses propres boutons 
 - sur l'**accueil** : scanner un bon ou le rechercher par mot-clé ;
 - dans un **ticket** : ouvrir la signature des bons du ticket.
 
-Vous choisissez où ils apparaissent dans **Mes préférences → onglet Gestion** : jamais, sur téléphone seulement
+Vous choisissez où ils apparaissent dans **Mes préférences → onglet Boutons flottants** : jamais, sur téléphone seulement
 (recommandé) ou partout. Quand RP est installé, ce sont ses boutons qui s'affichent, avec les mêmes fonctions et les
 rapports en plus.
 

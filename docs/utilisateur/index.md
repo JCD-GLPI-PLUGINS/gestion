@@ -17,7 +17,7 @@ Il est à deux endroits :
 | Où | À quoi ça sert |
 |---|---|
 | Dans chaque **ticket**, l'onglet **Signatures (BL)** | Les bons rattachés au ticket, leur état, le bouton **Signer**. C'est là que vous travaillez au quotidien. |
-| **Gestion → Bons de livraison** | La liste de tous les bons, avec des compteurs (signés, non signés, en retard) et le bouton **Ajouter**. |
+| **Gestion → Bons de livraison** | La liste de tous les bons, avec des compteurs (signés, non signés, en retard), le bouton **Ajouter**, la preuve de chaque signature et le suivi des **signatures à distance**. |
 
 ![La liste des bons](../images/liste.png)
 
@@ -50,6 +50,8 @@ demandez-le à votre administrateur.
 1. [Rattacher un bon à un ticket](rattacher.md)
 2. [Faire signer un bon](signer.md) : la page la plus importante
 3. [Faire signer sur une tablette](tablette.md)
-4. [Suivre et retrouver les bons](suivre.md)
-5. [Sur le terrain](terrain.md) : sans réseau, boutons flottants, planning, signature à l'ajout d'une tâche
-6. [Questions fréquentes et petit lexique](questions.md)
+4. [Faire signer à distance](signature-a-distance.md) : le client signe depuis un lien reçu par e-mail
+5. [Suivre et retrouver les bons](suivre.md)
+6. [Les preuves de signature](preuves.md) : qui a signé, quand, et si le PDF est intact
+7. [Sur le terrain](terrain.md) : sans réseau, boutons flottants, planning, signature à l'ajout d'une tâche
+8. [Questions fréquentes et petit lexique](questions.md)
