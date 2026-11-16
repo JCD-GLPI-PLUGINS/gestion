@@ -48,4 +48,5 @@ Cochez le bon (dans la liste ou dans l'onglet du ticket), puis **Actions → Sup
 document GLPI sont supprimés, et le fichier aussi pour un bon du dossier local. Un bon venu de **Sage** n'est pas
 supprimé dans Sage : seule sa trace dans GLPI disparaît, et un message le rappelle.
 
-Cette action demande le droit **Supprimer définitivement** et ne s'annule pas.
+Cette action demande le droit **Purger** (ligne *Documents à signer* pour l'onglet du ticket, ligne *Gestion* pour
+la liste) et ne s'annule pas.

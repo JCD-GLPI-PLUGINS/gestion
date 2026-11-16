@@ -7,13 +7,16 @@ nav_order: 3
 # Configuration du plugin
 
 **Où :** Configuration → Générale → onglet **Gestion BL** (ou Configuration → Plugins → clic sur le plugin). Une seule
-page, faite de cartes ; un bouton **Sauvegarder** en bas enregistre tout. Ce guide suit l'ordre des cartes ; la
+page, faite de cartes ; un bouton **Enregistrer** en bas enregistre tout. Ce guide suit l'ordre des cartes ; la
 signature sur tablette, le comptoir et la signature à l'ajout de tâche ont leur page :
 [Tablettes, comptoir, tâches](options.md).
 
 ## Carte Gestion
 
 ![La carte Gestion](../images/admin_config_gestion.png)
+
+Les réglages de la signature à distance, au milieu de la carte, sont décrits plus bas, dans la section
+*Signature à distance*.
 
 | Réglage | Effet |
 |---|---|
@@ -23,7 +26,7 @@ signature sur tablette, le comptoir et la signature à l'ajout de tâche ont leu
 | **Joindre le rapport signé lors d'une signature « BL seul »** | Oui : le rapport déjà signé est ajouté au PDF du bon, sans être refait ni resigné. |
 | **Signature sur ticket sans tâche (rapport impossible)** | Avec le plugin RP, quand le ticket n'a aucune tâche : afficher un message et un bouton **Signer le BL seul**, ou bloquer en exigeant une tâche. |
 | **Association automatique des BL aux tickets** | Oui : les numéros **BL + 6 chiffres** écrits dans un ticket sont rattachés tout seuls, à la création et à l'ouverture du ticket (bons de Sage). |
-| **Gabarit : Modèle de notifications** | Le gabarit GLPI du mail au client (*Gestion Mail PDF*, créé à l'installation, modifiable dans Configuration → Notifications → Gabarits). |
+| **Gabarit : Modèle de notifications** | Le gabarit GLPI du mail au client (*Gestion Mail PDF*, créé à l'installation, modifiable dans Configuration → Notifications → Modèles de notifications). |
 | **Enregistrement dans ZenDoc par mail** | Adresse qui reçoit une copie de chaque PDF signé (archivage). Vide : rien. |
 | **Envoi facture par mail** | Destinataires des documents scannés depuis la tablette. Plusieurs adresses séparées par une virgule, un point-virgule ou une espace : la première en destinataire, les autres en copie. |
 | **Conservation du PDF non signé après la signature** | Non : après la signature d'un bon **seul** venu du dossier local, l'original non signé et son document GLPI sont supprimés. La signature groupée (plusieurs bons, ou bons + rapport) garde toujours l'original. |
@@ -119,7 +122,7 @@ le technicien recommence, plutôt que de laisser un bon « signé » sans fichie
 
 ## Tracker
 
-**Extraction du tracker** : Oui affiche, au rattachement d'un bon venu de Sage, le numéro de suivi (tracker) lu dans le
+**Extraction d'un tracker** : Oui affiche, au rattachement d'un bon venu de Sage, le numéro de suivi (tracker) lu dans le
 document.
 
 ![La carte Tracker](../images/admin_config_tracker.png)

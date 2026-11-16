@@ -31,6 +31,8 @@ les demandes closes (annulées, expirées, refusées). Les index de ces trois ta
 `glpi_plugin_gestion_surveys` (nom du bon, document, état et date) sont posés par l'installation, et une fois à la
 première utilisation sur une installation déjà en service (`PluginGestionProof::ensureIndexes()`).
 
+Ces trois tables restent dans la base à la désinstallation du plugin : les preuves ne sont pas perdues.
+
 Le plugin utilise aussi `glpi_documents` (PDF signés, originaux du dossier local), `glpi_displaypreferences` (colonnes
 par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (gabarit *Gestion Mail PDF*) et
 `glpi_queuednotifications` (mails sans pièce jointe).
@@ -57,9 +59,11 @@ dans `setup.php`) : GLPI ignore ce champ à l'ajout, et le document pointerait v
 | `plugin_gestion` | `READ` — vérifié nulle part aujourd'hui |
 | `plugin_gestion_survey` | `READ` (menu, liste), `UPDATE`, `CREATE` (*Ajouter*, *Signature BL*), `PURGE` |
 | `plugin_gestion_boutons` | `READ` (bouton d'accueil), `UPDATE` (bouton des tickets) |
+| `plugin_gestion_esign` | `READ` (suivre les demandes), `CREATE` (envoyer, relancer, annuler), `PURGE` (supprimer les demandes closes) |
 
 ## Options de recherche de la liste
 
 `PluginGestionSurvey` : 1 nom, 2 ticket, 3 entité, 4 URL du document, 5 signé, 6 date de création, 7 date de
 signature, 8 signataire, 9 technicien, 10 tracker, 11 document lié, 12 payé au comptoir, 13 commentaire, 14 bouton de
-signature. Colonnes par défaut (`DEFAULT_COLUMNS`) : 2, 5, 7, 8, 9, 14.
+signature, 15 preuve (colonne **Preuve**). Colonnes par défaut (`DEFAULT_COLUMNS`) : 2, 5, 7, 8, 9, 14 ; la colonne 15
+s'y ajoute une fois, à la mise en service des preuves.

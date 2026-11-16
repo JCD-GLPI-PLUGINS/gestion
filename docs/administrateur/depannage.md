@@ -12,6 +12,7 @@ nav_order: 6
    fichier y est écrite, avec son contexte.
 2. **Le journal PHP de GLPI** : `files/_log/php-errors.log`.
 3. **Les journaux des mails** : `files/_log/mail.log` et `mail-error.log`.
+4. **Le journal de la signature à distance** : `files/_log/plugin-gestion-esign.log` (demandes, relances, preuves).
 
 ## Les cas les plus courants
 
@@ -24,6 +25,9 @@ nav_order: 6
 | « Fichier introuvable sur le disque » | Le document GLPI pointe vers un fichier absent (ancien bon, dossier déplacé) | Vérifier `files/_plugins/gestion/` ; rattacher de nouveau le bon |
 | La signature s'arrête avec un message de dossier | Le dossier *client / année / mois* n'a pas pu être créé | Droits d'écriture du serveur web sur `files/_plugins/gestion/` |
 | Le mail au client ne part pas | *Envoi des PDF par mail* sur Non, case non cochée, ou adresse vide | Carte *Gestion* ; `mail-error.log` |
+| Le client ne reçoit pas le lien de signature à distance | Notifications de GLPI coupées (le lien est alors montré au technicien), ou adresse erronée | Activer les notifications ; **Relancer** depuis le bloc en attente du ticket |
+| Le lien de signature n'est plus valable, ou ne s'ouvre pas chez le client | Lien expiré, annulé ou remplacé par une relance ; *URL de l'application* de GLPI injoignable de l'extérieur | Renvoyer une demande ; **Configuration → Générale**, *URL de l'application* |
+| Pas de relance, des demandes jamais expirées | La tâche automatique **esign** ne tourne pas | **Configuration → Actions automatiques** |
 | Aucune tablette dans la fenêtre de signature | Signature déportée inactive, utilisateur non autorisé, ou tablette bannie | [Tablettes](options.md) |
 | Fiches ticket ou utilisateur en erreur après une mise à jour | Cache de GLPI à vider | `php bin/console cache:clear` (voir [Installation](installation.md)) |
 | Un ancien comportement persiste après une mise à jour | Le navigateur garde l'ancien script | La révision des fichiers JS est montée à chaque correction : recharger la page suffit en général |
