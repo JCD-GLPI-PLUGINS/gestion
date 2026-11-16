@@ -97,6 +97,11 @@ if (!$combined_mode && class_exists('PluginGestionOfflinequeue')) {
     }
 }
 
+// Dates de la signature a l'heure locale, comme les rapports du plugin RP (pluginGestionUseLocalTime, setup.php).
+if (function_exists('pluginGestionUseLocalTime')) {
+   pluginGestionUseLocalTime();
+}
+
 // Ensure optional columns exist in surveys table
 try {
     $table = 'glpi_plugin_gestion_surveys';

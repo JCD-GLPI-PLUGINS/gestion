@@ -127,6 +127,28 @@ if (!function_exists('pluginGestionFixDocumentFile')) {
    }
 }
 
+/**
+ * Fuseau des dates qu'une signature ecrit : date de signature du bon, noms des fichiers, mentions du PDF.
+ *
+ * Quand GLPI ne gere pas les fuseaux, PHP garde son fuseau par defaut, UTC le plus souvent. Le generateur du
+ * plugin RP impose « Europe/Paris » a ses rapports ; un bon signe SANS passer par lui (bon seul, application,
+ * tablette) etait donc date une a deux heures plus tot que le rapport signe au meme instant. Les traitements de
+ * signature appellent cette fonction APRES leur garde de signature differee, dont les dates ne changent pas.
+ *
+ * Quand GLPI gere lui-meme les fuseaux, c'est le sien qui est garde.
+ */
+if (!function_exists('pluginGestionUseLocalTime')) {
+   function pluginGestionUseLocalTime(): void {
+      global $DB;
+      if (isset($DB) && is_object($DB) && !empty($DB->use_timezones)) {
+         return;
+      }
+      if (date_default_timezone_get() !== 'Europe/Paris') {
+         date_default_timezone_set('Europe/Paris');
+      }
+   }
+}
+
 // Minimal GLPI version,
 define("PLUGIN_GESTION_MIN_GLPI", "11.0.0");
 // Maximum GLPI version,

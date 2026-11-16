@@ -102,6 +102,11 @@ if (class_exists('PluginGestionOfflinequeue')) {
    }
 }
 
+// Dates de la signature a l'heure locale, comme les rapports du plugin RP (pluginGestionUseLocalTime, setup.php).
+if (function_exists('pluginGestionUseLocalTime')) {
+   pluginGestionUseLocalTime();
+}
+
 /*
  * Deux parcours dans ce fichier, une seule chaine de traitement.
  *

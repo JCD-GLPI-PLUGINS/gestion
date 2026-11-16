@@ -92,6 +92,11 @@ if (class_exists('PluginGestionOfflinequeue')) {
    }
 }
 
+// Dates de la signature a l'heure locale, comme les rapports du plugin RP (pluginGestionUseLocalTime, setup.php).
+if (function_exists('pluginGestionUseLocalTime')) {
+   pluginGestionUseLocalTime();
+}
+
 $config = PluginGestionConfig::getInstance();
 $combined_mail_mode = (int)$config->CombinedMailMode();
 

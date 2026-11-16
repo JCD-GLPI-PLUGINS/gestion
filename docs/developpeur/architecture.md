@@ -10,7 +10,7 @@ nav_order: 1
 
 | Dossier / fichier | Rôle |
 |---|---|
-| `setup.php` | Version, révision des assets, fonctions utilitaires (numéro de bon, source locale d'un bon, réparation des documents GLPI, URL d'aperçu signée), crochets. |
+| `setup.php` | Version, révision des assets, fonctions utilitaires (numéro de bon, source locale d'un bon, réparation des documents GLPI, URL d'aperçu signée, fuseau des dates de signature `pluginGestionUseLocalTime()`), crochets. |
 | `hook.php` | Installation, migrations (`install/update_*.php`), désinstallation. |
 | `inc/survey.class.php` | `PluginGestionSurvey` : le bon (liste, fiche, options de recherche, colonnes par défaut). |
 | `inc/ticket.class.php` | `PluginGestionTicket` : onglet **Signatures (BL)** du ticket, bandeau *Étape suivante*, purge, association automatique. |

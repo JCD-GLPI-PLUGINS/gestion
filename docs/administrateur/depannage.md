@@ -28,6 +28,7 @@ nav_order: 6
 | Le client ne reçoit pas le lien de signature à distance | Notifications de GLPI coupées (le lien est alors montré au technicien), ou adresse erronée | Activer les notifications ; **Relancer** depuis le bloc en attente du ticket |
 | Le lien de signature n'est plus valable, ou ne s'ouvre pas chez le client | Lien expiré, annulé ou remplacé par une relance ; *URL de l'application* de GLPI injoignable de l'extérieur | Renvoyer une demande ; **Configuration → Générale**, *URL de l'application* |
 | Pas de relance, des demandes jamais expirées | La tâche automatique **esign** ne tourne pas | **Configuration → Actions automatiques** |
+| Un bon signé avant le 16/11/2026 affiche une heure de signature en retard d'une ou deux heures | Signé seul, depuis une application ou une tablette, il était daté à l'heure du serveur (UTC) | Rien à faire : les signatures suivantes sont datées à l'heure locale ; l'heure enregistrée des anciens bons n'est pas modifiée |
 | Aucune tablette dans la fenêtre de signature | Signature déportée inactive, utilisateur non autorisé, ou tablette bannie | [Tablettes](options.md) |
 | Fiches ticket ou utilisateur en erreur après une mise à jour | Cache de GLPI à vider | `php bin/console cache:clear` (voir [Installation](installation.md)) |
 | Un ancien comportement persiste après une mise à jour | Le navigateur garde l'ancien script | La révision des fichiers JS est montée à chaque correction : recharger la page suffit en général |

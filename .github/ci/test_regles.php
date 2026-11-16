@@ -65,5 +65,22 @@ $check('code mort : ajax/task_signature_form.php retiré', !is_file("$plugin/aja
 $check('code mort : plus aucun appel à task_signature_form', !str_contains($js, 'task_signature_form'));
 $check('code mort : une seule fonction openSignatureModal', substr_count($js, 'function openSignatureModal(') === 1);
 
+// --- Heure de signature : heure locale, comme les rapports du plugin RP ------------------------------------------
+$check('heure : la fonction du fuseau existe', function_exists('pluginGestionUseLocalTime'));
+if (function_exists('pluginGestionUseLocalTime')) {
+    $ambient = date_default_timezone_get();
+    date_default_timezone_set('UTC');
+    pluginGestionUseLocalTime();
+    $wanted = empty($DB->use_timezones) ? 'Europe/Paris' : 'UTC';
+    $check('heure : le fuseau du serveur (UTC) n\'est pas gardé', date_default_timezone_get() === $wanted, date_default_timezone_get());
+    date_default_timezone_set($ambient);
+}
+foreach (['front/traitement.php', 'front/traitement_combined.php', 'front/traitement_combined_multi.php'] as $rel) {
+    $code  = (string) file_get_contents("$plugin/$rel");
+    $call  = strpos($code, "\n   pluginGestionUseLocalTime();");
+    $first = preg_match('/^[^\/*\n]*\bdate\s*\(/m', $code, $m, PREG_OFFSET_CAPTURE) ? $m[0][1] : PHP_INT_MAX;
+    $check("heure : $rel pose le fuseau avant sa première date", $call !== false && $call < $first);
+}
+
 echo $failures === 0 ? "\nToutes les règles sont respectées.\n" : "\n$failures règle(s) en échec.\n";
 exit($failures === 0 ? 0 : 1);

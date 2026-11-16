@@ -29,6 +29,7 @@ demandes de fusion, et à la demande (*workflow_dispatch*).
 | Colonnes par défaut | Posées une fois (6 colonnes, utilisateur 0), pas de doublon, colonnes personnelles intactes. |
 | Fenêtre de signature | Le titre connaît le mode « BL seul » et est recalculé au changement de mode. |
 | Code mort | `ajax/task_signature_form.php` absent, plus d'appel, une seule `openSignatureModal()`. |
+| Heure de signature | Les trois traitements posent le fuseau local avant leur première date ; le fuseau du serveur (UTC) n'est pas gardé quand GLPI ne gère pas les fuseaux. |
 
 La génération des PDF n'a pas de test automatique : elle se vérifie en signant de vrais bons sur le GLPI 12 de test
 (bons fictifs MAIRIEEXEMPLE et CABINETDEMO) avant toute mise en production.
