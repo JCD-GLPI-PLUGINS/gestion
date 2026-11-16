@@ -17,7 +17,7 @@ nav_order: 6
 
 | Symptôme | Cause probable | Que faire |
 |---|---|---|
-| Pas d'onglet **Gestion** dans les tickets | Droit *Documents à signer → Lecture* absent | [Droits](droits.md) |
+| Pas d'onglet **Signatures (BL)** dans les tickets | Droit *Documents à signer → Lecture* absent | [Droits](droits.md) |
 | Aucun bon trouvé à la recherche | Aucune source active, ou Sage injoignable (message « Sage est injoignable ») | Carte *Gestion* : recherche locale, connexion Sage ; tester l'URL et le jeton Sage |
 | Le champ du jeton Sage le signale illisible ; « Secret illisible » dans le journal | La clé de chiffrement de GLPI a changé ou a été perdue | Ressaisir le jeton, sauvegarder |
 | La signature recouvre du texte, ou tombe à côté | Positions réglées pour un autre modèle de bon | [Positionnement des éléments](configuration.md) : X depuis la gauche, Y depuis le bas, en millimètres, sur la dernière page |

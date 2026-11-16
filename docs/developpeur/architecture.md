@@ -13,7 +13,7 @@ nav_order: 1
 | `setup.php` | Version, révision des assets, fonctions utilitaires (numéro de bon, source locale d'un bon, réparation des documents GLPI, URL d'aperçu signée), crochets. |
 | `hook.php` | Installation, migrations (`install/update_*.php`), désinstallation. |
 | `inc/survey.class.php` | `PluginGestionSurvey` : le bon (liste, fiche, options de recherche, colonnes par défaut). |
-| `inc/ticket.class.php` | `PluginGestionTicket` : onglet **Gestion** du ticket, bandeau *Étape suivante*, purge, association automatique. |
+| `inc/ticket.class.php` | `PluginGestionTicket` : onglet **Signatures (BL)** du ticket, bandeau *Étape suivante*, purge, association automatique. |
 | `inc/ticketconfig.class.php` | Section *Gestion des documents liés non signé(s)* du formulaire du ticket (`post_item_form`). |
 | `inc/cri.class.php` | `PluginGestionCri` : rendu du formulaire de signature (choix Rapport / BL, liste à cocher, cartes tablette, comptoir, mail). |
 | `inc/config.class.php` | `PluginGestionConfig` : configuration, appareils, chiffrement du jeton Sage (GLPIKey). |
@@ -22,6 +22,8 @@ nav_order: 1
 | `inc/apiauth.class.php` | Authentification des endpoints (OAuth 2, legacy, appareils). |
 | `inc/scansearch.class.php`, `inc/userpref.class.php` | Scanner / recherche et préférences des boutons flottants. |
 | `inc/logger.class.php` | Journal `plugin-gestion.log`. |
+| `inc/signrequest.class.php` | `PluginGestionSignrequest` : liste native « Signatures à distance » (suivi des demandes), actions de masse *Relancer* et *Annuler la demande*, suppression définitive native des demandes closes (annulées, expirées, refusées). La logique reste dans `PluginGestionProof`. |
+| `inc/proof.class.php` | `PluginGestionProof` : preuves de signature et signature à distance (dossier de preuve, journal chaîné, page du client `public/sign.php`, rejeu du traitement une fois le bon signé, onglet **Preuve** de la fiche d'un bon, colonne **Preuve** de la liste, lignes cliquables de l'historique, tâche automatique `esign`). |
 | `front/` | Pages : liste et fiche (`survey*.php`), traitements (`traitement*.php`, `sign_bl.core.php`), client Sage (`SageApi.php`), doc API, configuration. |
 | `ajax/` | Formulaire de signature (`cri.php`), recherche des PDF, association, scanner, signature déportée, contexte de la signature à l'ajout de tâche. |
 | `public/js/` | `scripts_gestion.js` (fenêtre, signature, tablette, tâche, planning), `fab_gestion.js` (boutons flottants), `gestion_outbox.js` (file hors ligne). |
@@ -35,10 +37,10 @@ nav_order: 1
 | `csrf_compliant` | GLPI 11 seulement. |
 | `secured_fields` | `glpi_plugin_gestion_configs.SageToken` : GLPI rechiffre le jeton s'il change de clé. |
 | `change_profile` | Recharge les droits du plugin. |
-| `Firewall::addPluginStrategyForLegacyScripts` + `SessionManager::registerPluginStatelessPath` | Endpoints `public/api/*` et `view_pdf.php` sans contrôle de session par le pare-feu. |
-| `registerClass` | Onglets : Profil, Ticket, Configuration, Préférences (boutons flottants, sans RP). |
+| `Firewall::addPluginStrategyForLegacyScripts` + `SessionManager::registerPluginStatelessPath` | Endpoints `public/api/*`, `view_pdf.php` et page du client `public/sign.php` sans contrôle de session par le pare-feu. |
+| `registerClass` | Onglets : Profil, Ticket, Configuration, Préférences (boutons flottants, sans RP), fiche d'un bon (`PluginGestionProof`). |
 | `add_css`, `add_javascript`, `add_header_tag` | Scripts sur toutes les pages, déclaration de la file hors ligne et des boutons flottants (balises `<meta>`). |
-| `menu_toadd` | **Gestion → Signature des documents**. |
+| `menu_toadd` | **Gestion → Bons de livraison**. |
 | `post_item_form` (Ticket) | Section des documents liés dans le formulaire du ticket. |
 | `item_add` (Ticket) | Association automatique des numéros de bon du ticket. |
 | `config_page` | Lien depuis Configuration → Plugins. |

@@ -6,13 +6,16 @@ nav_order: 2
 
 # Faire signer un bon
 
-**Où :** dans le ticket, onglet **Gestion**.
+**Où :** dans le ticket, onglet **Signatures (BL)**.
+
+{: .note }
+L'onglet s'appelait « Gestion » avant la version 1.9.2 (1.8.5 pour GLPI 11).
 
 L'onglet liste les bons rattachés au ticket : **À faire signer** en orange, **Signé** en vert avec le nom du
 signataire et la date. En haut, un bandeau **Étape suivante** dit ce qu'il reste à faire, et son bouton **Continuer**
 ouvre directement la bonne fenêtre.
 
-![L'onglet Gestion d'un ticket](../images/ticket_onglet.png)
+![L'onglet Signatures (BL) d'un ticket](../images/ticket_onglet.png)
 
 Cliquez sur **Continuer**, ou sur **Signer** au bout d'une ligne : la fenêtre de signature s'ouvre.
 

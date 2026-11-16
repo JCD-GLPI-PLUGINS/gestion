@@ -17,14 +17,16 @@ Gestion est un plugin pour GLPI qui fait **signer les bons de livraison** (BL) p
 - **Ranger** le PDF signé par entité, année et mois, et le joindre au ticket comme document GLPI.
 - **Envoyer** le bon signé au client par mail, si vous l'activez.
 - **Bon et rapport en une signature** : avec le plugin RP, un seul PDF réunit les bons et le rapport d'intervention.
+- **Signature à distance** : le client signe ses bons depuis un lien reçu par e-mail, avec un code de validation, sans compte GLPI.
+- **Preuve de signature** : chaque signature garde sa preuve (signataire, date, appareil, empreinte du PDF, journal des étapes), avec sa référence imprimée sur le bon.
 - **Applications** : une API pour les applications mobiles et les tablettes de signature.
 
 ## Versions
 
 | GLPI | Branche | Version du plugin | Téléchargement |
 |---|---|---|---|
-| 12.0.x | `GLPI_12` | 1.9.1 | pas encore publiée |
-| 11.0 à 11.1 | `GLPI_11` | 1.8.4 | `gestion-GLPI_11-1.8.4` |
+| 12.0.x | `GLPI_12` | 1.9.2 | `gestion-GLPI_12-1.9.2` |
+| 11.0 à 11.1 | `GLPI_11` | 1.8.5 | `gestion-GLPI_11-1.8.5` |
 | 10.0 à 10.2 | `GLPI_10` | 1.6.0 (figée) | `gestion-1.6.0` |
 
 Prenez la version qui correspond à votre GLPI : une version prévue pour une série de GLPI ne s'installe pas sur une autre.
@@ -46,7 +48,7 @@ Pour une mise à jour, les droits et les réglages, suivez le [guide administrat
 
 ## Documentation
 
-- [Guide utilisateur](docs/utilisateur/index.md) : rattacher un bon, le faire signer à l'écran ou sur une tablette, le retrouver
+- [Guide utilisateur](docs/utilisateur/index.md) : rattacher un bon, le faire signer à l'écran ou sur une tablette, le retrouver, signature à distance, preuves de signature
 - [Guide administrateur](docs/administrateur/index.md) : installation, droits, sources des bons, position de la signature, tablettes, API, dépannage
 - [Documentation développeur](docs/developpeur/index.md) : architecture, flux de signature, données, tests, différences entre GLPI 11 et GLPI 12
 - [Journal des modifications](CHANGELOG.md)

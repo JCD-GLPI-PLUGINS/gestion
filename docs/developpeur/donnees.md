@@ -17,6 +17,19 @@ nav_order: 2
 | `glpi_plugin_gestion_remote_sign_requests` | Demandes de signature sur tablette : `tickets_id`, `device_serial`, `parameters`, `status`, `signature_base64`, `signer_name`, `signer_email`. |
 | `glpi_plugin_gestion_offline_queue` | Garde des rejeux hors ligne : `uid`, `tickets_id`, `users_id`, `state`, dates, `documents_id`, `attempts`, `message`. |
 | `glpi_plugin_gestion_userprefs` | Préférences des boutons flottants par utilisateur : `fab_home`, `fab_ticket`, `fab_home_tabs`. |
+| `glpi_plugin_gestion_proofs` | Une preuve par bon signé : référence (`BL-AAAA-NNNNNN`), ticket, bon (`items_id`) et document GLPI, signataire, mode (`onsite`, `app`, `remote`), technicien, adresse IP et appareil, empreintes SHA-256 (bon d'origine, PDF signé, image de la signature), sceau, image de la signature, date de purge (10 ans). |
+| `glpi_plugin_gestion_proofevents` | Le journal des étapes d'une preuve ou d'une demande : date, étape, détail, `prev_hash` et `hash` (chaque ligne reprend l'empreinte de la précédente : une retouche se détecte). |
+| `glpi_plugin_gestion_signrequests` | Les demandes de signature à distance : ticket, technicien et profil, traitement à rejouer (`target`, `payload`), documents présentés, jeton et code (leurs empreintes seulement), état, dates (création, expiration, ouverture, signature, relance), motif de refus. |
+
+La signature à distance range ses réglages dans `glpi_configs`, contexte `plugin:esign`, **commun avec le plugin
+RP** (activation, modèles de mail, domaines exclus des propositions de mail client) ; elle crée le droit
+`plugin_gestion_esign` et deux modèles de notification (*Signature à distance : demande de signature*, *… : code de
+validation*, commentaire *Created by the plugin esign*).
+
+Le droit `plugin_gestion_esign` porte trois cases : suivre les demandes, envoyer / relancer / annuler, supprimer
+les demandes closes (annulées, expirées, refusées). Les index de ces trois tables et de
+`glpi_plugin_gestion_surveys` (nom du bon, document, état et date) sont posés par l'installation, et une fois à la
+première utilisation sur une installation déjà en service (`PluginGestionProof::ensureIndexes()`).
 
 Le plugin utilise aussi `glpi_documents` (PDF signés, originaux du dossier local), `glpi_displaypreferences` (colonnes
 par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (gabarit *Gestion Mail PDF*) et
