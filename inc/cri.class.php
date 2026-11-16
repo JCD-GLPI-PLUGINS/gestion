@@ -535,6 +535,15 @@ class PluginGestionCri extends CommonDBTM {
          $email = '';
       }
 
+      /*
+       * Propositions de « Mail client » : s'y ajoutent les demandeurs du ticket ; les domaines exclus dans les
+       * réglages (adresses internes) en sont retirés. Même liste dans les plugins RP et Gestion. Une autre
+       * adresse se saisit toujours librement dans le champ.
+       */
+      if (class_exists('PluginGestionProof')) {
+         $email = implode(',', PluginGestionProof::clientEmails((int)$ID, array_filter(array_map('trim', explode(',', (string)$email)))));
+      }
+
       $params = ['job'         => $ID,
                   'form'       => 'formReport',
                   'root_doc'   => PLUGIN_GESTION_WEBDIR];
@@ -1447,6 +1456,8 @@ class PluginGestionCri extends CommonDBTM {
                         echo '<label for="send_email">Envoyer le PDF par email</label>';
                      echo '</div>';
                      
+                     // Une seule ligne : l'adresse, et à sa droite « Faire signer à distance », à la même hauteur.
+                     echo '<div class="esign-mail-row" style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap">';
                      echo '<div class="email-combo-container">';
                         // Input principal (celui qui sera envoyé)
                         echo '<input type="email" id="mail" name="email" class="email-input" value="' . htmlspecialchars($defaultEmail) . '" placeholder="Email du client" onclick="showEmailDropdown()" onfocus="showEmailDropdown()" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">';                        
@@ -1466,8 +1477,26 @@ class PluginGestionCri extends CommonDBTM {
                         
                      echo '</div>';
                      
+                     // Signature à distance : sur la ligne de l'adresse, collé à droite, à la hauteur du champ.
+                     echo '<div style="margin-left:auto;display:flex">';
+                     if (class_exists('PluginGestionProof')) {
+                        echo PluginGestionProof::remoteSlot(PluginGestionProof::ticketOfBl((int)$id));
+                     }
+                     echo '</div>';
+                     echo '</div>'; // fin de la ligne « adresse + bouton »
                echo '</div>';
             echo '</div>';
+         }
+         // Envoi du PDF par mail désactivé : la signature à distance garde son champ d'adresse, avec les mêmes
+         // propositions (liste native du navigateur) et la saisie libre.
+         if ($config->fields['MailTo'] != 1 && class_exists('PluginGestionProof') && PluginGestionProof::remoteButton() !== '') {
+            $gestion_esign_mails = PluginGestionProof::clientEmails((int)$ID);
+            echo '<div class="form-card"><div class="form-label">Mail client</div><div class="form-content">'
+               . '<div class="esign-mail-row" style="display:flex;align-items:stretch;gap:8px;flex-wrap:wrap">'
+               . '<input type="email" name="email" class="email-input" list="esign-mail-list" style="flex:0 1 400px"'
+               . ' value="' . htmlspecialchars((string)($gestion_esign_mails[0] ?? ''), ENT_QUOTES) . '" placeholder="Email du client" autocomplete="email" inputmode="email">'
+               . '<datalist id="esign-mail-list">' . implode('', array_map(static fn($m) => '<option value="' . htmlspecialchars($m, ENT_QUOTES) . '">', $gestion_esign_mails)) . '</datalist>'
+               . '<div style="margin-left:auto;display:flex">' . PluginGestionProof::remoteSlot(PluginGestionProof::ticketOfBl((int)$id)) . '</div></div></div></div>';
          }
         
          // === CARTE ACTIONS ===
@@ -2067,6 +2096,12 @@ class PluginGestionCri extends CommonDBTM {
          1
       );
 
+      // Signature à distance : dans la fenêtre de RP embarquée ici, c'est le droit de Gestion qui décide du bouton.
+      if (class_exists('PluginGestionProof')) {
+         $rpHtml = preg_replace_callback('/<span class="esign-remote-slot"[^>]*>.*?<\/span>/s',
+            static fn() => PluginGestionProof::remoteSlot((int)$ID), $rpHtml, 1);
+      }
+
       echo $rpHtml;
 
       // Loader overlay + anti-double-clic
@@ -2446,6 +2481,12 @@ class PluginGestionCri extends CommonDBTM {
          $html,
          1
       );
+
+      // Signature à distance : quelle que soit la fenêtre embarquée, c'est le droit de Gestion qui décide du bouton.
+      if (class_exists('PluginGestionProof')) {
+         $html = preg_replace_callback('/<span class="esign-remote-slot"[^>]*>.*?<\/span>/s',
+            static fn() => PluginGestionProof::remoteSlot((int)$ticket_id), $html, 1);
+      }
 
       echo $html;
 

@@ -15,6 +15,16 @@ $mailer = new PluginGestionMail();
 $config = new PluginGestionConfig();
 $doc = new Document();
 $combined_mode = !empty($_POST['combined_mode']);
+/*
+ * Signature à distance d'un bon seul : la demande est enregistrée et le lien part au client, qui lira le PDF
+ * d'origine du bon. Rien n'est signé ici : cet envoi sera rejoué quand il aura signé (PluginGestionProof).
+ */
+if (!$combined_mode && empty($_POST['transport_dispatch'])
+    && class_exists('PluginGestionProof') && PluginGestionProof::remoteAsked()) {
+    PluginGestionProof::requestForBl();
+    PluginGestionProof::backToTicket();
+    exit;
+}
 $is_transport_dispatch = false;
 if (!empty($_POST['transport_dispatch'])) {
     $provided = (string)($_POST['transport_dispatch_token'] ?? '');
@@ -341,6 +351,23 @@ if (!file_exists($existingPdfPath)) {
 }
 
 ob_end_clean(); // Vide le tampon de sortie
+/*
+ * Dossier de preuve : ouvert dès qu'un client signe (pas pour un départ par transporteur, qui n'est pas une
+ * signature). Sa référence est imprimée tout en bas de la page signée.
+ */
+$gestion_proof = null;
+if (!$is_transport_dispatch && class_exists('PluginGestionProof')) {
+    $gestion_proof = PluginGestionProof::begin([
+        'tickets_id'    => (int)($DOC->tickets_id ?? 0),
+        'entities_id'   => (int)($DOC->entities_id ?? 0),
+        'kind'          => 'bl',
+        'items_id'      => (int)($DOC->id ?? 0),
+        'signer_name'   => (string)$NAME,
+        'signature'     => (string)$signaturePath,
+        'original_file' => $bl_source_missing ? '' : (string)$existingPdfPath,
+        'users_id'      => (int)$tech_id > 0 ? (int)$tech_id : (int)Session::getLoginUserID(),
+    ]);
+}
 
 // Créer un nouvel objet FPDI / ajouter signature
 $pdf = new FPDI();
@@ -409,6 +436,14 @@ try {
                 pluginGestionDrawTransportStamp($pdf, $config->fields, $transport_carrier, $transport_departed_at, $transport_tracking);
             } else {
                 // Ajouter la signature en bas à gauche
+                // Référence de la preuve : une ligne tout en bas de la page. Ni date ni nom, déjà dans le tampon.
+                if (!empty($gestion_proof['line'])) {
+                    $pdf->SetFont('Arial', '', 6);
+                    $pdf->SetTextColor(110, 110, 110);
+                    $pdf->Text(10, $pdf->GetPageHeight() - 3, $gestion_proof['line']);
+                    $pdf->SetTextColor(0, 0, 0);
+                    $pdf->SetFont('Arial', '', 10);
+                }
                 $pdf->Image($signaturePath, $config->fields['SignatureX'], $pdf->GetPageHeight() - $config->fields['SignatureY'], $config->fields['SignatureSize']); // Ajustez la position et la taille
 
                 // Ajouter le nom et la date et tech
@@ -699,6 +734,17 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
         $updateData,
         $is_transport_dispatch ? ['id' => $id_document] : ['BL' => $DOC_NAME]
     );
+    // Dossier de preuve : complété une fois le bon signé enregistré (empreinte, journal, historique GLPI).
+    if ($ok && !empty($gestion_proof)) {
+        $gestion_proof_mail = trim((string)($_POST['email'] ?? ''));
+        PluginGestionProof::commit($gestion_proof, [
+            'file'          => $outputPathTemp,
+            'document_name' => 'Bon de livraison ' . preg_replace('/\.pdf$/i', '', (string)$DOC_NAME),
+            'items_id'      => (int)($DOC->id ?? 0),
+            'signer_email'  => filter_var($gestion_proof_mail, FILTER_VALIDATE_EMAIL) ? $gestion_proof_mail : '',
+            'copy_sent'     => !empty($_POST['mailtoclient']),
+        ]);
+    }
     if ($ok === false) {
         gestion_message("Erreur lors de la mise a jours en Base de donnée.", ERROR);
     }

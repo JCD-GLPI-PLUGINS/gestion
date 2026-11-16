@@ -181,6 +181,14 @@ if (!function_exists('pluginGestionRenderSignedBl')) {
             }
 
             if ($i === $targetPage && !$substituted) {
+               // Référence de la preuve (signature groupée) : une ligne tout en bas de la page.
+               if (!empty($opts['proof_line'])) {
+                  $pdf->SetFont('Arial', '', 6);
+                  $pdf->SetTextColor(110, 110, 110);
+                  $pdf->Text(10, $pdf->GetPageHeight() - 3, (string)$opts['proof_line']);
+                  $pdf->SetTextColor(0, 0, 0);
+                  $pdf->SetFont('Arial', '', 10);
+               }
                $pdf->Image($signaturePath, $config->fields['SignatureX'], $pdf->GetPageHeight() - $config->fields['SignatureY'], $config->fields['SignatureSize']);
 
                if (!empty($config->fields['SignataireX']) && !empty($config->fields['SignataireY'])) {

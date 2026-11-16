@@ -72,6 +72,11 @@ if ($deviceActionPayload !== '' || (isset($_POST['action_device']) && isset($_PO
 if (isset($_POST["update"])) {
    $encrypted_post = encryptArray($_POST, $config->fields);
 
+   // Réglages de la signature à distance : rangés dans glpi_configs, communs avec le plugin RP.
+   if (class_exists('PluginGestionProof')) {
+      PluginGestionProof::saveConfig($_POST);
+   }
+
    // ===== AJOUTS POUR SIGNATURE FACTURE COMPTOIR =====
       // Encoder en JSON la liste des utilisateurs autorisés (si fournie)
       if (isset($encrypted_post['CounterInvoiceUsers']) && is_array($encrypted_post['CounterInvoiceUsers'])) { // NEW

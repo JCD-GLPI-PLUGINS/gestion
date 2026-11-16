@@ -75,6 +75,15 @@ class PluginGestionProfile extends Profile {
             'field'    => 'plugin_gestion_survey',
             'rights'   => [READ    => __('Read'), UPDATE  => __('Update'), CREATE  => __('Create'), PURGE  => __('Purge')] // 1.5.5
          ],
+         // Signature à distance (PluginGestionProof) : suivre les demandes, en envoyer. Le droit est créé par le
+         // moteur de signature, et donné d'office aux profils qui font déjà signer les bons.
+         ['itemtype' => 'PluginGestionSurvey',
+            'label'    => __('Signature à distance', 'gestion'),
+            'field'    => 'plugin_gestion_esign',
+            'rights'   => [READ   => __('Suivre les demandes', 'gestion'),
+                           CREATE => __('Envoyer, relancer, annuler', 'gestion'),
+                           PURGE  => __('Supprimer', 'gestion')]
+         ],
          // Boutons flottants : relais quand RP est inactif ; RP actif, ce droit
          // suffit aussi à afficher les boutons fournis par RP (leur contenu suit
          // les droits des fonctionnalités, cf. PluginRpUserpref::hasAnyRight).

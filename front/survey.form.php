@@ -150,7 +150,7 @@ if (isset($_POST["add"])) {
 
 } else {
    $survey->checkGlobal(READ);
-   Html::header(PluginGestionSurvey::getTypeName(2), '', "management", "plugingestionmenu", "gestion");
+   Html::header(PluginGestionMenu::getMenuName(), '', "management", "plugingestionmenu", "gestion");
    $survey->display(['id' => (int)($_GET['id'] ?? 0)]);
    Html::footer();
 }

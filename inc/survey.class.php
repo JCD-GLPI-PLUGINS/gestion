@@ -101,6 +101,127 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
       return $ong;
    }
 
+   // ======================================================================
+   //  Commentaire du bon : « Amender » tant qu'il est vide, « Corriger » ensuite
+   // ======================================================================
+
+   /**
+    * Action « Corriger le commentaire » du menu Actions de la fiche.
+    *
+    * Ne pas la renommer en `update_…` : sur une fiche, GLPI retire toute action dont le nom contient
+    * `:update` (CommonDBTM::getForbiddenSingleMassiveActions) et elle disparaîtrait sans un mot.
+    */
+   const ACTION_EDIT_COMMENT = 'edit_comment';
+
+   /** Clé complète de l'action, telle que GLPI la range dans le menu. */
+   private static function editCommentActionKey(): string {
+      return self::class . MassiveAction::CLASS_ACTION_SEPARATOR . self::ACTION_EDIT_COMMENT;
+   }
+
+   /**
+    * Ajoute « Corriger le commentaire » aux actions du type.
+    *
+    * L'action native « Amender le commentaire » ne sait qu'AJOUTER du texte à la suite : une faute de frappe
+    * restait dans le commentaire pour toujours. Celle-ci rouvre le texte existant pour le réécrire.
+    */
+   function getSpecificMassiveActions($checkitem = null) {
+      $actions = parent::getSpecificMassiveActions($checkitem);
+      if (static::canUpdate()) {
+         $actions[self::editCommentActionKey()] = "<i class='ti ti-pencil'></i>"
+            . __s('Corriger le commentaire', 'gestion');
+      }
+      return $actions;
+   }
+
+   /**
+    * Sur la fiche d'un bon : une seule des deux actions, selon qu'un commentaire existe.
+    *
+    *  - pas de commentaire : « Amender le commentaire » (native), il n'y a rien à corriger ;
+    *  - commentaire présent : « Corriger le commentaire », et l'amendement natif s'efface.
+    *
+    * GLPI a chargé le bon (getFromDB) avant d'appeler cette méthode : `$this->fields` est celui de la fiche.
+    */
+   function getForbiddenSingleMassiveActions() {
+      $forbidden = parent::getForbiddenSingleMassiveActions();
+      if (trim((string)($this->fields['comment'] ?? '')) === '') {
+         $forbidden[] = self::editCommentActionKey();
+      } else {
+         $forbidden[] = MassiveAction::class . MassiveAction::CLASS_ACTION_SEPARATOR . 'amend_comment';
+      }
+      return $forbidden;
+   }
+
+   /**
+    * Depuis la liste (plusieurs bons cochés), corriger n'a pas de sens : il n'y a pas UN texte à rouvrir.
+    * L'amendement natif et « Mise à jour > Commentaire » y restent disponibles.
+    */
+   function getForbiddenMultipleMassiveActions() {
+      $forbidden = parent::getForbiddenMultipleMassiveActions();
+      $forbidden[] = self::editCommentActionKey();
+      return $forbidden;
+   }
+
+   /**
+    * Fenêtre de « Corriger le commentaire » : le texte actuel, modifiable.
+    */
+   static function showMassiveActionsSubForm(MassiveAction $ma) {
+      if ($ma->getAction() !== self::ACTION_EDIT_COMMENT) {
+         return parent::showMassiveActionsSubForm($ma);
+      }
+
+      $ids     = array_keys($ma->getItems()[self::class] ?? []);
+      $comment = '';
+      if (count($ids) === 1) {
+         $survey = new self();
+         if ($survey->getFromDB((int)reset($ids))) {
+            $comment = (string)($survey->fields['comment'] ?? '');
+         }
+      }
+
+      echo __s('Commentaire', 'gestion');
+      echo "<br><br>";
+      Html::textarea([
+         'name'  => 'comment',
+         'value' => $comment,
+         'rows'  => 6,
+      ]);
+      echo "<br><br>";
+      echo Html::submit(_x('button', 'Save'), [
+         'name'  => 'massiveaction',
+         'icon'  => 'ti ti-device-floppy',
+         'class' => 'btn btn-sm btn-primary',
+      ]);
+
+      return true;
+   }
+
+   /**
+    * Enregistre le commentaire corrigé : le texte saisi REMPLACE l'ancien (vidé, il le supprime).
+    */
+   static function processMassiveActionsForOneItemtype(MassiveAction $ma, CommonDBTM $item, array $ids) {
+      if ($ma->getAction() !== self::ACTION_EDIT_COMMENT) {
+         parent::processMassiveActionsForOneItemtype($ma, $item, $ids);
+         return;
+      }
+
+      $input   = $ma->getInput();
+      $comment = trim((string)($input['comment'] ?? ''));
+
+      foreach ($ids as $id) {
+         if (!$item->getFromDB($id) || !$item->can($id, UPDATE)) {
+            $ma->itemDone($item->getType(), $id, MassiveAction::ACTION_KO);
+            $ma->addMessage($item->getErrorMessage(ERROR_RIGHT));
+            continue;
+         }
+         if ($item->update(['id' => $id, 'comment' => $comment])) {
+            $ma->itemDone($item->getType(), $id, MassiveAction::ACTION_OK);
+         } else {
+            $ma->itemDone($item->getType(), $id, MassiveAction::ACTION_KO);
+            $ma->addMessage($item->getErrorMessage(ERROR_ON_ACTION));
+         }
+      }
+   }
+
    /**
     * @return array
     */
@@ -229,6 +350,19 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
          'name'               => __('Commentaire'),
          'datatype'           => 'text',
          'massiveaction'      => true
+      ];
+
+      // Colonne « Preuve » : référence de la preuve de signature, qui ouvre l'onglet « Preuve » de la fiche.
+      // Rendu par plugin_gestion_giveItem() (PluginGestionProof::listCell).
+      $tab[] = [
+         'id'                 => '15',
+         'table'              => $this->getTable(),
+         'field'              => 'id',
+         'name'               => __('Preuve', 'gestion'),
+         'datatype'           => 'specific',
+         'nosearch'           => true,
+         'nosort'             => true,
+         'massiveaction'      => false
       ];
 
       // Colonne « Signature » : bouton « Signer » (BL non signe) / coche (signe).
@@ -451,6 +585,12 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                   $defaultEmail    = $availableEmails[0] ?? '';
                }
             }
+         }
+
+         // Mêmes propositions que la fenêtre de signature : demandeurs du ticket ajoutés, domaines exclus retirés.
+         if (class_exists('PluginGestionProof')) {
+            $availableEmails = PluginGestionProof::clientEmails((int)($this->fields['tickets_id'] ?? 0), $availableEmails);
+            $defaultEmail    = $availableEmails[0] ?? '';
          }
 
          $signed = '';

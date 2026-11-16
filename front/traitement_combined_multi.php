@@ -22,7 +22,11 @@ use setasign\Fpdi\PdfParser\StreamReader;
 
 global $DB, $CFG_GLPI;
 
-Session::checkLoginUser();
+// Rejeu d'une signature à distance : la session est celle du technicien qui a fait la demande, ouverte le
+// temps de la requête une fois le lien et le code du client vérifiés ; GLPI n'en garde aucune trace.
+if (empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])) {
+   Session::checkLoginUser();
+}
 
 function gestion_multi_message($msg, $type = INFO) {
    if (class_exists('PluginGestionLogger')) {
@@ -63,6 +67,16 @@ if ($ticket_id <= 0 || empty($bl_ids)) {
  * Elle porte sur le LOT entier, pas sur chaque bon : c'est un seul envoi du
  * technicien, un seul PDF fusionné, et donc une seule chose à ne pas refaire.
  */
+/*
+ * Signature à distance des bons cochés, avec ou sans rapport : une seule demande, tenue par Gestion.
+ * Posé AVANT la garde de signature différée : rien n'est signé ici, l'envoi sera rejoué une fois signé.
+ */
+if (class_exists('PluginGestionProof') && PluginGestionProof::remoteAsked()) {
+   PluginGestionProof::requestCombined('combined_multi', $ticket_id, $bl_ids, empty($_POST['bl_only']));
+   PluginGestionProof::backToTicket();
+   exit;
+}
+
 $gestion_offline_claim = null;
 if (class_exists('PluginGestionOfflinequeue')) {
    $gestion_offline_claim = PluginGestionOfflinequeue::claim(
@@ -309,6 +323,19 @@ $substituted_bls = [];   // noms : PDF d'origine introuvable, page de remplaceme
 $first = true;
 foreach ($valid_bls as $DOC) {
    $meta   = [];
+   // Dossier de preuve du bon : sa référence est imprimée sur la page signée (cf. sign_bl.core.php).
+   $gestion_proofs[(int)$DOC->id] = class_exists('PluginGestionProof')
+      ? PluginGestionProof::begin([
+         'tickets_id'    => (int)($DOC->tickets_id ?? 0),
+         'entities_id'   => (int)($DOC->entities_id ?? 0),
+         'kind'          => 'bl',
+         'items_id'      => (int)$DOC->id,
+         'signer_name'   => (string)$client_name,
+         'signature'     => (string)$signaturePath,
+         'original_file' => function_exists('pluginGestionLocalSourcePdf') ? (string)pluginGestionLocalSourcePdf($DOC) : '',
+         'users_id'      => (int)$tech_id,
+      ])
+      : null;
    $signed = pluginGestionRenderSignedBl(
       $DOC,
       $signaturePath,
@@ -316,7 +343,8 @@ foreach ($valid_bls as $DOC) {
       $tech_name,
       $first ? $photoPaths : [],
       $first ? $attachedPdfPath : null,
-      ['counter_invoice' => $counter_invoice, 'comment' => trim((string)($_POST['comment'] ?? ''))],
+      ['counter_invoice' => $counter_invoice, 'comment' => trim((string)($_POST['comment'] ?? '')),
+       'proof_line' => (string)($gestion_proofs[(int)$DOC->id]['line'] ?? '')],
       $meta
    );
    if ($signed && file_exists($signed)) {
@@ -592,6 +620,17 @@ foreach ($valid_bls as $DOC) {
       $update['paid'] = 1;
    }
    $DB->update('glpi_plugin_gestion_surveys', $update, ['id' => (int)$DOC->id]);
+   // Dossier de preuve : complété une fois le bon enregistré comme signé.
+   if (!empty($gestion_proofs[(int)$DOC->id])) {
+      PluginGestionProof::commit($gestion_proofs[(int)$DOC->id], [
+         'file'          => (string)($mergedPath ?? ''),
+         'documents_id'  => (int)$merged_doc_id,
+         'document_name' => 'Bon de livraison ' . preg_replace('/\.pdf$/i', '', (string)$DOC->bl),
+         'items_id'      => (int)$DOC->id,
+         'signer_email'  => filter_var($client_email, FILTER_VALIDATE_EMAIL) ? $client_email : '',
+         'copy_sent'     => (int)$client_mail_enabled === 1,
+      ]);
+   }
 }
 
 // Print Gestion : un BL signé vaut preuve de livraison. L'expédition qui porte ce BL passe « livrée » tout
