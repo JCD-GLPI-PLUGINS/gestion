@@ -32,7 +32,7 @@ class PluginGestionTicket extends CommonDBTM {
          $nb = self::countForItem($item);
          switch ($item->getType()) {
             case 'Ticket' :
-                  return self::createTabEntry(self::getTypeName($nb), $nb);
+                  return self::createTabEntry(__('Signatures (BL)', 'gestion'), $nb);
             default :
                return self::getTypeName($nb);
          }
@@ -43,6 +43,10 @@ class PluginGestionTicket extends CommonDBTM {
    static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0) { // voir doc glpi 
       switch ($item->getType()) {
          case 'Ticket' :
+            // Demandes de signature à distance en attente (Relancer, Annuler) : rien s'il n'y en a pas.
+            if (class_exists('PluginGestionProof')) {
+               PluginGestionProof::showPendingForTicket((int)$item->getID());
+            }
             self::showForTicket($item);
             break;
       }

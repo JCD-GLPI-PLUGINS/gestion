@@ -200,6 +200,13 @@ class PluginGestionConfig extends CommonDBTM
             ?>
             </div>
 
+            <?php
+               // Signature à distance : interrupteur et modèles de mail (réglages communs avec le plugin RP).
+               if (class_exists('PluginGestionProof')) {
+                  PluginGestionProof::showConfig('grid');
+               }
+            ?>
+
             <div class="col-md-6">
             <label for="ZenDocMail" class="form-label mb-1"><?php echo __('Enregistrement dans ZenDoc par mail', 'gestion'); ?></label>
             <?php echo Html::input('ZenDocMail', ['value' => $config->ZenDocMail(), 'class' => 'form-control', 'id' => 'ZenDocMail']); ?>

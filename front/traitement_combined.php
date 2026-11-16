@@ -9,7 +9,11 @@ use setasign\Fpdi\PdfParser\StreamReader;
 
 global $DB;
 
-Session::checkLoginUser();
+// Rejeu d'une signature à distance : la session est celle du technicien qui a fait la demande, ouverte le
+// temps de la requête une fois le lien et le code du client vérifiés ; GLPI n'en garde aucune trace.
+if (empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])) {
+   Session::checkLoginUser();
+}
 
 function gestion_combined_message($msg, $type = INFO) {
    if (class_exists('PluginGestionLogger')) {
@@ -53,6 +57,17 @@ if (!$plugin->isInstalled('rp') || !$plugin->isActivated('rp') || !class_exists(
  * Elle vit dans la table de CE plugin : c'est lui qui orchestre, et lui seul
  * sait si le rapport ET le bon sont allés au bout.
  */
+/*
+ * Signature à distance du rapport ET du bon : une seule demande, tenue par Gestion. Le client lira le rapport
+ * (produit sans signature par le générateur de RP) et le PDF d'origine du bon ; cet envoi sera rejoué quand il
+ * aura signé. Posé AVANT la garde de signature différée : rien n'est signé ici.
+ */
+if (class_exists('PluginGestionProof') && PluginGestionProof::remoteAsked()) {
+   PluginGestionProof::requestCombined('combined', $ticket_id, [$bl_id]);
+   PluginGestionProof::backToTicket();
+   exit;
+}
+
 $gestion_offline_claim = null;
 if (class_exists('PluginGestionOfflinequeue')) {
    $gestion_offline_claim = PluginGestionOfflinequeue::claim(

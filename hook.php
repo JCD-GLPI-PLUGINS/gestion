@@ -152,6 +152,11 @@ function plugin_gestion_install() { // fonction installation du plugin
       }
    }
 
+   // Preuves de signature et signature à distance : tables créées si elles manquent.
+   if (class_exists('PluginGestionProof')) {
+      PluginGestionProof::installSchema();
+   }
+
    return true;
 }
 
@@ -163,6 +168,13 @@ function plugin_gestion_install() { // fonction installation du plugin
 function plugin_gestion_giveItem($itemtype, $orig_id, $data, $num) {
    if ($itemtype !== 'PluginGestionSurvey') {
       return '';
+   }
+
+   // Colonne « Preuve » (option 15) : référence cliquable vers l'onglet « Preuve » de la fiche du bon.
+   if ((int)$orig_id === 15) {
+      // Sans preuve, un blanc : une cellule vide ferait afficher le numéro de la fiche par GLPI.
+      $gestion_proof_cell = class_exists('PluginGestionProof') ? PluginGestionProof::listCell((int)($data[$num][0]['name'] ?? 0)) : '';
+      return $gestion_proof_cell !== '' ? $gestion_proof_cell : ' ';
    }
 
    // Colonne « Signé » (option 5) : rond vert / croix rouge a l'ecran,

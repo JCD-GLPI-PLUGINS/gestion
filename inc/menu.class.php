@@ -38,7 +38,7 @@ class PluginGestionMenu extends CommonGLPI
     * @return translated
     */
    static function getMenuName() {
-      return __('Signature des documents', 'gestion');
+      return __('Bons de livraison', 'gestion');
    }
 
    /**
@@ -57,6 +57,11 @@ class PluginGestionMenu extends CommonGLPI
             // Add quick signature action beside the Add button in the header
             $menu['links']['Signature BL'] = PLUGIN_GESTION_NOTFULL_WEBDIR . "/front/survey.php?signature_bl=1";
          }
+      }
+
+      // Suivi des demandes de signature à distance (liste native), à côté des autres liens de l'en-tête.
+      if (!empty($menu['title']) && class_exists('PluginGestionProof') && PluginGestionProof::ready() && PluginGestionProof::canFollow()) {
+         $menu['links']['Signatures à distance'] = PLUGIN_GESTION_NOTFULL_WEBDIR . '/front/signrequest.php';
       }
 
       $menu['icon'] = self::getIcon();

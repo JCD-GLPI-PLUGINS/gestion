@@ -3,7 +3,7 @@
  * Règles du plugin Gestion vérifiées sur un vrai GLPI (base jetable de la CI, plugin installé et activé).
  *
  *  - fiche d'un bon : son nom (champ `bl`) sert de titre, plus « N/A » ;
- *  - liste « Signature des documents » : colonnes par défaut posées une seule fois, sans toucher aux colonnes déjà
+ *  - liste « Bons de livraison » : colonnes par défaut posées une seule fois, sans toucher aux colonnes déjà
  *    choisies ;
  *  - fenêtre de signature : le titre connaît le mode « BL seul » et suit le changement de mode ;
  *  - code mort retiré : l'ancienne fenêtre de signature à l'ajout de tâche.

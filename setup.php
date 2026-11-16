@@ -1,5 +1,5 @@
 <?php
-define('PLUGIN_GESTION_VERSION', '1.8.4'); // version du plugin
+define('PLUGIN_GESTION_VERSION', '1.8.5'); // version du plugin
 
 /**
  * Révision des fichiers JS/CSS.
@@ -234,6 +234,10 @@ function plugin_init_gestion() { // fonction glpi d'initialisation du plugin
          );
          \Glpi\Http\SessionManager::registerPluginStatelessPath('gestion', $pattern);
       }
+      // Page de signature à distance : ouverte par le client sans compte GLPI (jeton + code, cf. PluginGestionProof).
+      $gestion_sign_page = '#^/sign\.php$#';
+      \Glpi\Http\Firewall::addPluginStrategyForLegacyScripts('gestion', $gestion_sign_page, \Glpi\Http\Firewall::STRATEGY_NO_CHECK);
+      \Glpi\Http\SessionManager::registerPluginStatelessPath('gestion', $gestion_sign_page);
 
       // ── Aperçu PDF BL (view_pdf.php) ──────────────────────────────────────
       // STRATEGY_NO_CHECK : le pare-feu GLPI 11 (Symfony Kernel) s'exécute AVANT
@@ -350,6 +354,7 @@ function plugin_init_gestion() { // fonction glpi d'initialisation du plugin
       $PLUGIN_HOOKS['item_add']['gestion'] = ['Ticket' => ['PluginGestionTicket', 'autoAssociateBlOnAdd']];
 
       Plugin::registerClass('PluginGestionTicket', ['addtabon' => 'Ticket']);
+      Plugin::registerClass('PluginGestionProof', ['addtabon' => 'PluginGestionSurvey']);
 
       $PLUGIN_HOOKS['config_page']['gestion'] = '../../front/config.form.php?forcetab=' . urlencode('PluginGestionConfig$1'); // initialisation de la page config
       Plugin::registerClass('PluginGestionConfig', ['addtabon' => 'Config']); // ajout de la de la class config dans glpi

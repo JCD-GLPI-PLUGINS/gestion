@@ -38,7 +38,7 @@ if (isset($_SESSION['glpimenu'])) {
    }
 }
 
-Html::header(PluginGestionSurvey::getTypeName(2), '', "management", "plugingestionmenu");
+Html::header(PluginGestionMenu::getMenuName(), '', "management", "plugingestionmenu");
       
 $gestion = new PluginGestionSurvey();
 $gestion->checkGlobal(READ);
@@ -93,6 +93,11 @@ if ($gestion->canView()) {
       ['url' => $url_late,     'label' => 'Non signés depuis + de 14 jours', 'count' => $nb_late,     'color' => 'danger',  'icon' => 'ti ti-alert-triangle',
        'tooltip' => "Bons de livraison non signés depuis plus de 14 jours"],
    ];
+   // Signatures à distance en attente : la vignette ouvre la liste de suivi.
+   if (class_exists('PluginGestionProof') && ($gestion_esign_card = PluginGestionProof::statCard()) !== null) {
+      $stat_cards[] = $gestion_esign_card;
+   }
+
    echo '<div class="card mb-2" id="gestionBlStatsBar">';
    echo '<div class="card-body py-2 px-3 d-flex flex-wrap align-items-center">';
    $first = true;
@@ -118,6 +123,10 @@ if ($gestion->canView()) {
    echo '</div></div>';
 
    PluginGestionSurvey::ensureDefaultDisplay();
+   // Colonne « Preuve » : ajoutée une fois aux colonnes par défaut de la liste.
+   if (class_exists('PluginGestionProof')) {
+      PluginGestionProof::ensureListColumn();
+   }
    Search::show('PluginGestionSurvey');
 
    if (Session::haveRight('plugin_gestion_survey', CREATE)) {

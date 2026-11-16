@@ -1,5 +1,56 @@
 # Journal des changements
 
+## 1.8.5 — 2026-11-16
+
+**Mise à jour de la base** : trois tables nouvelles, des index, un droit de profil, deux modèles de notification. Après la
+copie des fichiers, cliquer « Mettre à jour » puis « Activer » dans *Configuration › Plugins*.
+
+- **Preuve de signature** : à chaque signature d'un client (bon seul, rapport + bon, plusieurs bons), le plugin
+  garde le nom du signataire, la date, le technicien, l'appareil et l'adresse IP, l'image de la signature,
+  l'empreinte SHA-256 du bon d'origine et du PDF signé, et un journal des étapes dont toute retouche se détecte.
+  Rien ne change pour le technicien, et une preuve qui échouerait ne bloque jamais une signature. Pas de preuve
+  pour un départ par transporteur, qui n'est pas une signature.
+- **Référence sur le PDF** : une ligne tout en bas de la page signée (« Référence BL-2026-000123 - empreinte … »),
+  sans répéter la date ni le nom déjà dans le tampon.
+- **Signature à distance** : bouton **Faire signer à distance** dans la carte « Mail client » de la fenêtre de
+  signature, à droite de l'adresse. Le client
+  reçoit un lien (valable 7 jours d'origine), confirme son adresse par un code à
+  6 chiffres, lit le ou les documents affichés dans la page, saisit son nom et approuve, ou refuse avec un motif.
+  Sa signature porte la mention « Signature électronique » sur le PDF.
+  Une seule demande couvre le rapport et les bons quand ils sont signés ensemble. Rien n'est signé avant sa
+  réponse ; l'envoi est ensuite rejoué par le traitement habituel (rangement, mails, copie d'archivage à ZenDoc). L'envoi de la
+  demande se fait en arrière-plan : rond de chargement sur le bouton, puis la page se recharge.
+  Une seule demande à la fois par ticket : celle qui est en cours s'annule avant d'en envoyer une autre.
+- **Droit « Signature à distance »** dans les profils (*Suivre les demandes* ; *Envoyer, relancer, annuler* ; *Supprimer*),
+  donné d'office aux profils qui ont déjà *Documents à signer → Signer*.
+- **Réglages** (à la suite du gabarit, communs avec le plugin RP) : activer ou non la signature à distance ;
+  validité du lien (7 jours d'origine) ; nombre de relances automatiques et jours entre deux (2 relances, tous les
+  2 jours, d'origine) ; modèle de notification du mail de demande et du mail du code (deux modèles créés,
+  modifiables dans GLPI) ; domaines à ne pas proposer dans « Mail client ».
+- **Suivi des demandes** : liste native **Signatures à distance** (lien en haut de la liste des bons, vignette
+  *Signatures à distance en attente*), avec compteurs, recherche, et actions de masse *Relancer* et *Annuler la
+  demande*. Les colonnes **Documents** et **Preuve** ouvrent la fiche du bon et sa preuve. **Supprimer
+  définitivement** (action native de GLPI, case *Supprimer* du droit) retire les demandes annulées, expirées ou
+  refusées ; une demande signée se garde avec sa preuve.
+- **Mail client** : les adresses des demandeurs du ticket sont proposées en plus de celles de l'entité (fenêtre de
+  signature et « Renvoyer par mail ») ; celles des domaines exclus dans les réglages ne le sont plus. La saisie
+  reste libre.
+- **Onglet du ticket renommé « Signatures (BL) »** (« Gestion » avant) : il sert à signer. Une demande à distance
+  en cours s'y affiche en haut (« Relancer », « Annuler la demande ») et disparaît une fois traitée.
+- **Menu renommé « Bons de livraison »** (*Gestion*, « Signature des documents » avant ; le nouveau nom apparaît à
+  la connexion suivante). La liste gagne la colonne **Preuve** : la référence, qui ouvre la preuve. Elle s'ajoute
+  aux colonnes par défaut ; les colonnes choisies par chacun ne changent pas.
+- **Fiche d'un bon** : onglet **Preuve** (état du fichier, journal, certificat PDF, vérification d'un PDF).
+- **Historique de GLPI** : chaque signature est écrite dans l'historique du ticket et dans celui du bon ; la
+  référence de la preuve y est cliquable.
+- **Tâche automatique `esign`** (toutes les heures) : relances, expiration des liens, suppression des preuves de
+  plus de 10 ans.
+- **Index des tables** : les tables des preuves, des demandes et des bons reçoivent les index de leurs
+  listes et de leurs recherches (date, entité, état, nom et fichier du bon), et la colonne **Preuve** des
+  listes lit ses références par tranches : les écrans restent rapides avec des dizaines de milliers de bons.
+- **Fiche d'un bon, menu Actions** : « Corriger le commentaire » remplace « Amender le commentaire » dès qu'un
+  commentaire existe ; la fenêtre s'ouvre avec le texte actuel, modifiable (vidé, il est supprimé).
+
 ## 1.8.4 — 2026-11-02
 
 ### Republication du 08/11/2026 (même numéro de version)
