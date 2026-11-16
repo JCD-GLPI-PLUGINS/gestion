@@ -29,7 +29,7 @@ Cliquez sur **Lier des documents** : une fenêtre s'ouvre. Tapez le début du nu
 
 ## 3. Depuis la liste : Ajouter
 
-**Gestion → Signature des documents → Ajouter**. Dans **Recherche document**, tapez au moins deux caractères du nom ou
+**Gestion → Bons de livraison → Ajouter**. Dans **Recherche document**, tapez au moins deux caractères du nom ou
 du numéro du bon : la liste propose les bons trouvés, avec leur source (**LOCAL** pour le dossier du serveur, **SAGE**
 pour Sage) et un badge **SIGNÉ** s'il l'est déjà. Choisissez ensuite l'**entité** (le client) et le **ticket**, puis
 **Ajouter**.
@@ -40,9 +40,9 @@ Un bon déjà rattaché n'est pas ajouté une seconde fois : un message donne le
 
 ## 4. Retrouver un bon par son numéro : Signature BL
 
-Dans **Gestion → Signature des documents**, le bouton **Signature BL** en haut de l'écran ouvre une recherche rapide :
+Dans **Gestion → Bons de livraison**, le bouton **Signature BL** en haut de l'écran ouvre une recherche rapide :
 tapez le numéro du bon (*BL208104*) et choisissez-le. Pour un bon déjà rattaché, GLPI ouvre son ticket : la signature
-se fait ensuite depuis l'onglet **Gestion** (voir [Faire signer un bon](signer.md)). Le bouton à droite du champ
+se fait ensuite depuis l'onglet **Signatures (BL)** (voir [Faire signer un bon](signer.md)). Le bouton à droite du champ
 permet de **scanner** le bon avec l'appareil photo du téléphone ou de la tablette, ou d'en joindre une image : le
 numéro est lu tout seul.
 

@@ -8,7 +8,7 @@ permalink: /developpeur/
 # Documentation développeur
 
 Pour qui reprend le code du plugin. Clé technique : `gestion` (dossier, tables, droits) ; nom affiché :
-« Gestion signature PDF », menu « Signature des documents ».
+« Gestion signature PDF », menu « Bons de livraison ».
 
 | Page | Contenu |
 |---|---|

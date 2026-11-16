@@ -8,7 +8,7 @@ nav_order: 6
 
 ## Questions fréquentes
 
-**Je ne vois pas l'onglet Gestion dans le ticket.**
+**Je ne vois pas l'onglet Signatures (BL) dans le ticket.**
 Votre profil n'a pas le droit **Documents à signer → Lecture**. Demandez-le à votre administrateur.
 
 **Le bon n'est pas trouvé quand je tape son numéro.**

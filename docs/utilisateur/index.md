@@ -16,8 +16,8 @@ Il est à deux endroits :
 
 | Où | À quoi ça sert |
 |---|---|
-| Dans chaque **ticket**, l'onglet **Gestion** | Les bons rattachés au ticket, leur état, le bouton **Signer**. C'est là que vous travaillez au quotidien. |
-| **Gestion → Signature des documents** | La liste de tous les bons, avec des compteurs (signés, non signés, en retard) et le bouton **Ajouter**. |
+| Dans chaque **ticket**, l'onglet **Signatures (BL)** | Les bons rattachés au ticket, leur état, le bouton **Signer**. C'est là que vous travaillez au quotidien. |
+| **Gestion → Bons de livraison** | La liste de tous les bons, avec des compteurs (signés, non signés, en retard) et le bouton **Ajouter**. |
 
 ![La liste des bons](../images/liste.png)
 
@@ -36,10 +36,13 @@ demandez-le à votre administrateur.
 
 | Vous pouvez… | Il vous faut le droit… |
 |---|---|
-| Voir l'onglet **Gestion** d'un ticket et ses bons | Documents à signer → Lecture |
+| Voir l'onglet **Signatures (BL)** d'un ticket et ses bons | Documents à signer → Lecture |
 | **Faire signer** un bon | Documents à signer → Signer |
 | Rattacher des bons depuis le ticket (**Lier des documents**) | Ajout de documents à signer → Mettre à jour |
-| Ouvrir **Gestion → Signature des documents** | Gestion → Lecture (Créer pour **Ajouter**) |
+| Ouvrir **Gestion → Bons de livraison** | Gestion → Lecture (Créer pour **Ajouter**) |
+| Faire signer à distance | Signature à distance → Envoyer, relancer, annuler |
+| Suivre les demandes de signature à distance | Signature à distance → Suivre les demandes |
+| Supprimer une demande annulée, expirée ou refusée | Signature à distance → Supprimer |
 | Supprimer un bon | Documents à signer, ou Gestion → Purger |
 
 ## Les pages de ce guide
