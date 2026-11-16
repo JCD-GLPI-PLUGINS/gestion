@@ -84,7 +84,9 @@ Cliquez enfin sur **Signer les BL sélectionnés** (ou **Signer tous les BL + Ra
 ## 6. Et ensuite ?
 
 Le PDF signé porte, aux emplacements réglés par l'administrateur, le **nom du client**, la **date**, la **signature**
-et le **nom du technicien**. Avec plusieurs bons, ou un rapport, tout est réuni dans **un seul PDF**.
+et le **nom du technicien**. Avec plusieurs bons, ou un rapport, tout est réuni dans **un seul PDF**. Tout en bas
+de la page signée, une ligne discrète donne la **référence** de la preuve de signature (voir
+[Les preuves de signature](preuves.md)).
 
 ![Un bon signé](../images/bl_signe.png)
 
