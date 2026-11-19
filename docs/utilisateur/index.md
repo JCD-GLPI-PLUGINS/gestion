@@ -17,9 +17,20 @@ Il est à deux endroits :
 | Où | À quoi ça sert |
 |---|---|
 | Dans chaque **ticket**, l'onglet **Signatures (BL)** | Les bons rattachés au ticket, leur état, le bouton **Signer**. C'est là que vous travaillez au quotidien. |
-| **Gestion → Bons de livraison** | La liste de tous les bons, avec des compteurs (signés, non signés, en retard), le bouton **Ajouter**, la preuve de chaque signature et le suivi des **signatures à distance**. |
+| **Gestion → Bons de livraison** | L'**accueil** du plugin : les compteurs de ce qui attend, puis une carte par module (ci-dessous). |
 
-![La liste des bons](../images/liste.png)
+### L'accueil
+
+![L'accueil : les compteurs, puis une carte par module](../images/accueil_modules.png)
+
+| Module | Ses pages |
+|---|---|
+| **Bons de livraison** | **Tous les BL** : la liste des bons, avec des compteurs (signés, non signés, en retard) et la preuve de chaque signature ; **Ajouter un BL** ; **Signature BL**. |
+| **Signature à distance** | **Demandes envoyées** : le suivi des demandes de signature à distance. |
+
+**+ Ajouter** et **Signature BL** restent aussi en haut de toutes les pages du plugin. Chaque compteur ouvre sa
+liste ; en haut de chaque page d'un module, la barre **Accueil** ramène ici. Vous ne voyez que les modules (et les
+boutons) que vos droits ouvrent ; l'administrateur peut aussi éteindre la signature à distance.
 
 ## Les mots à connaître
 

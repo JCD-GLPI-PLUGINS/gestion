@@ -38,8 +38,8 @@ PDF réunit les bons et le rapport.
 
 | GLPI | Version du plugin | Branche |
 |---|---|---|
-| GLPI 11.0.x | 1.8.5 | `GLPI_11` |
-| GLPI 12.0.x | 1.9.2 | `GLPI_12` |
+| GLPI 11.0.x | 1.8.6 | `GLPI_11` |
+| GLPI 12.0.x | 1.9.3 | `GLPI_12` |
 
 Les écrans sont les mêmes dans les deux versions. Les captures de cette documentation viennent d'une instance de
 test : **toutes les données sont fictives** (clients, bons, signataires).

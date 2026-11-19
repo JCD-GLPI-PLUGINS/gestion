@@ -19,7 +19,7 @@ nav_order: 2
 | `glpi_plugin_gestion_userprefs` | Préférences des boutons flottants par utilisateur : `fab_home`, `fab_ticket`, `fab_home_tabs`. |
 | `glpi_plugin_gestion_proofs` | Une preuve par bon signé : référence (`BL-AAAA-NNNNNN`), ticket, bon (`items_id`) et document GLPI, signataire, mode (`onsite`, `app`, `remote`), technicien, adresse IP et appareil, empreintes SHA-256 (bon d'origine, PDF signé, image de la signature), sceau, image de la signature, date de purge (10 ans). |
 | `glpi_plugin_gestion_proofevents` | Le journal des étapes d'une preuve ou d'une demande : date, étape, détail, `prev_hash` et `hash` (chaque ligne reprend l'empreinte de la précédente : une retouche se détecte). |
-| `glpi_plugin_gestion_signrequests` | Les demandes de signature à distance : ticket, technicien et profil, traitement à rejouer (`target`, `payload`), documents présentés, jeton et code (leurs empreintes seulement), état, dates (création, expiration, ouverture, signature, relance), motif de refus. |
+| `glpi_plugin_gestion_signrequests` | Les demandes de signature à distance (envoi groupé : `group_id` vers l'enveloppe du client, `kind = 'group'` pour l'enveloppe, état `draft` pendant la préparation) : ticket, technicien et profil, traitement à rejouer (`target`, `payload`), documents présentés, jeton et code (leurs empreintes seulement), état, dates (création, expiration, ouverture, signature, relance), motif de refus. |
 
 La signature à distance range ses réglages dans `glpi_configs`, contexte `plugin:esign`, **commun avec le plugin
 RP** (activation, modèles de mail, domaines exclus des propositions de mail client) ; elle crée le droit

@@ -16,16 +16,18 @@ connaître GLPI (profils, entités, notifications, documents).
 |---|---|---|
 | 1. Installer et activer le plugin | Configuration → Plugins | [Installation](installation.md) |
 | 2. Ouvrir les droits aux profils | Administration → Profils → onglet GESTION | [Droits](droits.md) |
-| 3. Choisir la source des bons (Sage, dossier local) | Configuration → onglet Gestion BL | [Configuration](configuration.md) |
-| 4. Régler l'emplacement de la signature sur vos bons | Même page, *Positionnement des éléments* | [Configuration](configuration.md) |
-| 5. Régler l'envoi par mail et l'archivage | Même page, carte *Gestion* | [Configuration](configuration.md) |
-| 6. Si besoin : tablettes, comptoir, signature à l'ajout de tâche | Même page | [Tablettes, comptoir, tâches](options.md) |
-| 7. Si besoin : applications mobiles | Même page, *API application tierce* | [API et applications](api.md) |
+| 3. Vérifier l'accueil et ses modules | Gestion → Bons de livraison | [Accueil et modules](modules.md) |
+| 4. Choisir la source des bons (Sage, dossier local) | Configuration → onglet Gestion BL | [Configuration](configuration.md) |
+| 5. Régler l'emplacement de la signature sur vos bons | Même page, *Positionnement des éléments* | [Configuration](configuration.md) |
+| 6. Régler l'envoi par mail, l'archivage et la signature à distance | Même page, carte *Gestion* | [Configuration](configuration.md) |
+| 7. Si besoin : tablettes, comptoir, signature à l'ajout de tâche | Même page | [Tablettes, comptoir, tâches](options.md) |
+| 8. Si besoin : applications mobiles | Même page, *API application tierce* | [API et applications](api.md) |
 
 ## Les pages de ce guide
 
 - [Installation et mise à jour](installation.md)
 - [Droits par profil](droits.md)
+- [Accueil et modules](modules.md)
 - [Configuration du plugin](configuration.md)
 - [Tablettes, comptoir, tâches et planning](options.md)
 - [API et applications](api.md)

@@ -45,6 +45,26 @@ propres domaines n'y figurent pas (réglage de l'administrateur). Une autre adre
 Depuis la fenêtre « Rapport + BL », ou avec plusieurs bons cochés, **une seule demande** part : le client lit tous
 les documents et les signe en une fois.
 
+## Plusieurs bons du même client
+
+Depuis **Gestion → Bons de livraison**, cochez les bons, puis **Actions → Faire signer à distance**. La fenêtre
+donne le compte par client ; un bon déjà signé, rattaché à aucun ticket, ou dont le ticket n'a pas d'adresse de
+client, est laissé de côté avec la raison.
+
+![Le compte avant l'envoi](../images/distance_masse.png)
+
+**Envoyer les demandes** : les bons d'un même client partent dans **un seul mail, avec un seul code**. L'adresse
+est celle du premier demandeur du ticket qui en a une, hors des adresses de vos propres domaines.
+
+Sur sa page, un menu à gauche liste ses bons, chacun *À signer*, *Signé* ou *Refusé* ; il confirme son adresse une
+fois, puis signe les bons l'un après l'autre, son nom prérempli. Il peut en refuser un et signer les autres.
+
+![Le menu des bons, à gauche](../images/distance_groupe.png)
+
+Chaque bon reste une demande à part (une ligne dans le suivi, sa preuve) et suit le traitement habituel une fois
+signé. **Relancer** envoie un nouveau lien pour tous les bons encore à signer ; **Annuler la demande** retire ce
+seul bon. Vous recevez un seul e-mail quand le client a terminé.
+
 ## Ce que voit le client
 
 Il n'a besoin ni d'un compte GLPI, ni d'une application : un navigateur suffit, sur téléphone ou sur ordinateur.
@@ -87,8 +107,8 @@ haut de l'onglet **Signatures (BL)** :
 
 Le bloc disparaît dès que la demande est signée, refusée, annulée ou expirée.
 
-**Toutes les demandes.** **Gestion → Bons de livraison**, lien **Signatures à distance** en haut de la liste — ou la
-vignette *Signatures à distance en attente* de ses compteurs.
+**Toutes les demandes.** **Gestion → Bons de livraison** → **Demandes envoyées** (module **Signature à distance** de
+l'accueil) — ou la vignette *Signatures à distance en attente* des compteurs.
 
 ![Le suivi des demandes](../images/suivi_demandes.png)
 
