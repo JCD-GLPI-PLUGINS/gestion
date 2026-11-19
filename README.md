@@ -17,16 +17,17 @@ Gestion est un plugin pour GLPI qui fait **signer les bons de livraison** (BL) p
 - **Ranger** le PDF signé par entité, année et mois, et le joindre au ticket comme document GLPI.
 - **Envoyer** le bon signé au client par mail, si vous l'activez.
 - **Bon et rapport en une signature** : avec le plugin RP, un seul PDF réunit les bons et le rapport d'intervention.
-- **Signature à distance** : le client signe ses bons depuis un lien reçu par e-mail, avec un code de validation, sans compte GLPI.
+- **Signature à distance** : le client signe ses bons depuis un lien reçu par e-mail, avec un code de validation, sans compte GLPI ; en masse depuis la liste des bons, un seul mail par client.
 - **Preuve de signature** : chaque signature garde sa preuve (signataire, date, appareil, empreinte du PDF, journal des étapes), avec sa référence imprimée sur le bon.
+- **Accueil en modules** : les compteurs de ce qui attend, puis une carte par module (Bons de livraison, Signature à distance), selon les droits du profil ; **+ Ajouter** et **Signature BL** restent en haut des pages.
 - **Applications** : une API pour les applications mobiles et les tablettes de signature.
 
 ## Versions
 
 | GLPI | Branche | Version du plugin | Téléchargement |
 |---|---|---|---|
-| 12.0.x | `GLPI_12` | 1.9.2 | `gestion-GLPI_12-1.9.2` |
-| 11.0 à 11.1 | `GLPI_11` | 1.8.5 | `gestion-GLPI_11-1.8.5` |
+| 12.0.x | `GLPI_12` | 1.9.3 | `gestion-GLPI_12-1.9.3` |
+| 11.0 à 11.1 | `GLPI_11` | 1.8.6 | `gestion-GLPI_11-1.8.6` |
 | 10.0 à 10.2 | `GLPI_10` | 1.6.0 (figée) | `gestion-1.6.0` |
 
 Prenez la version qui correspond à votre GLPI : une version prévue pour une série de GLPI ne s'installe pas sur une autre.

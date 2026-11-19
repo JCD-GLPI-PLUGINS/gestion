@@ -12,7 +12,7 @@ Pour qui reprend le code du plugin. Clé technique : `gestion` (dossier, tables,
 
 | Page | Contenu |
 |---|---|
-| [Architecture](architecture.md) | Fichiers, classes, crochets GLPI, flux de signature (schémas), interaction avec RP |
+| [Architecture](architecture.md) | Fichiers, classes, crochets GLPI, flux de signature (schémas), accueil et modules, signature à distance et envoi groupé, interaction avec RP |
 | [Données](donnees.md) | Tables, dossiers de fichiers, configuration, droits |
 | [Tests et CI](tests.md) | Ce que vérifie la CI, le test des règles, publier une version |
 
@@ -32,6 +32,10 @@ suppression définitive) ; le `CHANGELOG.md`, l'historique de chaque version.
   positions de la configuration.
 - Les **applications** (technicien, tablettes) passent par `public/api/*.php`, déclarés sans contrôle de session au
   pare-feu de GLPI : chacun authentifie lui-même.
+- L'**accueil** (`front/index.php`, `PluginGestionHub`) ouvre l'entrée du menu : compteurs, puis une carte par module
+  (*Bons de livraison*, *Signature à distance*), selon les droits ; **+ Ajouter** et **Signature BL** restent en haut.
+- La **signature à distance** (`PluginGestionProof`) partage son moteur et ses réglages avec RP ; l'action de masse
+  de la liste des bons envoie un seul mail par client (envoi groupé).
 
 ## Deux branches, deux versions de GLPI
 

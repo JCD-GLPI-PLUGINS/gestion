@@ -6,7 +6,7 @@ nav_order: 4
 
 # Suivre et retrouver les bons
 
-**Où :** Gestion → **Bons de livraison**.
+**Où :** Gestion → **Bons de livraison** → **Tous les BL** (module **Bons de livraison** de l'accueil).
 
 ![La liste des bons](../images/liste.png)
 
