@@ -42,31 +42,11 @@ class PluginGestionMenu extends CommonGLPI
    }
 
    /**
-    * @return array
+    * Entrée de menu Gestion > Bons de livraison : l'accueil du plugin en modules (PluginGestionHub), une option
+    * par page pour le fil d'Ariane ; « + Ajouter » et « Signature BL » en haut pour qui peut créer.
     */
    static function getMenuContent() {
-
-      $menu = [];
-
-      if (Session::haveRight('plugin_gestion_survey', READ)) {
-         $menu['title']           = self::getMenuName();
-         $menu['page']            = PLUGIN_GESTION_NOTFULL_WEBDIR."/front/survey.php";
-         $menu['links']['search'] = PluginGestionSurvey::getSearchURL(false);
-         if (Session::haveRight('plugin_gestion_survey', CREATE)) { // 1.5.5
-            $menu['links']['add'] = PluginGestionSurvey::getFormURL(false);
-            // Add quick signature action beside the Add button in the header
-            $menu['links']['Signature BL'] = PLUGIN_GESTION_NOTFULL_WEBDIR . "/front/survey.php?signature_bl=1";
-         }
-      }
-
-      // Suivi des demandes de signature à distance (liste native), à côté des autres liens de l'en-tête.
-      if (!empty($menu['title']) && class_exists('PluginGestionProof') && PluginGestionProof::ready() && PluginGestionProof::canFollow()) {
-         $menu['links']['Signatures à distance'] = PLUGIN_GESTION_NOTFULL_WEBDIR . '/front/signrequest.php';
-      }
-
-      $menu['icon'] = self::getIcon();
-
-      return $menu;
+      return PluginGestionHub::menuContent();
    }
 
    static function getIcon() {

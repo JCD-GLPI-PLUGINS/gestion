@@ -1089,3 +1089,17 @@
        gardait ses 300 ms d'attente. */
     touch-action: manipulation;
 }
+
+/* Bouton « Signature BL » du haut des pages (accueil, liste, fiche, suivi) : contour, comme sur la liste des bons. */
+a.btn[href*="signature_bl=1"] {
+   background-color: transparent !important;
+   background-image: none !important;
+   border-color: var(--tblr-primary) !important;
+   color: var(--tblr-body-color, var(--bs-body-color, #000)) !important;
+   box-shadow: none !important;
+}
+a.btn[href*="signature_bl=1"]:hover,
+a.btn[href*="signature_bl=1"]:focus {
+   border-color: var(--tblr-primary-darken) !important;
+   filter: brightness(0.9);
+}
