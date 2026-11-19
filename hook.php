@@ -161,6 +161,17 @@ function plugin_gestion_install() { // fonction installation du plugin
 }
 
 /**
+ * Hook auto GLPI (Hooks::AUTO_ADD_DEFAULT_WHERE) : liste « Signatures à distance », une ligne par document —
+ * ni l'enveloppe d'un envoi groupé, ni un envoi en masse encore en préparation.
+ */
+function plugin_gestion_addDefaultWhere($itemtype) {
+   if ($itemtype === 'PluginGestionSignrequest' && class_exists('PluginGestionProof') && PluginGestionProof::groupsReady()) {
+      return PluginGestionProof::rowsWhere('glpi_plugin_gestion_signrequests');
+   }
+   return '';
+}
+
+/**
  * Hook auto GLPI (Hooks::AUTO_GIVE_ITEM) : rendu des cellules du moteur de recherche
  * pour les itemtypes du plugin. Retourner '' laisse le rendu standard s'appliquer.
  * Utilise ici pour la colonne « Signature » (search option 14 de PluginGestionSurvey).

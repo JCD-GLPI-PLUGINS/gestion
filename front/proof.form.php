@@ -65,7 +65,8 @@ if (!empty($_GET['certificate'])) {
    return;
 }
 
-Html::header(PluginGestionProof::getTypeName(1), $_SERVER['PHP_SELF'], 'management', 'plugingestionmenu');
+// Une preuve appartient à un document de la liste : même entrée du menu que la liste.
+Html::header(PluginGestionProof::getTypeName(1), $_SERVER['PHP_SELF'], 'management', 'plugingestionmenu', PluginGestionHub::headerOption(PluginGestionHub::OPT_LIST));
 $item = new PluginGestionProof();
 $item->display(['id' => $id]);
 Html::footer();

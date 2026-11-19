@@ -1,5 +1,23 @@
 # Journal des changements
 
+## 1.8.6 — 2026-11-18
+
+**Mise à jour de la base** : une colonne (envoi groupé). Après la copie des fichiers, cliquer « Mettre à jour »
+puis « Activer » dans *Configuration › Plugins*.
+
+- **Accueil en modules** : *Gestion → Bons de livraison* ouvre un accueil (même présentation que Print Gestion) :
+  les compteurs, puis une carte par module — **Bons de livraison** (tous les BL, ajouter un BL, Signature BL) et
+  **Signature à distance** (demandes envoyées). **+ Ajouter** et **Signature BL** restent en haut des pages ; sans
+  le droit, ni carte ni bouton. Le lien texte *Signatures à distance* du haut de la liste est retiré.
+- **Faire signer à distance, en masse** : action de masse de la liste des bons de livraison. Les bons non signés,
+  rattachés à un ticket dont un demandeur a une adresse de client (hors domaines exclus), sont regroupés par
+  client ; la fenêtre donne le compte et ce qui est laissé de côté avant l'envoi.
+- **Envoi groupé** : un seul mail et un seul code par client ; sur sa page, un menu à gauche liste ses bons (à
+  signer, signé, refusé), qu'il signe l'un après l'autre. Chaque bon garde sa preuve, sa ligne dans le suivi et
+  son traitement habituel ; une seule relance automatique et un seul e-mail au technicien pour l'ensemble.
+- La liste **Signatures à distance** et ses compteurs comptent un document par ligne, sans les enveloppes ni les
+  envois en préparation.
+
 ## 1.8.5 — 2026-11-16
 
 **Mise à jour de la base** : trois tables nouvelles, des index, un droit de profil, deux modèles de notification. Après la

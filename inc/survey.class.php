@@ -130,6 +130,11 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
          $actions[self::editCommentActionKey()] = "<i class='ti ti-pencil'></i>"
             . __s('Corriger le commentaire', 'gestion');
       }
+      // Plusieurs bons d'un même client : un seul mail et un seul code (PluginGestionProof, envoi groupé).
+      if (class_exists('PluginGestionProof') && PluginGestionProof::canMassRemote()) {
+         $actions[self::class . MassiveAction::CLASS_ACTION_SEPARATOR . 'esign_remote'] = "<i class='ti ti-send'></i>"
+            . __s('Faire signer à distance', 'gestion');
+      }
       return $actions;
    }
 
@@ -165,6 +170,10 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
     * Fenêtre de « Corriger le commentaire » : le texte actuel, modifiable.
     */
    static function showMassiveActionsSubForm(MassiveAction $ma) {
+      if ($ma->getAction() === 'esign_remote' && class_exists('PluginGestionProof')) {
+         PluginGestionProof::blMassForm(array_keys($ma->getItems()[self::class] ?? []));
+         return true;
+      }
       if ($ma->getAction() !== self::ACTION_EDIT_COMMENT) {
          return parent::showMassiveActionsSubForm($ma);
       }
@@ -199,6 +208,10 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
     * Enregistre le commentaire corrigé : le texte saisi REMPLACE l'ancien (vidé, il le supprime).
     */
    static function processMassiveActionsForOneItemtype(MassiveAction $ma, CommonDBTM $item, array $ids) {
+      if ($ma->getAction() === 'esign_remote' && class_exists('PluginGestionProof')) {
+         PluginGestionProof::blMassProcess($ma, $item, $ids);
+         return;
+      }
       if ($ma->getAction() !== self::ACTION_EDIT_COMMENT) {
          parent::processMassiveActionsForOneItemtype($ma, $item, $ids);
          return;

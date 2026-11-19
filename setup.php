@@ -1,5 +1,5 @@
 <?php
-define('PLUGIN_GESTION_VERSION', '1.8.5'); // version du plugin
+define('PLUGIN_GESTION_VERSION', '1.8.6'); // version du plugin
 
 /**
  * Révision des fichiers JS/CSS.
@@ -11,7 +11,7 @@ define('PLUGIN_GESTION_VERSION', '1.8.5'); // version du plugin
  *
  * À incrémenter à chaque modification d'un fichier de public/js ou public/css.
  */
-define('PLUGIN_GESTION_ASSETS_REV', '48');
+define('PLUGIN_GESTION_ASSETS_REV', '49');
 $_SESSION['PLUGIN_GESTION_VERSION'] = PLUGIN_GESTION_VERSION;
 
 /**
