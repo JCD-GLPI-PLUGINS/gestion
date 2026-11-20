@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 1.8.6 — 2026-11-20
+
+**Numéro commun avec GLPI 11.** La version pour GLPI 12 porte désormais le même numéro que celle pour GLPI 11 : **1.8.6** (elle s'appelait 1.9.3). Seule l'étiquette dit la série : `gestion-1.8.6_glpi11` et `gestion-1.8.6_glpi12`.
+
+Même code que la 1.9.3.
+
+Aucun changement de base. Mise à jour : remplacer le dossier du plugin, puis « Mettre à jour » dans Configuration → Plugins (GLPI le propose, le numéro ayant changé), puis « Activer ».
+
 ## 1.9.3 — 2026-11-18
 
 **Mise à jour de la base** : une colonne (envoi groupé). Après la copie des fichiers, cliquer « Mettre à jour »

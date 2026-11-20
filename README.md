@@ -26,8 +26,8 @@ Gestion est un plugin pour GLPI qui fait **signer les bons de livraison** (BL) p
 
 | GLPI | Branche | Version du plugin | Téléchargement |
 |---|---|---|---|
-| 12.0.x | `GLPI_12` | 1.9.3 | `gestion-GLPI_12-1.9.3` |
-| 11.0 à 11.1 | `GLPI_11` | 1.8.6 | `gestion-GLPI_11-1.8.6` |
+| 12.0.x | `GLPI_12` | 1.8.6 | `gestion-1.8.6_glpi12` |
+| 11.0 à 11.1 | `GLPI_11` | 1.8.6 | `gestion-1.8.6_glpi11` |
 | 10.0 à 10.2 | `GLPI_10` | 1.6.0 (figée) | `gestion-1.6.0` |
 
 Prenez la version qui correspond à votre GLPI : une version prévue pour une série de GLPI ne s'installe pas sur une autre.

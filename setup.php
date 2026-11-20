@@ -1,5 +1,5 @@
 <?php
-define('PLUGIN_GESTION_VERSION', '1.9.3'); // version du plugin
+define('PLUGIN_GESTION_VERSION', '1.8.6'); // version du plugin
 
 /**
  * Révision des fichiers JS/CSS.
