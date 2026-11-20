@@ -343,6 +343,7 @@ function plugin_version_gestion() { // fonction version du plugin (verification 
       'name'           => _n('Gestion signature PDF', 'Gestion signature PDF', 2, 'gestion'),
       'version'        => PLUGIN_GESTION_VERSION,
       'author'         => 'REINERT Joris',
+      'license'        => 'GPLv3+',
       'homepage'       => 'https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_12/docs/index.md',
       'requirements'   => [
          'glpi' => [
