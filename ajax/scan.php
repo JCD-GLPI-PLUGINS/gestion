@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /**
  * Résolution des recherches et des scans du bouton flottant (plugin Gestion).
  *

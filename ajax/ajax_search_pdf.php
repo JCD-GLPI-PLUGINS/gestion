@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 header('Content-Type: application/json');
 
 require_once PLUGIN_GESTION_DIR.'/front/SageApi.php'; // Assurer l'import de SageApi

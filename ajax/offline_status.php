@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 
 /**
  * État des signatures mises en file par le navigateur.

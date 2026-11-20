@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /**
  * Enregistrement des préférences personnelles du plugin Gestion
  * (onglet « Boutons flottants » des Préférences GLPI).

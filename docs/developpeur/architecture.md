@@ -120,8 +120,14 @@ carte par module), la barre *Accueil* en haut de chaque page et l'entrée du men
 
 | Module | Pages et gestes | Visible si |
 |---|---|---|
-| **Bons de livraison** | *Tous les BL* (`survey.php`), *Ajouter un BL* (`survey.form.php`), *Signature BL* (`survey.php?signature_bl=1`) | `plugin_gestion_survey` → Lecture ; Créer pour les deux gestes |
-| **Signature à distance** | *Demandes envoyées* (`signrequest.php`) | interrupteur commun (contexte `plugin:esign`, clé `enabled`) et droit `plugin_gestion_esign` (suivre) |
+| **Bons de livraison** | *Tous les BL* (`survey.php`), *Ajouter un BL* (`survey.form.php`), *Signature BL* (`survey.php?signature_bl=1`) | interrupteur `module_bl` (`glpi_configs`, contexte `plugin:gestion`), `plugin_gestion_survey` → Lecture ; Créer pour les deux gestes |
+| **Signature à distance** | *Demandes envoyées* (`signrequest.php`) | module des bons allumé, interrupteur `enabled_gestion` (contexte `plugin:esign`, propre à Gestion depuis la 1.8.7) et droit `plugin_gestion_esign` → Lecture |
+
+`PluginGestionHub::moduleOn()` lit les interrupteurs ; `checkModule()` refuse, en tête de chaque page et appel AJAX,
+celles d'un module coupé ; `PluginGestionApiAuth::requireBlModule()` fait de même pour l'API de l'application et de
+la tablette (réponse 403 `module_disabled`). `setup.php` n'enregistre ni onglets, ni scripts, ni boutons, ni menu
+quand **Bons de livraison** est coupé. RP (`pluginRpGestionUsable()`) et Print Gestion
+(`PluginPrintgestionTracking::isGestionUsable()`) lisent aussi `moduleOn('bl')`.
 
 **+ Ajouter** et **Signature BL** sont les liens `add` et `Signature BL` de l'entrée du menu : ils restent en haut de
 toutes les pages du plugin, pour qui peut créer. Les pages ne passent pas d'option à `Html::header()` (`headerOption()`

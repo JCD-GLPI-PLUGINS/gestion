@@ -30,7 +30,7 @@ Il est à deux endroits :
 
 **+ Ajouter** et **Signature BL** restent aussi en haut de toutes les pages du plugin. Chaque compteur ouvre sa
 liste ; en haut de chaque page d'un module, la barre **Accueil** ramène ici. Vous ne voyez que les modules (et les
-boutons) que vos droits ouvrent ; l'administrateur peut aussi éteindre la signature à distance.
+boutons) que vos droits ouvrent ; l'administrateur peut aussi couper chacun des deux modules.
 
 ## Les mots à connaître
 
@@ -51,9 +51,10 @@ demandez-le à votre administrateur.
 | **Faire signer** un bon | Documents à signer → Signer |
 | Rattacher des bons depuis le ticket (**Lier des documents**) | Ajout de documents à signer → Mettre à jour |
 | Ouvrir **Gestion → Bons de livraison** | Gestion → Lecture (Créer pour **Ajouter**) |
-| Faire signer à distance | Signature à distance → Envoyer, relancer, annuler |
-| Suivre les demandes de signature à distance | Signature à distance → Suivre les demandes |
-| Supprimer une demande annulée, expirée ou refusée | Signature à distance → Supprimer |
+| Faire signer à distance, relancer, annuler (dans le ticket) | Signature à distance → Créer |
+| Suivre les demandes de signature à distance (liste) | Signature à distance → Lecture |
+| Relancer ou annuler en masse depuis la liste | Signature à distance → Lecture et Mettre à jour |
+| Supprimer une demande depuis la liste | Signature à distance → Lecture et Purger |
 | Supprimer un bon | Documents à signer, ou Gestion → Purger |
 
 ## Les pages de ce guide

@@ -74,6 +74,11 @@ class PluginGestionConfig extends CommonDBTM
       $api_token_endpoint = $api_rootdoc . '/api.php/v3.0/token';
       $api_legacy_init_session_endpoint = $api_rootdoc . '/api.php/v1/initSession';
 
+   // --- CARD : Activation des modules (Bons de livraison, Signature à distance) ---
+      if (class_exists('PluginGestionHub')) {
+         PluginGestionHub::showConfig();
+      }
+
    // --- CARD : Gestion ---
       ?>
       <div class="card mb-3">

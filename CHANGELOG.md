@@ -1,5 +1,28 @@
 # Journal des changements
 
+## 1.8.7 — 2026-11-20
+
+**Mise à jour** : aucune colonne nouvelle ; des droits et des réglages. Après la copie des fichiers, cliquer
+« Mettre à jour » puis « Activer » dans *Configuration › Plugins*.
+
+- **Activation des modules** : nouvelle carte en haut des réglages, un interrupteur par module — **Bons de
+  livraison** (tout ce qui touche aux bons et documents à signer) et **Signature à distance**, qui en dépend. Un
+  module coupé disparaît partout : carte d'accueil, menu, pages (refusées même par leur adresse), onglet et boutons
+  du ticket, application et tablette (l'API répond « module coupé »), tâche automatique. Ses lignes de droits sont
+  grisées dans les profils : gardées, elles se modifient quand le module est rallumé. **Bons de livraison** coupé, la
+  signature à distance l'est aussi, et RP comme Print Gestion font comme si Gestion était absent ; les bons déjà
+  signés restent dans les tickets. L'interrupteur de la signature à distance, commun avec RP jusqu'ici, est propre
+  à chaque plugin (il reprend la valeur d'avant) ; le couper annule les demandes en attente, après une confirmation
+  qui donne leur nombre.
+- **Droit « Signature à distance » en colonnes standard de GLPI**, une case par geste : *Lecture* = la liste des
+  demandes, sa carte et son compteur (jusqu'ici, n'importe quelle case l'ouvrait) ; *Créer* = envoyer, relancer,
+  annuler depuis la fenêtre des bons du ticket, et l'envoi groupé de la liste des bons ; *Mettre à jour* (nouveau) =
+  actions de masse **Relancer** et **Annuler la demande** de la liste ; *Purger* = la suppression depuis la liste.
+  Plus de colonnes à part (*Suivre les demandes*, *Envoyer, relancer, annuler*, *Supprimer*). À la mise à jour,
+  *Mettre à jour* est donné aux profils qui avaient *Lecture* et *Créer*.
+- **Suppression des demandes** : toute demande non signée se supprime ; une demande en attente est d'abord annulée
+  (le lien du client ne fonctionne plus). Une demande signée reste gardée avec la preuve du document.
+
 ## 1.8.6 — 2026-11-20
 
 Licence (20/11/2026) : GNU GPL v3 ou ultérieure, la même pour tous les plugins ; texte complet dans `LICENSE` (le code d'origine sous GPL v2 ou ultérieure le permet, ses en-têtes sont gardés).

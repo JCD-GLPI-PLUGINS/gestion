@@ -13,7 +13,7 @@ nav_order: 4
 ## Les compteurs
 
 En haut de la liste, quatre chiffres : **tous les bons**, les **bons signés**, les **bons non signés**, et les bons
-**non signés depuis plus de 14 jours** (ceux à relancer). Avec le droit *Signature à distance*, une cinquième
+**non signés depuis plus de 14 jours** (ceux à relancer). Avec *Signature à distance → Lecture*, une cinquième
 vignette, **Signatures à distance en attente**, ouvre le suivi des demandes envoyées aux clients (voir
 [Faire signer à distance](signature-a-distance.md)).
 

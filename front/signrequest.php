@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('remote'); // module coupé dans les réglages : page refusée
 /**
  * Suivi des demandes de signature à distance : compteurs, puis liste native de GLPI (moteur de recherche).
  * Page du module « Signature à distance » de l'accueil du plugin.

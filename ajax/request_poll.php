@@ -8,6 +8,7 @@
  */
 
 declare(strict_types=1);
+PluginGestionHub::checkModule('remote'); // module coupé dans les réglages : page refusée
 
 @ini_set('display_errors', '0');
 

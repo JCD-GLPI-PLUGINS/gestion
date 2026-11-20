@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 require_once('../vendor/autoload.php'); // Utiliser le chargement automatique de Composer
 
 require_once PLUGIN_GESTION_DIR.'/front/SageApi.php';

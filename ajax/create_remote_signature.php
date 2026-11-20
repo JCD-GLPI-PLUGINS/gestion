@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('remote'); // module coupé dans les réglages : page refusée
 /**
  * plugins/gestion/ajax/create_remote_signature.php
  * Crée une demande de signature distante (PC → tablette kiosque APPAPPLETAB).

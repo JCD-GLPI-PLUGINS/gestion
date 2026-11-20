@@ -3,8 +3,8 @@
  * Suivi des demandes de signature à distance du plugin gestion : une liste NATIVE de GLPI.
  *
  * Tout vient du moteur de recherche de GLPI : filtres, tri, colonnes au choix, recherches sauvegardées, export,
- * les actions de masse « Relancer » et « Annuler la demande », et la suppression définitive native pour faire
- * le ménage dans les demandes closes. La table est celle du moteur de signature (PluginGestionProof), qui
+ * les actions de masse « Relancer » et « Annuler la demande » (droit « Mettre à jour »), et la suppression
+ * définitive native (droit « Purger »). La table est celle du moteur de signature (PluginGestionProof), qui
  * garde seul la logique : cette classe ne fait que la présenter.
  */
 
@@ -16,8 +16,11 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
 
    static string $rightname = 'plugin_gestion_esign';
 
-   /** États clos sans signature : seules ces demandes se suppriment. */
+   /** États clos sans signature : la demande se supprime telle quelle. */
    const PURGEABLE = ['refused', 'expired', 'cancelled'];
+
+   /** États en attente du client : la demande est annulée (lien coupé), puis supprimée. */
+   const PENDING = ['pending', 'opened', 'verified'];
 
    /** Raison du dernier refus de suppression, reprise dans le message de l'action de masse. */
    private $purge_refusal = '';
@@ -36,8 +39,9 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
 
    /*
     * Le droit « Signature à distance » est lu dans la base par le moteur : il vaut dès qu'il est coché dans le
-    * profil, sans se reconnecter. Une demande ne se crée ni ne se modifie depuis cette liste ; elle s'y supprime
-    * une fois close, avec le droit « Supprimer » du profil.
+    * profil, sans se reconnecter. Lecture : voir la liste ; Mettre à jour : relancer et annuler en masse ;
+    * Purger : supprimer. Une demande ne se crée pas depuis cette liste (case « Créer » : depuis le ticket).
+    * Module coupé dans les réglages : rien de tout cela.
     */
    static function canView(): bool {
       return PluginGestionProof::canFollow();
@@ -48,7 +52,7 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
    }
 
    static function canUpdate(): bool {
-      return PluginGestionProof::canRemote();
+      return PluginGestionProof::canMassUpdate();
    }
 
    static function canDelete(): bool {
@@ -222,21 +226,27 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
          ['update', 'delete', 'restore', 'clone', 'add_transfer_list', 'amend_comment', 'add_note']);
    }
 
-   // ---- Suppression définitive : l'action de masse native de GLPI, pour le ménage -------------------------
+   // ---- Suppression définitive : l'action de masse native de GLPI ----------------------------------------
 
    /**
-    * Seule une demande close sans signature se supprime : annulée, expirée ou refusée. Une demande en attente
-    * s'annule d'abord ; une demande signée fait partie de la preuve du document et se garde avec elle.
+    * Toute demande non signée se supprime : close (annulée, expirée, refusée) telle quelle ; en attente, elle est
+    * d'abord annulée, le lien du client ne fonctionne plus. Une demande signée fait partie de la preuve du
+    * document et se garde avec elle.
     */
    function pre_deleteItem() {
       $status = (string)($this->fields['status'] ?? '');
+      if (in_array($status, self::PENDING, true)) {
+         PluginGestionProof::cancelRequest((int)$this->fields['id']);
+         $this->fields['status'] = 'cancelled';
+         $status = 'cancelled';
+      }
       if (in_array($status, self::PURGEABLE, true)) {
          $this->purge_refusal = '';
          return true;
       }
       $this->purge_refusal = $status === 'signed'
          ? 'demande signée, elle se garde avec la preuve du document'
-         : "demande encore en attente, annulez-la d'abord";
+         : 'demande dans un état inattendu, gardée';
       return false;
    }
 
@@ -273,7 +283,7 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
 
    function getSpecificMassiveActions($checkitem = null) {
       $actions = [];
-      if (PluginGestionProof::canRemote()) {
+      if (PluginGestionProof::canMassUpdate()) {
          $sep = MassiveAction::CLASS_ACTION_SEPARATOR;
          $actions[self::class . $sep . 'resend'] = "<i class='ti ti-refresh'></i>Relancer";
          $actions[self::class . $sep . 'cancel'] = "<i class='ti ti-x'></i>Annuler la demande";
@@ -297,7 +307,7 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
          return;
       }
       foreach ($ids as $id) {
-         if (!PluginGestionProof::canRemote() || !$item->getFromDB((int)$id)) {
+         if (!PluginGestionProof::canMassUpdate() || !$item->getFromDB((int)$id)) {
             $ma->itemDone($item->getType(), $id, MassiveAction::ACTION_NORIGHT);
             continue;
          }

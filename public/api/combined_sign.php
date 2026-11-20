@@ -20,6 +20,7 @@ define('NOHEADER', 1);
 define('NOTOKENRENEWAL', 1);
 
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 global $DB, $CFG_GLPI;
 $config = PluginGestionConfig::getInstance();

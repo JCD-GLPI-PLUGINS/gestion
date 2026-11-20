@@ -350,6 +350,21 @@ final class PluginGestionApiAuth
       ];
    }
 
+   /**
+    * Module « Bons de livraison » coupé dans les réglages : l'application et la tablette reçoivent un refus clair,
+    * avant toute authentification ou écriture.
+    */
+   public static function requireBlModule(): void
+   {
+      if (class_exists('PluginGestionHub') && !PluginGestionHub::moduleOn('bl')) {
+         http_response_code(403);
+         header('Content-Type: application/json; charset=UTF-8');
+         echo json_encode(self::error(403, 'module_disabled',
+            'Le module « Bons de livraison » est coupé dans les réglages du plugin Gestion.'), JSON_UNESCAPED_UNICODE);
+         exit;
+      }
+   }
+
    private static function error(int $code, string $error, string $message): array
    {
       return [

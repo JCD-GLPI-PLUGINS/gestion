@@ -11,6 +11,18 @@ page, faite de cartes ; un bouton **Enregistrer** en bas enregistre tout. Ce gui
 signature sur tablette, le comptoir et la signature à l'ajout de tâche ont leur page :
 [Tablettes, comptoir, tâches](options.md).
 
+## Carte Activation des modules
+
+![La carte Activation des modules](../images/admin_config_modules.png)
+
+| Interrupteur | Coupé |
+|---|---|
+| **Bons de livraison** | Tout ce qui touche aux bons et documents à signer disparaît (ticket, listes, boutons, application, tablette, signature à l'ajout de tâche, comptoir) ; la signature à distance est coupée avec. |
+| **Signature à distance** | Le bouton **Faire signer à distance**, la liste des demandes, sa carte, l'envoi groupé et les relances disparaissent ; les demandes en attente sont annulées, après confirmation. Demande **Bons de livraison**. |
+
+Tous deux allumés d'origine. Un module coupé disparaît partout et ses lignes de droits sont grisées dans les profils ;
+ses données restent. Pas à pas : [Accueil et modules](modules.md).
+
 ## Carte Gestion
 
 ![La carte Gestion](../images/admin_config_gestion.png)
@@ -42,9 +54,11 @@ survit aux mises à jour et n'est jamais réaffiché. Laisser le champ vide gard
 
 ## Signature à distance
 
+Réglages communs avec le plugin RP. Le module lui-même s'allume ou se coupe dans la carte **Activation des
+modules**.
+
 | Réglage | Effet |
 |---|---|
-| **Signature à distance** | Non : le bouton **Faire signer à distance** disparaît de toutes les fenêtres de signature. Les demandes déjà envoyées restent signables. |
 | **Signature à distance : validité du lien (jours)** | Durée de validité du lien envoyé au client (7 d'origine). Passé ce délai, la demande est marquée *Expirée*. |
 | **Signature à distance : nombre de relances automatiques** | Nombre de relances par e-mail tant que le client n'a ni signé ni refusé (2 d'origine ; 0 : aucune). |
 | **Signature à distance : relance tous les (jours)** | Jours entre deux relances (2 d'origine) ; la première part après ce même délai. |

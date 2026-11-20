@@ -39,18 +39,57 @@ class PluginGestionProfile extends Profile {
       $profile = new Profile();
       $profile->getFromDB($profiles_id);
 
-      $rights = $this->getAllRights();
-      $profile->displayRightsChoiceMatrix($rights, ['canedit'       => $canedit,
-                                                    'default_class' => 'tab_bg_2',
-                                                    'title'         => __('General')]);
+      // Lignes d'un module coupé dans les réglages : montrées à part, grisées, HORS du formulaire. Une case en lecture
+      // seule de GLPI envoie quand même « 0 » : dans le formulaire, l'enregistrement effacerait ces droits.
+      $on  = [];
+      $off = [];
+      foreach ($this->getAllRights() as $right) {
+         if (!empty($right['module']) && class_exists('PluginGestionHub') && !PluginGestionHub::moduleOn($right['module'])) {
+            $right['row_class'] = 'text-muted';
+            $off[] = $right;
+         } else {
+            $on[] = $right;
+         }
+      }
+      $profile->displayRightsChoiceMatrix($on, ['canedit'       => $canedit,
+                                                'default_class' => 'tab_bg_2',
+                                                'title'         => __('General')]);
       if ($canedit && $closeform) {
          echo "<div class='center'>";
          echo Html::hidden('id', ['value' => $profiles_id]);
-         echo Html::submit(_sx('button', 'Save'), ['name' => 'update', 'class' => 'btn btn-primary']);
+         // Tous les modules coupés : aucune case à enregistrer ici.
+         if ($on !== []) {
+            echo Html::submit(_sx('button', 'Save'), ['name' => 'update', 'class' => 'btn btn-primary']);
+         }
          echo "</div>\n";
          Html::closeForm();
       }
       echo "</div>";
+      if ($off !== []) {
+         $labels = [];
+         foreach ($off as $right) {
+            $labels[PluginGestionHub::moduleLabel($right['module'])] = true;
+         }
+         echo "<div class='firstbloc plugin-gestion-rights-off'>";
+         echo "<div class='alert alert-secondary d-flex align-items-center mb-2'><i class='ti ti-plug-off me-2 fs-2'></i><div>"
+            . htmlescape(sprintf(
+               _n('Module coupé dans les réglages du plugin : %s.', 'Modules coupés dans les réglages du plugin : %s.', count($labels), 'gestion'),
+               implode(', ', array_keys($labels))
+            ))
+            . ' ' . htmlescape(_n('Ses droits sont gardés ; ils se modifient ici quand le module est rallumé.',
+               'Leurs droits sont gardés ; ils se modifient ici quand les modules sont rallumés.', count($labels), 'gestion')) . '</div></div>';
+         echo "<style>.plugin-gestion-rights-off table { opacity: .55; } .plugin-gestion-rights-off input { pointer-events: none; }</style>";
+         $profile->displayRightsChoiceMatrix($off, ['canedit'       => false,
+                                                    'default_class' => 'tab_bg_2',
+                                                    'title'         => __('Modules coupés', 'gestion')]);
+         echo '</div>';
+      }
+
+      echo "<div class='text-muted small'>"
+         . "<p class='mb-1'><i class='ti ti-plug me-1'></i>" . htmlescape(__("Modules (Configuration › Gestion › Activation des modules) : un module coupé disparaît partout — menu, accueil, pages, onglets et boutons du ticket, application, tâches — et ses lignes de droits sont grisées ci-dessus.", 'gestion')) . '</p>'
+         . "<p class='mb-1'><b>" . htmlescape(__('Signature à distance', 'gestion')) . '</b> — '
+         . htmlescape(__("Lecture : liste « Demandes envoyées », sa carte sur l'accueil et son compteur. Créer : dans la fenêtre des bons du ticket, « Faire signer à distance » (envoyer), relancer, annuler ; action de masse « Faire signer à distance » de la liste des bons. Mettre à jour : actions de masse « Relancer » et « Annuler la demande » de la liste (avec Lecture). Purger : suppression depuis la liste (avec Lecture) ; une demande en attente est d'abord annulée, une demande signée est gardée avec la preuve du document.", 'gestion')) . '</p>'
+         . '</div>';
    }
 
    static function getAllRights($all = false) {
@@ -58,31 +97,39 @@ class PluginGestionProfile extends Profile {
          ['itemtype' => 'PluginGestionConfig',
             'label'    => __('Ajout de documents à signer', 'gestion'),
             'field'    => 'plugin_gestion_add',
+            'module'   => 'bl',
             'rights'   => [READ    => __('Read'), UPDATE  => __('Mettre à jour / ajouter / supprimer', 'gestion')]
          ],
          ['itemtype' => 'PluginGestionConfig',
             'label'    => __('Documents à signer', 'gestion'),
             'field'    => 'plugin_gestion_sign',
+            'module'   => 'bl',
             'rights'   => [READ    => __('Read'), CREATE  => __('Signer'), PURGE  => __('Purge')]
          ],
          ['itemtype' => 'PluginGestionConfig',
             'label'    => __('Tous les Documents', 'gestion'),
             'field'    => 'plugin_gestion',
+            'module'   => 'bl',
             'rights'   => [READ    => __('Read')]
          ],
          ['itemtype' => 'PluginGestionSurvey',
             'label'    => PluginGestionSurvey::getTypeName(2),
             'field'    => 'plugin_gestion_survey',
+            'module'   => 'bl',
             'rights'   => [READ    => __('Read'), UPDATE  => __('Update'), CREATE  => __('Create'), PURGE  => __('Purge')] // 1.5.5
          ],
-         // Signature à distance (PluginGestionProof) : suivre les demandes, en envoyer. Le droit est créé par le
-         // moteur de signature, et donné d'office aux profils qui font déjà signer les bons.
+         // Signature à distance (PluginGestionProof) : Lecture = suivre les demandes (liste), Créer = envoyer,
+         // relancer, annuler depuis le ticket, Mettre à jour = relancer et annuler en masse, Purger = la suppression
+         // depuis la liste. Colonnes standard de GLPI : aucune colonne à part. Le droit est créé par le moteur de
+         // signature, et donné d'office aux profils qui font déjà signer les bons.
          ['itemtype' => 'PluginGestionSurvey',
             'label'    => __('Signature à distance', 'gestion'),
             'field'    => 'plugin_gestion_esign',
-            'rights'   => [READ   => __('Suivre les demandes', 'gestion'),
-                           CREATE => __('Envoyer, relancer, annuler', 'gestion'),
-                           PURGE  => __('Supprimer', 'gestion')]
+            'module'   => 'remote',
+            'rights'   => [READ   => __('Read'),
+                           CREATE => __('Create'),
+                           UPDATE => __('Update'),
+                           PURGE  => __('Purge')]
          ],
          // Boutons flottants : relais quand RP est inactif ; RP actif, ce droit
          // suffit aussi à afficher les boutons fournis par RP (leur contenu suit
@@ -90,6 +137,7 @@ class PluginGestionProfile extends Profile {
          ['itemtype' => 'PluginGestionConfig',
             'label'    => __('Boutons flottants', 'gestion'),
             'field'    => 'plugin_gestion_boutons',
+            'module'   => 'bl',
             'rights'   => [READ   => __("Bouton d'accueil (scanner / rechercher)", 'gestion'),
                            UPDATE => __('Bouton sur les tickets', 'gestion')]
          ],
