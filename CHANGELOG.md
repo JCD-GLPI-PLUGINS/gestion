@@ -2,6 +2,10 @@
 
 ## 1.8.6 — 2026-11-18
 
+### Republication du 20/11/2026 (même numéro de version)
+
+La version pour GLPI 12 porte désormais le même numéro que celle pour GLPI 11 : **1.8.6** (elle s'appelait 1.9.3). Seule l'étiquette dit la série : `gestion-1.8.6_glpi11` et `gestion-1.8.6_glpi12`. Aucun changement de base.
+
 **Mise à jour de la base** : une colonne (envoi groupé). Après la copie des fichiers, cliquer « Mettre à jour »
 puis « Activer » dans *Configuration › Plugins*.
 

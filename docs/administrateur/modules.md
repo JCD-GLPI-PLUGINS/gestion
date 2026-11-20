@@ -6,7 +6,7 @@ nav_order: 2.5
 
 # Accueil et modules
 
-**Où :** **Gestion → Bons de livraison**. Depuis la version 1.9.3 (GLPI 12) et 1.8.6 (GLPI 11), ce menu ouvre un
+**Où :** **Gestion → Bons de livraison**. Depuis la version 1.8.6 (GLPI 11 et GLPI 12), ce menu ouvre un
 accueil : les compteurs des bons, puis une carte par module.
 
 ![L'accueil : les compteurs, puis une carte par module](../images/accueil_modules.png)
