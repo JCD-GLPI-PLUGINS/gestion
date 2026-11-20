@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /*
  * Signature GROUPEE des BL coches d'un ticket => 1 PDF fusionne.
  *

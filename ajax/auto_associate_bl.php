@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /*
  * Endpoint d'association automatique des BL a l'OUVERTURE d'un ticket.
  * Appele en arriere-plan (fire-and-forget) par scripts_gestion.js apres le rendu

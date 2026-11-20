@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /**
  * Actions de signature disponibles pour un ticket (bouton flottant du ticket).
  *

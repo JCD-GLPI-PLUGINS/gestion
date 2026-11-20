@@ -116,10 +116,11 @@ l'accueil) — ou la vignette *Signatures à distance en attente* des compteurs.
 - c'est une liste GLPI ordinaire : recherche, tri, colonnes, recherches sauvegardées, export ;
 - la colonne **Documents** ouvre la fiche du bon (le PDF, son historique), la colonne **Preuve** ouvre
   directement sa preuve ; pour un rapport signé avec des bons, chaque document mène à sa propre fiche ;
-- pour relancer ou annuler, cochez la ou les demandes, puis **Actions** ;
-- pour faire le ménage, **Actions → Supprimer définitivement** retire les demandes annulées, expirées ou
-  refusées (case *Supprimer* du droit *Signature à distance*). Une demande en attente s'annule d'abord ; une
-  demande signée ne se supprime pas, elle se garde avec la preuve du document.
+- pour relancer ou annuler, cochez la ou les demandes, puis **Actions** (case *Mettre à jour* du droit
+  *Signature à distance*) ;
+- pour faire le ménage, **Actions → Supprimer définitivement** (case *Purger*) : une demande close part telle
+  quelle ; une demande en attente est d'abord annulée, son lien ne fonctionne plus ; une demande signée ne se
+  supprime pas, elle se garde avec la preuve du document.
 
 Vous recevez un e-mail quand le client signe ou refuse, et chaque étape est inscrite dans l'historique du ticket
 (le refus avec son motif).
@@ -133,8 +134,11 @@ vignette y mène.
 
 ## Questions fréquentes
 
-**Je ne vois pas le bouton Faire signer à distance.** Votre profil n'a pas le droit *Signature à distance*, ou la
-signature à distance est désactivée dans les réglages du plugin.
+**Je ne vois pas le bouton Faire signer à distance.** Votre profil n'a pas *Signature à distance → Créer*, ou le
+module **Signature à distance** est coupé dans les réglages du plugin.
+
+**Je ne vois pas la liste Demandes envoyées.** Elle demande *Signature à distance → Lecture*. Sans elle, vous
+envoyez, relancez et annulez depuis le ticket (bloc **Signature à distance en attente**).
 
 **Le bouton affiche « Demande déjà en attente ».** Une demande attend la réponse du client sur ce ticket (envoyée
 depuis l'un ou l'autre plugin). Annulez-la depuis le bloc en attente, puis renvoyez.

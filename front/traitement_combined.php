@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 include('../../../inc/includes.php');
 require_once(__DIR__ . '/../vendor/autoload.php');
 

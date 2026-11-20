@@ -89,6 +89,11 @@ if (isset($_POST["update"])) {
       PluginGestionProof::saveConfig($_POST);
    }
 
+   // Interrupteurs des modules « Bons de livraison » et « Signature à distance ».
+   if (class_exists('PluginGestionHub')) {
+      PluginGestionHub::saveConfig($_POST);
+   }
+
    // ===== AJOUTS POUR SIGNATURE FACTURE COMPTOIR =====
       // Encoder en JSON la liste des utilisateurs autorisés (si fournie)
       if (isset($encrypted_post['CounterInvoiceUsers']) && is_array($encrypted_post['CounterInvoiceUsers'])) { // NEW

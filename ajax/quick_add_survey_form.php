@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 // plugins/gestion/ajax/quick_add_survey_form.php
 // Create a survey entry from the BL quick-selection modal (logged-in users only).
 

@@ -44,6 +44,7 @@ define('NOTOKENRENEWAL', 1);
 
 require GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');

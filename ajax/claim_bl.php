@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /**
  * Reprise des bons de livraison pris par un AUTRE ticket.
  *

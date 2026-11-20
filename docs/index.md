@@ -34,12 +34,21 @@ flowchart LR
 Avec le plugin **RP** (rapports d'intervention), le client signe le bon **et** le rapport en une seule fois : un seul
 PDF réunit les bons et le rapport.
 
+## Nouveau dans la version 1.8.7
+
+- **Activation des modules** : **Bons de livraison** et **Signature à distance** s'allument ou se coupent dans les
+  réglages ; coupé, un module disparaît partout et ses droits sont grisés dans les profils.
+- **Signature à distance** : une case par geste — suivre (Lecture), envoyer depuis le ticket (Créer), relancer et
+  annuler en masse (Mettre à jour), supprimer (Purger).
+
+Mise en place : [Accueil et modules](administrateur/modules.md) et [Droits](administrateur/droits.md).
+
 ## Versions
 
 | GLPI | Version du plugin | Branche |
 |---|---|---|
-| GLPI 11.0.x | 1.8.6 | `GLPI_11` |
-| GLPI 12.0.x | 1.8.6 | `GLPI_12` |
+| GLPI 11.0.x | 1.8.7 | `GLPI_11` |
+| GLPI 12.0.x | 1.8.7 | `GLPI_12` |
 
 Les écrans sont les mêmes dans les deux versions. Les captures de cette documentation viennent d'une instance de
 test : **toutes les données sont fictives** (clients, bons, signataires).

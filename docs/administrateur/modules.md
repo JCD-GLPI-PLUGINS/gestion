@@ -13,7 +13,7 @@ accueil : les compteurs des bons, puis une carte par module.
 
 ## 1. Ouvrir les droits
 
-**Administration → Profils**, le profil, onglet **GESTION**. Deux lignes ouvrent les modules :
+**Administration → Profils**, le profil, onglet **GESTION**. Une ligne par module :
 
 ![Les deux lignes qui ouvrent les modules de l'accueil](../images/admin_droits_modules.png)
 
@@ -21,23 +21,33 @@ accueil : les compteurs des bons, puis une carte par module.
 |---|---|---|
 | **Bons de livraison** | **Tous les BL** | *Gestion* → Lecture |
 | | **Ajouter un BL** et **Signature BL**, sur la carte et en haut des pages | *Gestion* → Créer |
-| **Signature à distance** | **Demandes envoyées** | *Signature à distance* → Suivre les demandes |
+| **Signature à distance** | **Demandes envoyées** | *Signature à distance* → Lecture |
 
-L'action de masse **Faire signer à distance** de la liste des bons demande *Signature à distance → Envoyer, relancer,
-annuler*. Sans le droit, ni carte ni bouton ; sans aucune de ces lignes, le menu **Gestion → Bons de livraison**
+L'action de masse **Faire signer à distance** de la liste des bons demande *Signature à distance → Créer* ; les
+actions de masse **Relancer** et **Annuler la demande** de la liste des demandes, *Signature à distance → Mettre à
+jour*. Sans le droit, ni carte ni bouton ; sans aucune de ces lignes, le menu **Gestion → Bons de livraison**
 n'apparaît pas. Un changement de droit se voit après un changement de profil ou une reconnexion.
 
-## 2. Régler la signature à distance
+## 2. Allumer les modules et régler la signature à distance
 
-**Configuration → Générale**, onglet **Gestion BL**, carte **Gestion** :
+**Configuration → Générale**, onglet **Gestion BL**, carte **Activation des modules** (tout en haut), un
+interrupteur par module, tous deux allumés d'origine :
 
-- **Signature à distance** : allume ou éteint le module **Signature à distance** et l'action de masse. Réglage commun
-  avec le plugin RP.
-- **Mail client : domaines à ne pas proposer** : vos propres domaines. L'envoi en masse s'en sert pour trouver
-  l'adresse du client : celle d'un demandeur du ticket du bon, hors de ces domaines. Un bon sans ticket ou sans
-  adresse est laissé de côté, avec la raison.
+![La carte Activation des modules](../images/admin_config_modules.png)
 
-Le détail de ces réglages : [Configuration](configuration.md), partie *Signature à distance*.
+| Module | Coupé, cela disparaît |
+|---|---|
+| **Bons de livraison** | Tout ce qui touche aux bons et documents à signer : onglet **Signatures (BL)** et documents à lier du ticket, liste **Tous les BL**, **+ Ajouter**, **Signature BL**, boutons flottants, application et tablette (l'API répond « module coupé »), signature à l'ajout de tâche, facturation comptoir. La signature à distance est coupée avec. RP et Print Gestion font comme si Gestion était absent. Les bons déjà signés restent dans les tickets. |
+| **Signature à distance** | Le bouton **Faire signer à distance** de la fenêtre des bons (bon seul, ou rapport + bons), la liste **Demandes envoyées**, sa carte, l'envoi groupé, les relances. Les demandes en attente sont **annulées** (le lien du client ne fonctionne plus) : la page le demande, avec leur nombre, avant d'enregistrer. Il demande le module **Bons de livraison**. |
+
+Un module coupé l'est pour tout le monde, quels que soient les droits : ses pages sont refusées même par leur
+adresse, et ses lignes de droits sont grisées dans les profils (voir [Droits](droits.md)). Ses données restent.
+L'interrupteur **Signature à distance** de Gestion ne règle que les bons ; celui de RP règle les rapports seuls.
+
+Carte **Gestion**, **Mail client : domaines à ne pas proposer** : vos propres domaines. L'envoi en masse s'en sert pour
+trouver l'adresse du client : celle d'un demandeur du ticket du bon, hors de ces domaines. Un bon sans ticket ou sans
+adresse est laissé de côté, avec la raison. Le détail de ces réglages : [Configuration](configuration.md), partie
+*Signature à distance*.
 
 ## 3. Vérifier
 

@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 include ('../../../inc/includes.php'); // Inclure les fichiers nécessaires de GLPI
 require_once('../vendor/autoload.php'); // Utiliser le chargement automatique de Composer
 

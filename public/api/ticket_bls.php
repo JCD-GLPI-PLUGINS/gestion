@@ -21,6 +21,7 @@ define('NOTOKENRENEWAL', 1);
 
 require GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 global $DB, $CFG_GLPI;
 $rootdoc = rtrim((string)($CFG_GLPI['root_doc'] ?? '/glpi'), '/');

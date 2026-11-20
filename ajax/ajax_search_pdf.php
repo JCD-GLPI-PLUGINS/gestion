@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 header('Content-Type: application/json');
 
 include ('../../../inc/includes.php'); // Inclure les fichiers nécessaires de GLPI

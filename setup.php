@@ -1,5 +1,5 @@
 <?php
-define('PLUGIN_GESTION_VERSION', '1.8.6'); // version du plugin
+define('PLUGIN_GESTION_VERSION', '1.8.7'); // version du plugin
 
 /**
  * Révision des fichiers JS/CSS.
@@ -277,8 +277,15 @@ function plugin_init_gestion() { // fonction glpi d'initialisation du plugin
          \Glpi\Http\Firewall::STRATEGY_NO_CHECK
       );
 
+      // Module « Bons de livraison » coupé dans les réglages : ni scripts, ni boutons, ni onglets du ticket, ni
+      // préférences, ni menu ; restent l'onglet des droits du profil (lignes grisées) et la configuration.
+      $gestion_bl = PluginGestionHub::moduleOn('bl');
+
       if (Session::getLoginUserID()) {
          Plugin::registerClass('PluginGestionProfile', ['addtabon' => 'Profile']);
+      }
+
+      if (Session::getLoginUserID() && $gestion_bl) {
 
          // `?r=` : révision des assets, pour forcer le rechargement des JS/CSS
          // sans changer la version du plugin (GLPI ajoute ensuite son `&v=`).
@@ -365,18 +372,21 @@ function plugin_init_gestion() { // fonction glpi d'initialisation du plugin
          }
       }
 
-      if (Session::haveRight('plugin_gestion_survey', READ)) {
+      // Entrée du menu : au moins une page d'un module (l'accueil la vide sinon).
+      if ($gestion_bl && (Session::haveRight('plugin_gestion_survey', READ) || Session::haveRight('plugin_gestion_esign', READ))) {
          $PLUGIN_HOOKS["menu_toadd"]['gestion'] = ['management' => PluginGestionMenu::class];
       }
 
-      $PLUGIN_HOOKS['post_item_form']['gestion'] = ['PluginGestionTicket','AddDocForm']; // initialisation de la class formroutetime
+      if ($gestion_bl) {
+         $PLUGIN_HOOKS['post_item_form']['gestion'] = ['PluginGestionTicket','AddDocForm']; // initialisation de la class formroutetime
 
-      // Association automatique des BL a la CREATION d'un ticket (item_add).
-      // (L'ouverture est geree en arriere-plan via ajax/auto_associate_bl.php + scripts_gestion.js.)
-      $PLUGIN_HOOKS['item_add']['gestion'] = ['Ticket' => ['PluginGestionTicket', 'autoAssociateBlOnAdd']];
+         // Association automatique des BL a la CREATION d'un ticket (item_add).
+         // (L'ouverture est geree en arriere-plan via ajax/auto_associate_bl.php + scripts_gestion.js.)
+         $PLUGIN_HOOKS['item_add']['gestion'] = ['Ticket' => ['PluginGestionTicket', 'autoAssociateBlOnAdd']];
 
-      Plugin::registerClass('PluginGestionTicket', ['addtabon' => 'Ticket']);
-      Plugin::registerClass('PluginGestionProof', ['addtabon' => 'PluginGestionSurvey']);
+         Plugin::registerClass('PluginGestionTicket', ['addtabon' => 'Ticket']);
+         Plugin::registerClass('PluginGestionProof', ['addtabon' => 'PluginGestionSurvey']);
+      }
 
       $PLUGIN_HOOKS['config_page']['gestion'] = '../../front/config.form.php?forcetab=' . urlencode('PluginGestionConfig$1'); // initialisation de la page config
       Plugin::registerClass('PluginGestionConfig', ['addtabon' => 'Config']); // ajout de la de la class config dans glpi

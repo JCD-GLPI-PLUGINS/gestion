@@ -32,6 +32,7 @@ if (!defined('NOTOKENRENEWAL')) define('NOTOKENRENEWAL', 1);
 
 require_once GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 global $DB, $CFG_GLPI;
 $config = PluginGestionConfig::getInstance();

@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /**
  * plugins/gestion/ajax/log_error.php
  * Logger les erreurs JavaScript côté signature déportée

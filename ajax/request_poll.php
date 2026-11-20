@@ -8,6 +8,7 @@
  */
 
 declare(strict_types=1);
+PluginGestionHub::checkModule('remote'); // module coupé dans les réglages : page refusée
 
 require_once dirname(__DIR__, 3) . '/inc/includes.php';
 @ini_set('display_errors', '0');

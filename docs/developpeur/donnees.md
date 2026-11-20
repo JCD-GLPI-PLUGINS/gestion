@@ -22,12 +22,15 @@ nav_order: 2
 | `glpi_plugin_gestion_signrequests` | Les demandes de signature à distance (envoi groupé : `group_id` vers l'enveloppe du client, `kind = 'group'` pour l'enveloppe, état `draft` pendant la préparation) : ticket, technicien et profil, traitement à rejouer (`target`, `payload`), documents présentés, jeton et code (leurs empreintes seulement), état, dates (création, expiration, ouverture, signature, relance), motif de refus. |
 
 La signature à distance range ses réglages dans `glpi_configs`, contexte `plugin:esign`, **commun avec le plugin
-RP** (activation, modèles de mail, domaines exclus des propositions de mail client) ; elle crée le droit
+RP** (modèles de mail, délais, domaines exclus des propositions de mail client) ; l'interrupteur du module est
+propre à chaque plugin (`enabled_gestion`, `enabled_rp` ; l'ancien `enabled` commun n'est plus lu qu'en repli).
+L'interrupteur du module **Bons de livraison** (`module_bl`) est dans le contexte `plugin:gestion`. Elle crée le droit
 `plugin_gestion_esign` et deux modèles de notification (*Signature à distance : demande de signature*, *… : code de
 validation*, commentaire *Created by the plugin esign*).
 
-Le droit `plugin_gestion_esign` porte trois cases : suivre les demandes, envoyer / relancer / annuler, supprimer
-les demandes closes (annulées, expirées, refusées). Les index de ces trois tables et de
+Le droit `plugin_gestion_esign` porte quatre cases (1.8.7) : lecture (suivre les demandes), création (envoyer /
+relancer / annuler depuis le ticket, envoi groupé), mise à jour (relancer et annuler en masse), purge (supprimer
+depuis la liste toute demande non signée, une demande en attente étant d'abord annulée). Les index de ces trois tables et de
 `glpi_plugin_gestion_surveys` (nom du bon, document, état et date) sont posés par l'installation, et une fois à la
 première utilisation sur une installation déjà en service (`PluginGestionProof::ensureIndexes()`).
 
@@ -59,7 +62,7 @@ dans `setup.php`) : GLPI ignore ce champ à l'ajout, et le document pointerait v
 | `plugin_gestion` | `READ` — vérifié nulle part aujourd'hui |
 | `plugin_gestion_survey` | `READ` (menu, liste), `UPDATE`, `CREATE` (*Ajouter*, *Signature BL*), `PURGE` |
 | `plugin_gestion_boutons` | `READ` (bouton d'accueil), `UPDATE` (bouton des tickets) |
-| `plugin_gestion_esign` | `READ` (suivre les demandes), `CREATE` (envoyer, relancer, annuler), `PURGE` (supprimer les demandes closes) |
+| `plugin_gestion_esign` | `READ` (suivre les demandes), `CREATE` (envoyer, relancer, annuler depuis le ticket), `UPDATE` (relancer et annuler en masse), `PURGE` (supprimer depuis la liste) |
 
 ## Options de recherche de la liste
 

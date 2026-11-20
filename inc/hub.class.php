@@ -4,9 +4,12 @@
  * attend, puis une carte par module avec ses pages. Chaque page d'un module porte une barre « Accueil » suivie des
  * pages de ce module.
  *
- * Un module s'affiche s'il est allumé dans la configuration ET si le profil a le droit d'au moins une de ses pages :
- * sans droit, ni carte, ni entrée dans le menu, ni bouton. Les droits sont ceux qui existaient déjà (aucun droit
- * nouveau). L'entrée du menu GLPI (fil d'Ariane, boutons du haut) est construite ici, à partir des mêmes modules.
+ * Deux modules, chacun allumé ou coupé dans les réglages (carte « Activation des modules », comme Print Gestion) :
+ * « Bons de livraison » (tout ce qui touche aux bons et documents à signer) et « Signature à distance », qui en
+ * dépend. Un module coupé disparaît partout : carte, menu, pages (refusées même par leur adresse), onglets et
+ * boutons du ticket, application, tâches ; ses lignes de droits sont grisées dans les profils. Un module allumé
+ * s'affiche si le profil a le droit d'au moins une de ses pages. L'entrée du menu GLPI (fil d'Ariane, boutons du
+ * haut) est construite ici, à partir des mêmes modules.
  */
 
 if (!defined('GLPI_ROOT')) {
@@ -23,7 +26,66 @@ class PluginGestionHub {
    const HUB_PATH = '/front/index.php';
 
    /** Révision de l'entrée du menu : à monter quand ses options changent, les menus gardés en session sont refaits. */
-   const MENU_REV = '2';
+   const MENU_REV = '3';
+
+   /** Interrupteur du module « Bons de livraison » (glpi_configs, contexte « plugin:gestion ») ; allumé par défaut. */
+   const CFG_BL = 'module_bl';
+
+   /** Les deux modules, dans l'ordre de l'accueil et des réglages. */
+   const MODULES = ['bl', 'remote'];
+
+   /** Libellé d'un module (réglages, onglet du profil). */
+   static function moduleLabel(string $key): string {
+      switch ($key) {
+         case 'bl':
+            return __('Bons de livraison', 'gestion');
+         case 'remote':
+            return __('Signature à distance', 'gestion');
+      }
+      return $key;
+   }
+
+   /**
+    * Le module est-il allumé dans les réglages ? « Signature à distance » demande aussi « Bons de livraison » (on y
+    * fait signer des bons). Un module inconnu est coupé. Lu par les plugins RP et Print Gestion : bons coupés, ils
+    * font comme si Gestion était absent.
+    */
+   static function moduleOn(string $key): bool {
+      switch ($key) {
+         case 'bl':
+            static $bl = null;
+            if ($bl === null) {
+               try {
+                  $bl = (string)(Config::getConfigurationValues('plugin:gestion', [self::CFG_BL])[self::CFG_BL] ?? '1') !== '0';
+               } catch (\Throwable $e) {
+                  $bl = true;
+               }
+            }
+            return $bl;
+         case 'remote':
+            return self::moduleOn('bl') && class_exists('PluginGestionProof') && PluginGestionProof::ready()
+               && PluginGestionProof::remoteSwitch();
+      }
+      return false;
+   }
+
+   /** Désinstallation du plugin (appelée par plugin_gestion_uninstall) : l'interrupteur des bons part avec lui. */
+   static function uninstall($migration = null): void {
+      try {
+         Config::deleteConfigurationValues('plugin:gestion', [self::CFG_BL]);
+      } catch (\Throwable $e) {
+         // Rien à retirer.
+      }
+   }
+
+   /** Page d'un module coupé : refusée, quels que soient les droits du profil. */
+   static function checkModule(string $key): void {
+      if (!self::moduleOn($key)) {
+         throw new \Glpi\Exception\Http\AccessDeniedHttpException(
+            sprintf(__('Le module « %s » est coupé dans les réglages du plugin.', 'gestion'), self::moduleLabel($key))
+         );
+      }
+   }
 
    // ------------------------------------------------------------------
    // Modules
@@ -36,10 +98,9 @@ class PluginGestionHub {
     */
    static function modules(): array {
       // Signature à distance : interrupteur commun aux plugins RP et Gestion, droit « Signature à distance » du profil.
-      $remote = class_exists('PluginGestionProof') && PluginGestionProof::ready()
-         && PluginGestionProof::remoteSwitch() && PluginGestionProof::canFollow();
+      $remote = self::moduleOn('remote') && PluginGestionProof::canFollow();
       $modules = [];
-      $read   = Session::haveRight('plugin_gestion_survey', READ);
+      $read   = self::moduleOn('bl') && Session::haveRight('plugin_gestion_survey', READ);
       $create = $read && Session::haveRight('plugin_gestion_survey', CREATE);
       $modules['bl'] = [
          'label' => __('Bons de livraison', 'gestion'),
@@ -301,5 +362,96 @@ class PluginGestionHub {
          echo '</div></div></div>';
       }
       echo '</div>';
+   }
+
+   // ------------------------------------------------------------------
+   // Configuration : carte « Activation des modules »
+   // ------------------------------------------------------------------
+
+   /** Ce qui disparaît quand le module est coupé (bulle d'aide des réglages). */
+   private static function moduleHelp(string $key): string {
+      switch ($key) {
+         case 'bl':
+            return __("Tout ce qui touche aux bons et documents à signer : signature dans le ticket (écran, tablette, application), listes « Tous les BL », ajout de documents, boutons flottants, signature à l'ajout de tâche, facturation comptoir. Coupé : tout disparaît (et la signature à distance avec) ; RP et Print Gestion font comme si Gestion était absent. Les bons déjà signés restent dans les tickets.", 'gestion');
+         case 'remote':
+            return __("Signature par le client, à distance, par mail, depuis la fenêtre des bons (bon seul, ou rapport + bons). Coupé : le bouton, la liste des demandes, sa carte, l'envoi groupé et les relances disparaissent ; les demandes en attente sont annulées (le lien du client ne fonctionne plus). Demande le module « Bons de livraison ».", 'gestion');
+      }
+      return '';
+   }
+
+   /** Carte « Activation des modules » de la configuration du plugin : un interrupteur par module. */
+   static function showConfig(): void {
+      $pending = (self::moduleOn('remote') && class_exists('PluginGestionProof')) ? PluginGestionProof::pendingTotal() : 0;
+      echo "<div class='card mb-3'><div class='card-header'><h3 class='card-title mb-0'>"
+         . htmlescape(__('Activation des modules', 'gestion')) . '</h3></div>'
+         . "<div class='card-body'><p class='text-muted mb-3'>"
+         . htmlescape(__("Allumez seulement ce que vous utilisez. Un module coupé disparaît partout (menu, accueil, pages, onglets et boutons du ticket, application, tâches) et ses lignes de droits sont grisées dans les profils ; ses données restent.", 'gestion'))
+         . "</p><div class='row g-3'>";
+      foreach (self::MODULES as $key) {
+         $id       = 'gestion_module_' . $key;
+         $on       = self::moduleOn($key);
+         $disabled = $key === 'remote' && !self::moduleOn('bl');
+         $extra    = $key === 'remote' ? " data-pending='" . (int)$pending . "' data-was-on='" . ($on ? 1 : 0) . "'" : '';
+         echo "<div class='col-md-6'><div class='form-check form-switch'>"
+            . "<input type='hidden' name='" . $id . "' value='0'>"
+            . "<input type='checkbox' class='form-check-input' id='" . $id . "' name='" . $id . "' value='1'"
+            . ($on ? ' checked' : '') . ($disabled ? ' disabled' : '') . $extra . '>'
+            . "<label class='form-check-label" . ($disabled ? ' text-muted' : '') . "' for='" . $id . "'>" . htmlescape(self::moduleLabel($key))
+            . " <i class='fa-solid fa-circle-info text-secondary ms-1' data-bs-toggle='tooltip' data-bs-placement='top' title=\"" . htmlescape(self::moduleHelp($key)) . "\"></i>"
+            . ($disabled ? " <span class='small'>(" . htmlescape(__('demande « Bons de livraison »', 'gestion')) . ')</span>' : '')
+            . '</label></div></div>';
+      }
+      echo '</div></div></div>';
+      // Couper la signature à distance (ou les bons, qui l'emportent) annule les demandes en attente : confirmation.
+      $question = __("%d demande(s) de signature à distance attendent la réponse du client. Couper le module les annule : le lien envoyé au client ne fonctionnera plus. Continuer ?", 'gestion');
+      echo "<script>
+(function () {
+   var remote = document.getElementById('gestion_module_remote');
+   var bl     = document.getElementById('gestion_module_bl');
+   if (!remote || !remote.form) { return; }
+   if (bl) {
+      bl.addEventListener('change', function () {
+         remote.disabled = !bl.checked;
+         if (!bl.checked) { remote.checked = false; }
+      });
+   }
+   remote.form.addEventListener('submit', function (e) {
+      var pending = parseInt(remote.getAttribute('data-pending') || '0', 10);
+      if (remote.getAttribute('data-was-on') === '1' && !remote.checked && pending > 0
+          && !window.confirm(" . json_encode($question) . ".replace('%d', pending))) {
+         e.preventDefault();
+         remote.checked = true;
+         remote.disabled = false;
+         if (bl) { bl.checked = true; }
+      }
+   });
+})();
+</script>";
+   }
+
+   /** Enregistre les interrupteurs postés par la page de configuration ; le menu de la session est refait. */
+   static function saveConfig(array $post): void {
+      try {
+         $bl_on = null;
+         if (isset($post['gestion_module_bl'])) {
+            $bl_on = (int)$post['gestion_module_bl'] === 1;
+            Config::setConfigurationValues('plugin:gestion', [self::CFG_BL => $bl_on ? 1 : 0]);
+         }
+         if ((isset($post['gestion_module_remote']) || $bl_on === false) && class_exists('PluginGestionProof') && PluginGestionProof::ready()) {
+            // Bons coupés : la signature à distance, qui en dépend, est coupée avec eux.
+            $remote_on = $bl_on !== false && (int)($post['gestion_module_remote'] ?? 0) === 1;
+            $cancelled = PluginGestionProof::setRemoteSwitch($remote_on);
+            if ($cancelled > 0) {
+               Session::addMessageAfterRedirect(htmlescape(sprintf(
+                  __('Signature à distance coupée : %d demande(s) en attente annulée(s).', 'gestion'), $cancelled
+               )), false, INFO);
+            }
+         }
+         unset($_SESSION['glpimenu']);
+      } catch (\Throwable $e) {
+         if (class_exists('PluginGestionLogger')) {
+            PluginGestionLogger::error('config', 'Configuration (modules) : ' . $e->getMessage());
+         }
+      }
    }
 }

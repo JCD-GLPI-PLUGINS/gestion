@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 include('../../../inc/includes.php');
 
 Html::header_nocache();

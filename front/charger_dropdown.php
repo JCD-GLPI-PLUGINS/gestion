@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 // Nettoyer tout output buffer existant et désactiver l'affichage des erreurs dans la sortie
 while (ob_get_level() > 0) {
     ob_end_clean();

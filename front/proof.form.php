@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 /**
  * Fiche d'une preuve de signature, certificat, vérification d'un PDF, et gestes sur une demande à distance
  * (relancer, annuler).

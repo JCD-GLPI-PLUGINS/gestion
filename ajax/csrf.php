@@ -1,4 +1,5 @@
 <?php
+PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 
 /**
  * Jeton CSRF frais pour la file d'attente des signatures.
