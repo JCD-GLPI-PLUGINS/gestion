@@ -2,6 +2,8 @@
 
 ## 1.8.6 — 2026-11-18
 
+Licence (20/11/2026) : GNU GPL v3 ou ultérieure, la même pour tous les plugins ; texte complet dans `LICENSE` (le code d'origine sous GPL v2 ou ultérieure le permet, ses en-têtes sont gardés).
+
 ### Republication du 20/11/2026 (même numéro de version)
 
 La version pour GLPI 12 porte désormais le même numéro que celle pour GLPI 11 : **1.8.6** (elle s'appelait 1.9.3). Seule l'étiquette dit la série : `gestion-1.8.6_glpi11` et `gestion-1.8.6_glpi12`. Aucun changement de base.
