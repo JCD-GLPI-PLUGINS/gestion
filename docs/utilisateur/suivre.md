@@ -48,7 +48,7 @@ L'onglet **Documents liés** rattache au bon d'autres documents : photo, plan, b
 - pour dissocier : cochez la ligne, **Actions → Supprimer définitivement la relation**. Le document reste dans GLPI.
 
 Cela marche aussi dans l'autre sens : **Gestion → Documents**, la fiche d'un document, onglet **Éléments rattachés** →
-*Bon de livraison*. Le lien apparaît aussitôt sur la fiche du bon.
+type *Bons de livraison*. Le lien apparaît aussitôt sur la fiche du bon.
 
 ![Un document GLPI et le bon auquel il est rattaché](../images/document_rattache.png)
 
