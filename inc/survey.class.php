@@ -79,7 +79,12 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
    }
 
    static function getTypeName($nb = 0) {
-      return _n('Gestion', 'Gestion', $nb, 'gestion');
+      return _n('Bon de livraison', 'Bons de livraison', $nb, 'gestion');
+   }
+
+   /** Icône de la fiche (onglet de gauche, titre) : celle du menu « Bons de livraison ». */
+   static function getIcon() {
+      return 'fa-solid fa-file-signature';
    }
 
    /**
@@ -97,8 +102,22 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
 
       $ong = [];
       $this->addDefaultFormTab($ong);
+      $this->addStandardTab(PluginGestionLinkeddoc::class, $ong, $options);
       $this->addStandardTab(Log::class, $ong, $options);
       return $ong;
+   }
+
+   /** Documents liés : ajouter, associer ou dissocier demande le droit de modifier les bons. */
+   public function canAddItem(string $type): bool {
+      if ($type === Document::class) {
+         return Session::haveRight(self::$rightname, UPDATE) && $this->can((int)$this->getID(), READ);
+      }
+      return parent::canAddItem($type);
+   }
+
+   /** Les liens vers des documents partent avec le bon ; les documents liés, eux, restent. */
+   function cleanDBonPurge() {
+      $this->deleteChildrenAndRelationsFromDb([Document_Item::class]);
    }
 
    // ======================================================================
@@ -626,6 +645,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                   echo "&nbsp;";
                   echo '<button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#'.$modalId.'">Renvoyer par mail</button>';
                }
+               echo PluginGestionLinkeddoc::button($this);
             echo "</td></tr>";
             if ($isTransportDispatch) {
                $transportDetails = array_filter([
@@ -649,6 +669,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                      'class'   => 'btn btn-primary',
                      'onclick' => "gestion_loadCriForm('showCriForm', '$ID', " . json_encode($params) . "); return false;"
                   ]);
+                  echo PluginGestionLinkeddoc::button($this);
             echo "</td></tr>";
          }
 

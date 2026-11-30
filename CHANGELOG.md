@@ -1,5 +1,23 @@
 # Journal des changements
 
+## 1.8.8 — 2026-11-30
+
+**Mise à jour** : une colonne calculée (`name` des bons). Après la copie des fichiers, cliquer « Mettre à jour » puis
+« Activer » dans *Configuration › Plugins*.
+
+- **Documents liés** : sur la fiche d'un bon, un onglet pour ajouter un fichier ou associer un document de GLPI, comme
+  l'onglet *Documents* des autres fiches. Le lien se voit des deux côtés : GLPI → Documents → *Éléments rattachés*
+  propose les bons, et un bon choisi là apparaît sur sa fiche. Le PDF du bon n'y est pas compté.
+- **Bouton « Document lié »** sur la fiche, à côté de *Renvoyer par mail*, seulement s'il y en a : il ouvre le document,
+  ou l'onglet quand il y en a plusieurs.
+- Fiche d'un document GLPI : quand c'est le PDF d'un bon, *Éléments rattachés* le dit, avec le lien vers le bon.
+- Ajouter, associer ou dissocier demande *Gestion → Mettre à jour*, d'où qu'on le fasse. Un bon supprimé laisse ses
+  documents liés en place ; un PDF de bon lié à une autre fiche n'est plus supprimé avec le bon.
+- **Accueil, Scanner / Rechercher** : un bon pas encore dans GLPI est cherché dans Sage, comme dans *Signature BL* ;
+  **Signer le BL** l'enregistre et ouvre la signature. Le numéro seul (*210944*) est reconnu, et la fenêtre dit quand
+  Sage ne répond pas.
+- Fiche d'un bon : l'onglet s'appelle **Bon de livraison**, avec une icône.
+
 ## 1.8.7 — 2026-11-20
 
 **Mise à jour** : aucune colonne nouvelle ; des droits et des réglages. Après la copie des fichiers, cliquer

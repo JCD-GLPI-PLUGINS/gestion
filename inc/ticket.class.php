@@ -210,6 +210,9 @@ class PluginGestionTicket extends CommonDBTM {
       $doc_id = (int)($this->fields['doc_id'] ?? 0);
       $save   = (string)($this->fields['save'] ?? '');
 
+      // Documents liés au bon : leurs liens partent avec lui, les documents restent.
+      (new Document_Item())->deleteByCriteria(['itemtype' => PluginGestionSurvey::class, 'items_id' => (int)$this->fields['id']], true);
+
       /*
        * Un PDF PARTAGÉ survit à la ligne qu'on supprime.
        *
@@ -284,7 +287,7 @@ class PluginGestionTicket extends CommonDBTM {
          'doc_id' => $documents_id,
          'NOT'    => ['id' => $except_id],
       ]);
-      if ($others > 0) {
+      if ($others > 0 || PluginGestionLinkeddoc::isLinkedElsewhere($documents_id, $except_id)) {
          return true;
       }
 

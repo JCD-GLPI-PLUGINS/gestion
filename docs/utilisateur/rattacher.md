@@ -49,6 +49,10 @@ numéro est lu tout seul.
 
 ![La recherche rapide Signature BL](../images/signature_rapide.png)
 
+Depuis la page d'accueil de GLPI, le bouton rond **Scanner / Rechercher** fait la même recherche : un bon déjà dans GLPI,
+sinon dans **Sage** (étiquette **SAGE**). **Signer le BL** l'enregistre dans GLPI et ouvre la signature. Le numéro
+seul (*210944*) suffit.
+
 > **Ce qui se passe en coulisses**
 > Rattacher un bon crée sa fiche dans le plugin (numéro, client, ticket, source) et, pour un bon du dossier local, un
 > document GLPI qui permet de l'ouvrir depuis le ticket. Le fichier d'origine n'est pas modifié.

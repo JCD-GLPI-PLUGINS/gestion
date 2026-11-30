@@ -21,7 +21,7 @@ nav_order: 2
 | | Purger | L'action **Supprimer définitivement** dans l'onglet du ticket. |
 | **Tous les Documents** | Lecture | Sans effet aujourd'hui (droit historique, vérifié nulle part). |
 | **Gestion** | Lecture | Le menu **Gestion → Bons de livraison** : l'accueil et sa carte **Bons de livraison**, la liste. |
-| | Mettre à jour | Modifier la fiche d'un bon (client, ticket). |
+| | Mettre à jour | Modifier la fiche d'un bon (client, ticket) ; ajouter, associer ou dissocier ses **documents liés**. Pour les voir, *Lecture* ici et le droit **Documents** de GLPI en lecture. |
 | | Créer | Les boutons **Ajouter** et **Signature BL** (en haut des pages et sur la carte de l'accueil). |
 | | Purger | Supprimer un bon depuis la liste. |
 | **Signature à distance** | Lecture | La liste **Demandes envoyées**, sa carte sur l'accueil et la vignette *Signatures à distance en attente*. |

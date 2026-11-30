@@ -10,7 +10,7 @@ nav_order: 2
 
 | Table | Contenu |
 |---|---|
-| `glpi_plugin_gestion_surveys` | Un bon : `tickets_id`, `entities_id`, `bl` (nom du fichier, sert de titre), `bl_number` (unique, `BL`/`BC` + chiffres), source `save` (`Local`, `Sage`), `url_bl`, `signed`, `users_id` (technicien), `users_ext` (signataire), `doc_id` / `doc_url` / `doc_date` (PDF signé), `tracker`, `relatedInvoiceToBL`, `paid` (comptoir), `comment`, `completion_type`, champs de l'envoi par transporteur (`transport_*`), `zendoc_sent_at`. |
+| `glpi_plugin_gestion_surveys` | Un bon : `tickets_id`, `entities_id`, `bl` (nom du fichier, sert de titre), `name` (colonne calculée sur `bl`, lue par les listes natives de GLPI), `bl_number` (unique, `BL`/`BC` + chiffres), source `save` (`Local`, `Sage`), `url_bl`, `signed`, `users_id` (technicien), `users_ext` (signataire), `doc_id` / `doc_url` / `doc_date` (PDF signé), `tracker`, `relatedInvoiceToBL`, `paid` (comptoir), `comment`, `completion_type`, champs de l'envoi par transporteur (`transport_*`), `zendoc_sent_at`. |
 | `glpi_plugin_gestion_configs` | Une ligne : toute la configuration (carte *Gestion*, positions, Sage, comptoir, signature déportée, tâche, planning). `SageToken` est chiffré avec la clé de GLPI. |
 | `glpi_plugin_gestion_configsfolder` | Dossiers de destination : `folder_name`, `params` (2 ou 3 : archivage local des PDF signés). |
 | `glpi_plugin_gestion_devices` | Tablettes : `serial`, `name`, `ip`, `last_seen`, `status` (`active`, `banned`). |
@@ -35,6 +35,9 @@ depuis la liste toute demande non signée, une demande en attente étant d'abord
 première utilisation sur une installation déjà en service (`PluginGestionProof::ensureIndexes()`).
 
 Ces trois tables restent dans la base à la désinstallation du plugin : les preuves ne sont pas perdues.
+
+Les documents liés à un bon sont des liens natifs : `glpi_documents_items`, type `PluginGestionSurvey`, déclaré dans
+`document_types`. Rien n'y est écrit pour le PDF du bon (`doc_id`).
 
 Le plugin utilise aussi `glpi_documents` (PDF signés, originaux du dossier local), `glpi_displaypreferences` (colonnes
 par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (gabarit *Gestion Mail PDF*) et

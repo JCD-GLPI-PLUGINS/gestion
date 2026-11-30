@@ -113,7 +113,7 @@ class PluginGestionProfile extends Profile {
             'rights'   => [READ    => __('Read')]
          ],
          ['itemtype' => 'PluginGestionSurvey',
-            'label'    => PluginGestionSurvey::getTypeName(2),
+            'label'    => __('Gestion', 'gestion'),
             'field'    => 'plugin_gestion_survey',
             'module'   => 'bl',
             'rights'   => [READ    => __('Read'), UPDATE  => __('Update'), CREATE  => __('Create'), PURGE  => __('Purge')] // 1.5.5

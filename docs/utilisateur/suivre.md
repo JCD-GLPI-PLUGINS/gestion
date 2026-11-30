@@ -28,12 +28,37 @@ client), tri par colonne, bouton des colonnes en haut à droite, export.
 ## La fiche d'un bon
 
 Un clic sur le nom ouvre la fiche : nom du document, client, ticket, et l'état (**Signé** ou **Non signé**). Le bouton
-au nom du fichier et le lien **Voir le Document** ouvrent le PDF ; **Renvoyer par mail** renvoie un bon signé. À
-gauche, l'onglet **Historique** garde la trace des signatures et l'onglet **Preuve** montre la preuve de signature.
+au nom du fichier et le lien **Voir le Document** ouvrent le PDF ; **Renvoyer par mail** renvoie un bon signé ;
+**Document lié**, présent seulement s'il y en a, ouvre le document lié (ou l'onglet, quand il y en a plusieurs). À
+gauche, **Documents liés**, l'onglet **Historique** (la trace des signatures) et l'onglet **Preuve** (la preuve de
+signature).
 
 ![La fiche d'un bon signé](../images/fiche.png)
 
 Depuis la fiche, vous pouvez aussi changer le client ou le ticket du bon, puis **Sauvegarder**.
+
+## Les documents liés
+
+L'onglet **Documents liés** rattache au bon d'autres documents : photo, plan, bon de retour, accord du client…
+
+![L'onglet Documents liés d'un bon](../images/fiche_documents.png)
+
+- **Ajouter un document** : déposez un fichier, puis **Ajouter un nouveau fichier** ;
+- **Associer un document existant** : choisissez un document déjà dans GLPI, puis **Associer** ;
+- pour dissocier : cochez la ligne, **Actions → Supprimer définitivement la relation**. Le document reste dans GLPI.
+
+Cela marche aussi dans l'autre sens : **Gestion → Documents**, la fiche d'un document, onglet **Éléments rattachés** →
+*Bon de livraison*. Le lien apparaît aussitôt sur la fiche du bon.
+
+![Un document GLPI et le bon auquel il est rattaché](../images/document_rattache.png)
+
+Le PDF du bon lui-même n'est pas un document lié : il a déjà son bouton. Sa fiche dans **Gestion → Documents** dit à
+quel bon il appartient :
+
+![La fiche du PDF d'un bon signé](../images/document_signe.png)
+
+Voir les documents liés demande *Gestion → Lecture* et le droit **Documents** de GLPI en lecture ; en ajouter ou en
+dissocier, *Gestion → Mettre à jour*. Supprimer un bon ne supprime pas ses documents liés.
 
 ## Dans le ticket
 

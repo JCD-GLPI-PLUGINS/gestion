@@ -22,6 +22,7 @@ nav_order: 1
 | `inc/offlinequeue.class.php` | Garde d'idempotence des rejeux hors ligne. |
 | `inc/apiauth.class.php` | Authentification des endpoints (OAuth 2, legacy, appareils). |
 | `inc/scansearch.class.php`, `inc/userpref.class.php` | Scanner / recherche et préférences des boutons flottants. |
+| `inc/linkeddoc.class.php` | `PluginGestionLinkeddoc` : onglet **Documents liés** d'un bon, bouton de la fiche, rappel dans la fiche d'un document (`pre_show_tab`), droit de modification exigé sur chaque lien (`pre_item_add`, `item_can`). Jumeau de `PluginRpLinkeddoc`. |
 | `inc/logger.class.php` | Journal `plugin-gestion.log`. |
 | `inc/signrequest.class.php` | `PluginGestionSignrequest` : liste native « Signatures à distance » (suivi des demandes), actions de masse *Relancer* et *Annuler la demande*, suppression définitive native des demandes closes (annulées, expirées, refusées). La logique reste dans `PluginGestionProof`. |
 | `inc/proof.class.php` | `PluginGestionProof` : preuves de signature et signature à distance (dossier de preuve, journal chaîné, page du client `public/sign.php`, rejeu du traitement une fois le bon signé, onglet **Preuve** de la fiche d'un bon, colonne **Preuve** de la liste, lignes cliquables de l'historique, tâche automatique `esign`). |
