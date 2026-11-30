@@ -34,6 +34,12 @@ flowchart LR
 Avec le plugin **RP** (rapports d'intervention), le client signe le bon **et** le rapport en une seule fois : un seul
 PDF réunit les bons et le rapport.
 
+## Nouveau dans la version 1.8.8
+
+- **Documents liés** à un bon : ajouter un fichier ou associer un document de GLPI, visibles des deux côtés
+  ([Suivre et retrouver les bons](utilisateur/suivre.md#les-documents-liés)).
+- **Scanner / Rechercher** de l'accueil trouve aussi les bons de Sage.
+
 ## Nouveau dans la version 1.8.7
 
 - **Activation des modules** : **Bons de livraison** et **Signature à distance** s'allument ou se coupent dans les
@@ -47,8 +53,8 @@ Mise en place : [Accueil et modules](administrateur/modules.md) et [Droits](admi
 
 | GLPI | Version du plugin | Branche |
 |---|---|---|
-| GLPI 11.0.x | 1.8.7 | `GLPI_11` |
-| GLPI 12.0.x | 1.8.7 | `GLPI_12` |
+| GLPI 11.0.x | 1.8.8 | `GLPI_11` |
+| GLPI 12.0.x | 1.8.8 | `GLPI_12` |
 
 Les écrans sont les mêmes dans les deux versions. Les captures de cette documentation viennent d'une instance de
 test : **toutes les données sont fictives** (clients, bons, signataires).

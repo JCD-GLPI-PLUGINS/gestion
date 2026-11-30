@@ -1,5 +1,5 @@
 <?php
-define('PLUGIN_GESTION_VERSION', '1.8.7'); // version du plugin
+define('PLUGIN_GESTION_VERSION', '1.8.8'); // version du plugin
 
 /**
  * Révision des fichiers JS/CSS.
@@ -11,7 +11,7 @@ define('PLUGIN_GESTION_VERSION', '1.8.7'); // version du plugin
  *
  * À incrémenter à chaque modification d'un fichier de public/js ou public/css.
  */
-define('PLUGIN_GESTION_ASSETS_REV', '50');
+define('PLUGIN_GESTION_ASSETS_REV', '51');
 $_SESSION['PLUGIN_GESTION_VERSION'] = PLUGIN_GESTION_VERSION;
 
 /**
@@ -341,6 +341,12 @@ function plugin_init_gestion() { // fonction glpi d'initialisation du plugin
 
          Plugin::registerClass('PluginGestionTicket', ['addtabon' => 'Ticket']);
          Plugin::registerClass('PluginGestionProof', ['addtabon' => 'PluginGestionSurvey']);
+
+         // Documents liés à un bon : types natifs de GLPI (GLPI → Documents les propose), rappel dans la fiche d'un document.
+         Plugin::registerClass('PluginGestionSurvey', ['document_types' => true]);
+         $PLUGIN_HOOKS['pre_show_tab']['gestion'] = ['PluginGestionLinkeddoc', 'documentNote'];
+         $PLUGIN_HOOKS['pre_item_add']['gestion']['Document_Item'] = ['PluginGestionLinkeddoc', 'beforeAdd'];
+         $PLUGIN_HOOKS['item_can']['gestion']['Document_Item'] = ['PluginGestionLinkeddoc', 'beforeChange'];
       }
 
       $PLUGIN_HOOKS['config_page']['gestion'] = '../../front/config.form.php?forcetab=' . urlencode('PluginGestionConfig$1'); // initialisation de la page config

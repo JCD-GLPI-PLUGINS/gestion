@@ -152,6 +152,15 @@ function plugin_gestion_install() { // fonction installation du plugin
       }
    }
 
+   // update_187_188 : documents liés (colonne `name` calculée, lue par les listes de GLPI).
+   $update188 = dirname(__FILE__) . '/install/update_187_188.php';
+   if (file_exists($update188)) {
+      require_once $update188;
+      if (function_exists('update_187_188')) {
+         update_187_188();
+      }
+   }
+
    // Preuves de signature et signature à distance : tables créées si elles manquent.
    if (class_exists('PluginGestionProof')) {
       PluginGestionProof::installSchema();
