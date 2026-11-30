@@ -113,7 +113,7 @@ function api_combined_forward_headers(array $headers_norm): array
    return $forward;
 }
 
-function api_combined_base_url(string $rootdoc, array $cfg): string
+function api_combined_base_url(string $rootdoc, array|ArrayAccess $cfg): string
 {
    $url_base = trim((string)($cfg['url_base'] ?? ''));
    if ($url_base !== '') {
@@ -132,6 +132,8 @@ function api_combined_http_call(string $method, string $url, array $headers, arr
          'status'   => 0,
          'error'    => 'curl_unavailable',
          'message'  => 'Extension cURL indisponible',
+         'json'     => null,
+         'raw'      => '',
       ];
    }
 
@@ -171,6 +173,8 @@ function api_combined_http_call(string $method, string $url, array $headers, arr
          'status'  => 0,
          'error'   => 'http_call_failed',
          'message' => $error,
+         'json'    => null,
+         'raw'     => $error,
       ];
    }
 

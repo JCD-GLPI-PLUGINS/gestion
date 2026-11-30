@@ -17,6 +17,8 @@
   **Signer le BL** l'enregistre et ouvre la signature. Le numéro seul (*210944*) est reconnu, et la fenêtre dit quand
   Sage ne répond pas.
 - Fiche d'un bon : l'onglet s'appelle **Bon de livraison**, avec une icône.
+- **API** : sur GLPI 12, `bl_sign`, `combined_sign` et `bl_transport_dispatch` s'arrêtaient sur une erreur ; corrigé.
+  `combined_sign` donne un message clair quand l'API ne peut pas se rappeler elle-même.
 
 ## 1.8.7 — 2026-11-20
 
