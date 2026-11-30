@@ -93,7 +93,7 @@ function api_transport_find_survey(DBmysql $DB, string $bl): ?array
    return ($res && $DB->numrows($res) === 1) ? $DB->fetchassoc($res) : null;
 }
 
-function api_transport_call_traitement(array $payload, string $rootdoc, array $cfg): array
+function api_transport_call_traitement(array $payload, string $rootdoc, array|ArrayAccess $cfg): array
 {
    $url_base = trim((string)($cfg['url_base'] ?? ''));
    if ($url_base === '') {

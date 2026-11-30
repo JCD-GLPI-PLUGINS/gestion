@@ -112,7 +112,7 @@ function api_sign_find_survey(DBmysql $DB, int $survey_id, string $bl): ?array
    return null;
 }
 
-function api_sign_call_traitement(array $payload, string $rootdoc, array $cfg): array
+function api_sign_call_traitement(array $payload, string $rootdoc, array|ArrayAccess $cfg): array
 {
    $url_base = trim((string)($cfg['url_base'] ?? ''));
    if ($url_base === '') {
