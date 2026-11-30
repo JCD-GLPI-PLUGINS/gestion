@@ -371,7 +371,10 @@ function streamDocument(string $docId, ?string $filename = null): void
     exit;
 }
 
-function documentExiste(string $docId, ?int &$httpStatus = null): bool
+/**
+ * @param bool $quiet recherche au fil de la frappe : délai court, et pas de message à la page suivante si SAGE ne répond pas
+ */
+function documentExiste(string $docId, ?int &$httpStatus = null, bool $quiet = false): bool
 {
     $config     = new PluginGestionConfig();
     $apiKey     = $config->SageToken();
@@ -382,8 +385,8 @@ function documentExiste(string $docId, ?int &$httpStatus = null): bool
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,   // on doit le mettre pour récupérer les headers
         CURLOPT_NOBODY         => true,   // ne récupère pas le corps (économie de bande passante)
-        CURLOPT_TIMEOUT        => 15,
-        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT        => $quiet ? 6 : 15,
+        CURLOPT_CONNECTTIMEOUT => $quiet ? 3 : 5,
         CURLOPT_HTTPHEADER     => [
             'x-api-key: ' . $apiKey,
             'Accept: application/pdf'
@@ -395,7 +398,7 @@ function documentExiste(string $docId, ?int &$httpStatus = null): bool
     $err        = curl_error($ch);
     curl_close($ch);
 
-    if ($res === false) {
+    if ($res === false && !$quiet) {
         Session::addMessageAfterRedirect(
             sprintf(__('Sage est injoignable : %s', 'gestion'), $err !== '' ? $err : __('pas de réponse', 'gestion')),
             true,

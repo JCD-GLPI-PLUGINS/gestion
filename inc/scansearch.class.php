@@ -68,6 +68,84 @@ class PluginGestionScanSearch
    const SCOPE_TICKET = 'ticket';
    const SCOPE_ENTITY = 'entity';
 
+   /**
+    * BL pas encore enregistré dans GLPI : existe-t-il dans SAGE ?
+    *
+    * Même question que « Signature BL » (ajax/ajax_search_pdf.php), mêmes réglages. Posée seulement pour qui peut
+    * l'enregistrer ensuite (ajax/quick_add_survey_form.php) : sinon, il n'aurait rien à en faire.
+    *
+    * @return bool|null null : SAGE n'a pas répondu
+    */
+   public static function existsInSage(string $bl): ?bool
+   {
+      if (!preg_match('/^[A-Z]{2}[0-9]{4,}$/', $bl)
+         || !Session::haveRightsOr('plugin_gestion_survey', [CREATE, UPDATE])) {
+         return false;
+      }
+      $config = new PluginGestionConfig();
+      if ((int)$config->SageOn() !== 1 || (int)$config->SageSearch() !== 1) {
+         return false;
+      }
+      require_once PLUGIN_GESTION_DIR . '/front/SageApi.php';
+      $status = 0;
+      try {
+         if (documentExiste($bl, $status, true)) {
+            return true;
+         }
+      } catch (Throwable $e) {
+         PluginGestionLogger::warning('scanner', "Erreur verification Sage pour $bl : " . $e->getMessage());
+         return null;
+      }
+      return ((int)$status === 0 || (int)$status >= 500 || in_array((int)$status, [401, 403], true)) ? null : false;
+   }
+
+   /** Ce que dit la fenêtre quand un numéro de BL ne donne rien : ni dans GLPI, ni dans SAGE, ou SAGE muet. */
+   public static function sageNotice(?bool $found): string
+   {
+      $config = new PluginGestionConfig();
+      if ((int)$config->SageOn() !== 1 || (int)$config->SageSearch() !== 1) {
+         return '';
+      }
+      return $found === null
+         ? __('Aucun résultat dans GLPI. SAGE ne répond pas : réessayez dans un instant.', 'gestion')
+         : __('Aucun résultat : BL déjà en facture ou introuvable dans SAGE.', 'gestion');
+   }
+
+   /**
+    * Ligne de résultat d'un BL trouvé dans SAGE : « Signer le BL » l'enregistre d'abord dans GLPI (`create`), puis ouvre
+    * le formulaire de signature, comme « Signature BL ». Partagée avec la fenêtre du plugin RP.
+    */
+   public static function sageResult(string $bl, string $webdir, string $root_modal): array
+   {
+      return [
+         'type'     => 'bl',
+         'title'    => $bl,
+         'subtitle' => __('Dans SAGE, pas encore dans GLPI', 'gestion'),
+         'badge'    => ['label' => 'SAGE', 'style' => 'sage'],
+         'actions'  => [[
+            'label'   => __('Signer le BL', 'gestion'),
+            // Repli si le script de signature n'est pas chargé : la fenêtre « Signature BL ».
+            'url'     => $webdir . '/front/survey.php?signature_bl=1',
+            'icon'    => 'ti ti-signature',
+            'primary' => true,
+            'open'    => [
+               'handler' => 'gestion',
+               'modal'   => '',
+               'create'  => [
+                  'save'        => 'Sage',
+                  'filename'    => $bl . '.pdf',
+                  'folder'      => $bl,
+                  'signed'      => 0,
+                  'search_pdf'  => $bl,
+                  'tickets_id'  => 0,
+                  'entities_id' => 0,
+               ],
+               'params'  => ['job' => 0, 'root_doc' => $webdir, 'root_modal' => $root_modal],
+            ],
+         ]],
+      ];
+   }
+
    /** Tickets rendus au maximum : au-delà, mieux vaut affiner que dérouler. */
    const LIMIT = 20;
 
