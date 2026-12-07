@@ -18,6 +18,30 @@ $config = new PluginGestionConfig();
 $doc = new Document();
 $combined_mode = !empty($_POST['combined_mode']);
 /*
+ * Contrôle d'accès : le bon posté doit exister et être accessible (ticket lisible ou entité du bon), et il faut
+ * le droit « Signature BL » (Créer), le même que le bouton « Signer le PDF » du formulaire. Une demande à
+ * distance relève, elle, du droit « Signature à distance », vérifié par PluginGestionProof.
+ * Sauté quand traitement_combined.php inclut ce fichier (contrôle fait là-bas), au rejeu d'une signature à
+ * distance (session du technicien, demande contrôlée à l'envoi) et pour le départ transporteur (jeton de
+ * l'API vérifié plus bas, refus sinon).
+ */
+if (empty($gestion_combined_checked) && empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])
+    && empty($_POST['transport_dispatch'])) {
+    $gestion_bl_check = PluginGestionCri::getBlRow((int)($_POST['id_document'] ?? 0));
+    $gestion_remote   = !$combined_mode && class_exists('PluginGestionProof') && PluginGestionProof::remoteAsked();
+    if ($gestion_bl_check === null || !PluginGestionCri::canAccessBl($gestion_bl_check)
+        || (!$gestion_remote && !Session::haveRight('plugin_gestion_sign', CREATE))) {
+        throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+    }
+}
+// Le nom posté (DOC) doit être celui du bon contrôlé : il sert à la mise à jour (WHERE BL) et aux chemins de
+// fichiers. Toujours vérifié, y compris en mode combiné, au rejeu et pour le départ transporteur.
+$gestion_bl_row = PluginGestionCri::getBlRow((int)($_POST['id_document'] ?? 0));
+if ($gestion_bl_row === null
+    || preg_replace('/\.pdf$/i', '', (string)($_POST['DOC'] ?? '')) !== preg_replace('/\.pdf$/i', '', (string)$gestion_bl_row['bl'])) {
+    throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+}
+/*
  * Signature à distance d'un bon seul : la demande est enregistrée et le lien part au client, qui lira le PDF
  * d'origine du bon. Rien n'est signé ici : cet envoi sera rejoué quand il aura signé (PluginGestionProof).
  */
@@ -696,6 +720,7 @@ if (!str_ends_with($outputPathTemp, '.pdf')) {
     $outputPathTemp .= '.pdf';
 }
 
+$gestion_delete_old_local = false; // ancien PDF local du bon, supprimé après l'archivage du nouveau (plus bas)
 if ($pdf->Output('F', $outputPathTemp) === '') {
     $date = date('Y-m-d H:i:s'); // Format : 2024-11-02 14:30:45
     // Ne pas écraser $tech_id s'il provient de la signature rapide
@@ -852,14 +877,9 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
     // page de remplacement temporaire, effacée en fin de traitement.
     if($config->ConfigModes() == 0 && !$bl_source_missing){
         if($DOC->save == "Local"){
-            try {
-                $queryDelete = "DELETE FROM `glpi_documents` WHERE `id` = " . (int)$DOC->doc_id;
-                if ($DB->doQuery($queryDelete)) {
-                    unlink($existingPdfPath); // si fichier local alors delete le fichier non signer (configmode = 0 alors suppression du fichier)
-                }
-            } catch (Exception $e) {
-                gestion_message("Erreur de suppression du document non signé : " . $e->getMessage(), ERROR);
-            }
+            // Fichier local (non signé, ou déjà signé qu'on signe de nouveau) : supprimé seulement une fois le
+            // nouveau PDF signé écrit (archivage plus bas). Supprimé ici, un échec de la copie le perdait.
+            $gestion_delete_old_local = true;
         }
         /*
          * Nettoyage du TEMPORAIRE Sage, et de lui seul.
@@ -932,7 +952,26 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
                 Html::back();
                 exit;
             }
+            // Nouveau PDF écrit : l'ancien fichier local du bon et son Document peuvent partir.
+            if ($gestion_delete_old_local) {
+                try {
+                    $queryDelete = "DELETE FROM `glpi_documents` WHERE `id` = " . (int)$DOC->doc_id;
+                    if ($DB->doQuery($queryDelete)) {
+                        // Même chemin que le nouveau PDF (nouvelle signature le même mois) : la copie l'a remplacé, on le garde.
+                        $old_real = realpath($existingPdfPath);
+                        if ($old_real !== false && $old_real !== realpath($destPath)) {
+                            unlink($existingPdfPath); // si fichier local alors delete le fichier non signer (configmode = 0 alors suppression du fichier)
+                        }
+                    }
+                } catch (Exception $e) {
+                    gestion_message("Erreur de suppression du document non signé : " . $e->getMessage(), ERROR);
+                }
+            }
         }
+    } catch (\Glpi\Exception\RedirectException $e) {
+        // Html::back() lève une RedirectException : ne pas la confondre avec une erreur, sinon
+        // la signature continue sans fichier (document vide, bon marqué signé).
+        throw $e;
     } catch (Exception $e) {
         gestion_message("Erreur : " . $e->getMessage(), ERROR);
     }
@@ -949,14 +988,23 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
              if (!str_ends_with($DOC_NAME, '.pdf')) {
                 $DOC_NAME .= '.pdf';
             }
+            // Le Document du bon signé vit dans l'entité du bon : celle de son ticket, à défaut celle du bon,
+            // et jamais récursif. En racine récursive, tout profil ayant le droit Documents voyait tous les bons.
+            $bl_doc_entity = (int)($DOC->entities_id ?? 0);
+            if ((int)($DOC->tickets_id ?? 0) > 0) {
+                $bl_doc_ticket = new Ticket();
+                if ($bl_doc_ticket->getFromDB((int)$DOC->tickets_id)) {
+                    $bl_doc_entity = (int)$bl_doc_ticket->fields['entities_id'];
+                }
+            }
             $input = ['name'        => addslashes(str_replace("?", "°", $DOC_NAME)),
                     'filename'    => addslashes($DOC_NAME),
                     'filepath'    => addslashes($folderPath . $DOC_NAME),
                     'mime'        => 'application/pdf',
                     'users_id'    => Session::getLoginUserID(),
-                    'entities_id' => 0,
+                    'entities_id' => $bl_doc_entity,
                     'tickets_id'  => 0,
-                    'is_recursive'=> 1];
+                    'is_recursive'=> 0];
 
             if($NewDoc = $doc->add($input)){
                 // GLPI 11 blackliste filepath/sha1sum dans Document::add => reecriture directe.

@@ -161,6 +161,16 @@ function plugin_gestion_install() { // fonction installation du plugin
       }
    }
 
+   // update_188_189 : les Documents des bons quittent la racine récursive pour l'entité du bon
+   // (celle de son ticket, à défaut celle du bon).
+   $update189 = dirname(__FILE__) . '/install/update_188_189.php';
+   if (file_exists($update189)) {
+      require_once $update189;
+      if (function_exists('update_188_189')) {
+         update_188_189();
+      }
+   }
+
    // Preuves de signature et signature à distance : tables créées si elles manquent.
    if (class_exists('PluginGestionProof')) {
       PluginGestionProof::installSchema();
@@ -265,8 +275,10 @@ function plugin_gestion_giveItem($itemtype, $orig_id, $data, $num) {
    // visualisation du document signe. Repli : ouverture de la fiche.
    $base     = PLUGIN_GESTION_WEBDIR;
    $fallback = $base . '/front/survey.form.php?id=' . $survey_id;
+   // `job` est un identifiant de TICKET : celui du bon (0 s'il n'en a pas), jamais l'identifiant du bon.
+   $survey_row = PluginGestionCri::getBlRow($survey_id);
    $params   = [
-      'job'          => $survey_id,
+      'job'          => (int)($survey_row['tickets_id'] ?? 0),
       'root_doc'     => $base,
       'root_modal'   => 'survey-form',
       'fallback_url' => $fallback,

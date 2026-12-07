@@ -63,23 +63,99 @@ function pluginGestionSurveyCheckCSRF(array $data): void {
     Session::checkCSRF($data, true);
 }
 
+/**
+ * Refus d'un ajout de bon : message clair, ligne dans plugin-gestion.log (valeur envoyée neutralisée), retour au
+ * formulaire. Html::back() ne rend pas la main.
+ */
+function pluginGestionSurveyRefuseAdd(string $msg, string $detail): void {
+    PluginGestionLogger::warning('survey.form', sprintf('Ajout de bon refusé (%s), utilisateur #%d.',
+        preg_replace('/[\x00-\x1F\x7F]/', '?', mb_substr($detail, 0, 200)), (int)Session::getLoginUserID()));
+    Session::addMessageAfterRedirect(__($msg, 'gestion'), false, ERROR);
+    Html::back();
+}
+
 if (isset($_POST["add"])) {
    pluginGestionSurveyCheckCSRF($_POST);
+   // Même droit que le bouton « Ajouter » de la fiche d'un nouveau bon (PluginGestionSurvey::showForm).
+   Session::checkRightsOr('plugin_gestion_survey', [CREATE, UPDATE]);
    $valid = false;
    $NewDoc = 0;
-   $tickets_id = (int)($_POST['tickets_id'] ?? 0);
-   $entities_id = (int)($_POST['entities_id'] ?? 0);
-   $pdf_filename = trim((string)($_POST['pdf_filename'] ?? ''));
-   $pdf_folder = trim((string)($_POST['pdf_folder'] ?? ''));
-   $search_pdf = trim((string)($_POST['search_pdf'] ?? ''));
-   $pdf_save = trim((string)($_POST['pdf_save'] ?? ''));
-   $pdf_signed = (int)($_POST['pdf_signed'] ?? 0);
+   // Chaînes seulement : un paramètre envoyé en tableau vaut vide (sans « Array to string conversion »).
+   $str = static fn(string $key): string => is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+   $tickets_id = (int)$str('tickets_id');
+   $entities_id = (int)$str('entities_id');
+   $pdf_filename = $str('pdf_filename');
+   $pdf_folder = $str('pdf_folder');
+   $search_pdf = $str('search_pdf');
+   $pdf_save = $str('pdf_save');
+   $pdf_signed = (int)$str('pdf_signed');
    $tracker = null;
    $relatedInvoiceToBL = null;
+   $localDir = '_plugins/gestion/Documents';
+
+   if ($pdf_save !== 'Local' && $pdf_save !== 'Sage') {
+      pluginGestionSurveyRefuseAdd('Choisissez un bon dans la liste.', 'source « ' . $pdf_save . ' »');
+   }
+   // Ticket donné : il doit être modifiable par l'utilisateur, et le bon prend son entité.
+   if ($tickets_id > 0) {
+      $bl_ticket = new Ticket();
+      if (!$bl_ticket->can($tickets_id, UPDATE)) {
+         throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+      }
+      $entities_id = (int)$bl_ticket->fields['entities_id'];
+   } else {
+      // Sans ticket : une des entités actives de l'utilisateur.
+      $tickets_id = 0;
+      if (!Session::haveAccessToEntity($entities_id)) {
+         pluginGestionSurveyRefuseAdd('Choisissez un ticket que vous pouvez modifier, ou une de vos entités.',
+            'entité #' . $entities_id);
+      }
+   }
+   if ($pdf_save === 'Local') {
+      // Le chemin devient celui du Document GLPI créé : seulement un PDF du dossier des bons, comme dans la liste
+      // (ajax/ajax_search_pdf.php ; sous Windows, elle renvoie des « \ »). Ni « .. », ni chemin absolu, ni sous-dossier.
+      $pdf_folder = str_replace('\\', '/', $pdf_folder);
+      if (rtrim($pdf_folder, '/') !== $localDir || $pdf_filename === '' || strpbrk($pdf_filename, '/\\') !== false
+          || str_contains($pdf_filename, '..') || preg_match('/[\x00-\x1F\x7F]/', $pdf_filename)
+          || strtolower(pathinfo($pdf_filename, PATHINFO_EXTENSION)) !== 'pdf'
+          || !is_file(GLPI_DOC_DIR . '/' . $localDir . '/' . $pdf_filename)) {
+         pluginGestionSurveyRefuseAdd('Seul un PDF du dossier des bons (_plugins/gestion/Documents) peut être ajouté.',
+            'bon local « ' . $pdf_folder . $pdf_filename . ' »');
+      }
+      $pdf_folder = $localDir . '/';
+   } else {
+      // Numéro de bon Sage seulement (BL206743…), même format que SageApi.php et view_pdf.php.
+      if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/D', $search_pdf)) {
+         pluginGestionSurveyRefuseAdd('Numéro de bon Sage invalide.', 'bon Sage « ' . $search_pdf . ' »');
+      }
+      $pdf_folder = $search_pdf; // comme la liste : le dossier d'un bon de Sage est son numéro
+   }
+   // « Déjà signé » : seulement si la liste l'annonce (PDF d'un dossier d'archivage des bons signés, même règle que
+   // ajax/ajax_search_pdf.php ; jamais pour Sage), et pour qui a « Documents à signer → Signer ». Sinon non signé.
+   $listSigned = false;
+   if ($pdf_save === 'Local') {
+      $signedFolders = [];
+      foreach ($DB->request(['SELECT' => 'folder_name', 'FROM' => 'glpi_plugin_gestion_configsfolder',
+                             'WHERE' => ['params' => [2, 3]]]) as $f) {
+         if (!empty($f['folder_name'])) {
+            $signedFolders[] = (string)$f['folder_name'];
+         }
+      }
+      foreach ($signedFolders ?: ['DocumentsSigned'] as $f) {
+         $listSigned = $listSigned || stripos($pdf_folder, $f) !== false;
+      }
+   }
+   $pdf_signed = ($pdf_signed === 1 && $listSigned && Session::haveRight('plugin_gestion_sign', CREATE)) ? 1 : 0;
 
    if ($pdf_save == 'Sage'){
-      $fields = parseDocument($search_pdf);
-      $pdf_filename = $search_pdf.'_'.str_replace(' ', '_', $fields['client']);
+      try {
+         $fields = parseDocument($search_pdf);
+      } catch (Throwable $e) {
+         // Bon absent de Sage, Sage injoignable ou PDF illisible : message clair au lieu d'une erreur 500.
+         pluginGestionSurveyRefuseAdd(sprintf('Document Sage %s introuvable ou illisible.', $search_pdf),
+            'bon Sage « ' . $search_pdf . ' » : ' . $e->getMessage());
+      }
+      $pdf_filename = $search_pdf.'_'.str_replace(' ', '_', (string)($fields['client'] ?? ''));
       $tracker = $fields['tracker'];
       $relatedInvoiceToBL = $fields['relatedInvoiceToBL'] ?? null;
    }
@@ -89,28 +165,37 @@ if (isset($_POST["add"])) {
    $bl_number = pluginGestionBlNumber($pdf_filename);
    if ($bl_number !== '') {
       $bl_number_db = $DB->escape($bl_number);
-      $query = "SELECT bl, id, signed FROM `glpi_plugin_gestion_surveys` WHERE bl_number = '$bl_number_db' LIMIT 1";
+      $query = "SELECT bl, id, signed, tickets_id, entities_id FROM `glpi_plugin_gestion_surveys` WHERE bl_number = '$bl_number_db' LIMIT 1";
    } else {
-      $query = "SELECT bl, id, signed FROM `glpi_plugin_gestion_surveys` WHERE bl = '$pdf_filename_db' LIMIT 1";
+      $query = "SELECT bl, id, signed, tickets_id, entities_id FROM `glpi_plugin_gestion_surveys` WHERE bl = '$pdf_filename_db' LIMIT 1";
    }
    $result = $DB->doQuery($query);
 
    if ($result && $result->num_rows > 0) {
       $row = $DB->fetchassoc($result);
+      // Bon déjà connu : son id, son état et son lien seulement s'il est accessible (son ticket lisible, ou à défaut
+      // son entité), même règle que l'ajout rapide (ajax/quick_add_survey_form.php). Rien sur le bon d'un autre client.
+      if (!PluginGestionCri::canAccessBl($row)) {
+         pluginGestionSurveyRefuseAdd('Ce BL est déjà enregistré pour un ticket ou un client auquel vous n\'avez pas accès.',
+            'bon « ' . $pdf_filename . ' » déjà enregistré (#' . (int)$row['id'] . ')');
+      }
       $etat = ((int)($row['signed'] ?? 0) === 1) ? ' (déjà signé)' : '';
       message('Document déjà existant'.$etat.' : <a href="survey.form.php?id='. $row['id'] .'">Gestion - ID '.  $row['id'] .'</a>.', WARNING);
    }else{
       if ($pdf_save == 'Local'){
          $valid = true;
          $tracker = null;
+         // Le Document du bon vit dans l'entité du bon (celle de son ticket, contrôlée plus haut), jamais récursif.
+         // En racine récursive, tout profil ayant le droit Documents voyait tous les bons.
+         $bl_doc_entity = $entities_id;
          $input = ['name'       => addslashes(str_replace("?", "°", $pdf_filename)),
                   'filename'    => addslashes($pdf_filename),
                   'filepath'    => addslashes($pdf_folder.$pdf_filename),
                   'mime'        => 'application/pdf',
                   'users_id'    => Session::getLoginUserID(),
-                  'entities_id' => 0,
+                  'entities_id' => $bl_doc_entity,
                   'tickets_id'  => 0,
-                  'is_recursive'=> 1];
+                  'is_recursive'=> 0];
 
          $NewDoc = $doc->add($input);
          if ($NewDoc) {
@@ -157,7 +242,22 @@ if (isset($_POST["add"])) {
 } else if (isset($_POST["update"])) {
    pluginGestionSurveyCheckCSRF($_POST);
    $survey->check((int)$_POST['id'], UPDATE);
-   $survey->update($_POST);
+   // La fiche ne modifie que le client (entité) et le ticket du bon. Signature, document, PDF et numéro ne passent
+   // pas par ici. Un nouveau ticket doit être modifiable, une nouvelle entité active.
+   $input = ['id' => (int)$survey->getID()];
+   if (isset($_POST['tickets_id']) && (int)$_POST['tickets_id'] !== (int)$survey->fields['tickets_id']) {
+      $input['tickets_id'] = max(0, (int)$_POST['tickets_id']);
+      if ($input['tickets_id'] > 0 && !(new Ticket())->can($input['tickets_id'], UPDATE)) {
+         throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+      }
+   }
+   if (isset($_POST['entities_id']) && (int)$_POST['entities_id'] !== (int)$survey->fields['entities_id']) {
+      $input['entities_id'] = (int)$_POST['entities_id'];
+      if (!Session::haveAccessToEntity($input['entities_id'])) {
+         throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+      }
+   }
+   $survey->update($input);
 
    Html::back();
 

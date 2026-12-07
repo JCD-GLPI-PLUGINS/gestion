@@ -380,14 +380,14 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
                   </ul>
                   <pre class="bg-light p-2 rounded mb-0"><code>{
   "ticket_id": 55347,
-  "bl_numbers": ["BL202852_EMPX"],
+  "bl_numbers": ["BL202852_EXEMPLE"],
   "bls": [
     {
       "survey_id": 34,
-      "bl": "BL202852_EMPX",
+      "bl": "BL202852_EXEMPLE",
       "signed": true,
       "doc_date": "2026-02-15 10:45:00",
-      "preview_url": "/glpi11/front/document.send.php?docid=28419"
+      "preview_url": "/glpi/front/document.send.php?docid=123"
     }
   ]
 }</code></pre>
@@ -1574,6 +1574,30 @@ JS);
       // showFormButtons() closes a table before rendering buttons; open a minimal one to keep valid HTML
       echo "<table class='tab_cadre_fixe'>";
       $config->showFormButtons(['candel' => false]);
+      return false;
+   }
+
+   /**
+    * L'utilisateur (par défaut celui de la session) figure-t-il dans une liste d'utilisateurs des réglages, enregistrée
+    * en JSON (« Utilisateurs GLPI autorisés à déclencher » RemoteSignatureUsers, facturation comptoir
+    * CounterInvoiceUsers) ? Seuls comptent les entiers et les chaînes de chiffres ; liste vide ou illisible, ou pas
+    * d'utilisateur : non. 1.8.9 : remplace la fonction isCurrentUserAuthorized(), déclarée à chaque rendu de la fenêtre
+    * de signature (deux rendus dans la même requête : « Cannot redeclare »).
+    */
+   static function userInList(?string $json, ?int $users_id = null): bool {
+      $uid = $users_id ?? (int)Session::getLoginUserID();
+      if ($uid <= 0) {
+         return false;
+      }
+      $list = json_decode((string)$json, true);
+      if (!is_array($list)) {
+         return false;
+      }
+      foreach ($list as $id) {
+         if ((is_int($id) || (is_string($id) && ctype_digit($id))) && (int)$id === $uid) {
+            return true;
+         }
+      }
       return false;
    }
 

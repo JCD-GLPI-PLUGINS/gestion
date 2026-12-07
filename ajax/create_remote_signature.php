@@ -1,11 +1,27 @@
 <?php
-PluginGestionHub::checkModule('remote'); // module coupé dans les réglages : page refusée
 /**
  * plugins/gestion/ajax/create_remote_signature.php
  * Crée une demande de signature distante (PC → tablette kiosque APPAPPLETAB).
  *
  * Identification tablette : device_serial (sans token).
  * Valide dans glpi_plugin_gestion_devices (status = 'active').
+ *
+ * Contrôles (1.8.9) : l'utilisateur doit être dans « Utilisateurs GLPI autorisés à déclencher »
+ * (RemoteSignatureUsers), comme pour voir la carte « Signature déportée » de la fenêtre de signature (Gestion ou
+ * RP), et pouvoir lire le ticket. Sinon 403 `remote_not_authorized` ou `ticket_access_denied`, rien n'est créé,
+ * ligne WARN dans plugin-gestion.log. La demande créée ou reprise est retenue dans la session de l'utilisateur :
+ * request_poll.php ne relit qu'elle (PluginGestionRemoteSign).
+ *
+ * 1.8.9 : page refusée si le module « Bons de livraison » est coupé (403 JSON `module_disabled`), comme la carte
+ * « Signature déportée » et les device_* de la tablette. Avant, elle demandait le module « Signature à distance »
+ * (signature par mail, autre fonction) : coupé, le poste était refusé alors que la carte s'affichait. Signature
+ * déportée coupée (RemoteSignatureOn) : 503 `remote_signature_disabled`, inchangé.
+ *
+ * 1.8.9 : chaque refus porte une phrase lisible pour le technicien (champ `message`, ou `error` déjà rédigé en
+ * français), affichée telle quelle dans la ligne d'état de la carte « Signature déportée » (avant : « HTTP 503:
+ * {"ok":false,…} »). Codes `error` et statuts HTTP inchangés. Erreur inattendue : 500 « Erreur serveur » avec un
+ * message générique ; le texte de l'exception, renvoyé jusque-là au navigateur, ne va plus que dans
+ * plugin-gestion.log.
  *
  * @since 1.7.0_alpha1 — Suppression device_id / device_token.
  */
@@ -17,9 +33,32 @@ global $DB, $CFG_GLPI;
 $config  = PluginGestionConfig::getInstance();
 $rootdoc = rtrim($CFG_GLPI['root_doc'] ?? '/glpi', '/');
 
+// Module « Bons de livraison » coupé : refus en JSON, le poste affiche la réponse (1.8.9).
+if (!PluginGestionHub::moduleOn('bl')) {
+    http_response_code(403);
+    echo json_encode([
+        'ok'      => false,
+        'error'   => 'module_disabled',
+        'message' => 'Le module « Bons de livraison » est coupé dans les réglages du plugin Gestion.',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if (empty($config->fields['RemoteSignatureOn'])) {
     http_response_code(503);
-    echo json_encode(['ok' => false, 'error' => 'remote_signature_disabled']);
+    echo json_encode([
+        'ok'      => false,
+        'error'   => 'remote_signature_disabled',
+        'message' => 'La signature déportée est désactivée dans la configuration du plugin Gestion (carte Signature déportée).',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+/** Refus : réponse JSON {ok: false, error, message}, ligne WARN dans plugin-gestion.log (PluginGestionRemoteSign::refuse). */
+function gestion_remote_create_refuse(int $status, string $error, string $detail): void
+{
+    http_response_code($status);
+    echo json_encode(PluginGestionRemoteSign::refuse('create_remote_signature', $error, $detail), JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -31,37 +70,16 @@ try {
     // Un appel manuel checkCSRF() avec preserve_token=false (défaut) consommerait
     // le token et casserait tous les appels AJAX suivants (ex: polling du statut).
 
-    // ── Paramètres ──────────────────────────────────────────────────────────
-    $ticket_id     = (int)($_POST['ticket_id'] ?? 0);
-    $device_serial = trim((string)($_POST['device_serial'] ?? ''));
-
-    // Paramètres optionnels (JSON encodé en base64 ou brut)
-    $parameters      = '';
-    $parameters_json = null;
-
-    if (!empty($_POST['parameters_b64'])) {
-        $raw = base64_decode($_POST['parameters_b64'], true);
-        if ($raw === false) {
-            http_response_code(400);
-            echo json_encode(['ok' => false, 'error' => 'Paramètres (Base64) invalides']);
-            exit;
-        }
-        $parameters = trim($raw);
-    } elseif (!empty($_POST['parameters'])) {
-        $parameters = trim($_POST['parameters']);
+    // ── Droit : même condition que l'affichage de la carte « Signature déportée » ──
+    if (!PluginGestionRemoteSign::canTrigger()) {
+        gestion_remote_create_refuse(403, 'remote_not_authorized', 'utilisateur hors de « Utilisateurs GLPI autorisés à déclencher »');
     }
 
-    if ($parameters !== '') {
-        $decoded = json_decode($parameters, true);
-        if ($decoded === null && json_last_error() !== JSON_ERROR_NONE) {
-            http_response_code(400);
-            echo json_encode(['ok' => false, 'error' => 'Paramètres JSON invalides: ' . json_last_error_msg()]);
-            exit;
-        }
-        // Supprimer base_description / base_info s'ils arrivent en legacy
-        unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items']);
-        $parameters_json = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    }
+    // ── Paramètres (un paramètre envoyé en tableau vaut vide) ────────────────
+    $ticket_id      = PluginGestionRemoteSign::int($_POST, 'ticket_id');
+    $device_serial  = PluginGestionRemoteSign::str($_POST, 'device_serial');
+    $parameters_b64 = PluginGestionRemoteSign::str($_POST, 'parameters_b64');
+    $parameters_raw = PluginGestionRemoteSign::str($_POST, 'parameters');
 
     // ── Validation ───────────────────────────────────────────────────────────
     if ($ticket_id <= 0) {
@@ -70,15 +88,48 @@ try {
         exit;
     }
 
+    // Ticket lisible par l'utilisateur, comme dans la fenêtre de signature (sinon la carte n'a pas de ticket).
+    if (!PluginGestionRemoteSign::canReadTicket($ticket_id)) {
+        gestion_remote_create_refuse(403, 'ticket_access_denied', sprintf('ticket #%d, tablette %s', $ticket_id, $device_serial));
+    }
+
     if ($device_serial === '') {
         http_response_code(400);
         echo json_encode(['ok' => false, 'error' => 'Numéro de série tablette manquant']);
         exit;
     }
-    if (strlen($device_serial) > 255 || preg_match('/[\x00-\x1F]/', $device_serial)) {
+    if (!PluginGestionRemoteSign::validSerial($device_serial)) {
         http_response_code(400);
         echo json_encode(['ok' => false, 'error' => 'Numéro de série tablette invalide']);
         exit;
+    }
+
+    // Paramètres optionnels (JSON encodé en base64 ou brut)
+    $parameters      = '';
+    $parameters_json = null;
+
+    if ($parameters_b64 !== '') {
+        $raw = base64_decode($parameters_b64, true);
+        if ($raw === false) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Paramètres (Base64) invalides']);
+            exit;
+        }
+        $parameters = trim($raw);
+    } elseif ($parameters_raw !== '') {
+        $parameters = $parameters_raw;
+    }
+
+    if ($parameters !== '') {
+        $decoded = json_decode($parameters, true);
+        if (!is_array($decoded)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Paramètres JSON invalides: ' . json_last_error_msg()]);
+            exit;
+        }
+        // Supprimer base_description / base_info s'ils arrivent en legacy
+        unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items']);
+        $parameters_json = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     // ── Vérifier que l'appareil existe et est actif ──────────────────────────
@@ -117,6 +168,7 @@ try {
         $existing = $DB->fetchAssoc($checkRes);
 
         if ($existing['status'] === 'pending') {
+            PluginGestionRemoteSign::rememberRequest((int)$existing['id'], $ticket_id, $device_serial);
             echo json_encode([
                 'ok'         => true,
                 'request_id' => (int)$existing['id'],
@@ -137,6 +189,7 @@ try {
             ], ['id' => (int)$existing['id']]);
 
             if ($ok) {
+                PluginGestionRemoteSign::rememberRequest((int)$existing['id'], $ticket_id, $device_serial);
                 echo json_encode([
                     'ok'         => true,
                     'request_id' => (int)$existing['id'],
@@ -158,9 +211,11 @@ try {
     ]);
 
     if ($ok) {
+        $request_id = (int)$DB->insertId();
+        PluginGestionRemoteSign::rememberRequest($request_id, $ticket_id, $device_serial);
         echo json_encode([
             'ok'         => true,
-            'request_id' => (int)$DB->insertId(),
+            'request_id' => $request_id,
             'message'    => 'Demande de signature créée',
         ]);
     } else {
@@ -169,6 +224,15 @@ try {
     }
 
 } catch (Exception $e) {
+    // Le détail de l'exception reste sur le serveur (plugin-gestion.log), jamais dans la réponse (1.8.9).
+    if (class_exists('PluginGestionLogger')) {
+        PluginGestionLogger::error('remote-sign', sprintf('create_remote_signature : erreur inattendue (%s : %s), utilisateur #%d.',
+            get_class($e), PluginGestionRemoteSign::neutral($e->getMessage()), (int)Session::getLoginUserID()));
+    }
     http_response_code(500);
-    echo json_encode(['ok' => false, 'error' => 'Erreur serveur: ' . $e->getMessage()]);
+    echo json_encode([
+        'ok'      => false,
+        'error'   => 'Erreur serveur',
+        'message' => 'Erreur du serveur pendant la création de la demande de signature (détail dans le journal plugin-gestion.log).',
+    ], JSON_UNESCAPED_UNICODE);
 }

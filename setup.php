@@ -1,5 +1,5 @@
 <?php
-define('PLUGIN_GESTION_VERSION', '1.8.8'); // version du plugin
+define('PLUGIN_GESTION_VERSION', '1.8.9'); // version du plugin
 
 /**
  * Révision des fichiers JS/CSS.
@@ -11,14 +11,14 @@ define('PLUGIN_GESTION_VERSION', '1.8.8'); // version du plugin
  *
  * À incrémenter à chaque modification d'un fichier de public/js ou public/css.
  */
-define('PLUGIN_GESTION_ASSETS_REV', '50');
+define('PLUGIN_GESTION_ASSETS_REV', '52');
 $_SESSION['PLUGIN_GESTION_VERSION'] = PLUGIN_GESTION_VERSION;
 
 /**
  * Normalise le numero d'un BL/BC : token de tete (BL|BC + chiffres), en MAJUSCULES,
  * sans suffixe (.pdf), nom client ni espaces. Renvoie '' si non reconnu.
  * Sert au dedoublonnage par numero (colonne bl_number + index unique).
- * Ex : "bl206743_SELARL_DENTISTE.pdf" => "BL206743".
+ * Ex : "bl206743_CLIENT_EXEMPLE.pdf" => "BL206743".
  */
 if (!function_exists('pluginGestionBlNumber')) {
    function pluginGestionBlNumber($bl): string {
@@ -47,7 +47,7 @@ if (!function_exists('pluginGestionBlNumber')) {
  * repetait l'ensemble autant de fois qu'il y avait de bons.
  *
  * Le nom du fichier tranche : le document propre a un bon porte son numero
- * (`BL208207_EUROCOM.pdf`), un fusionne s'appelle `BL_Rapport_T55375_...`.
+ * (`BL208207_EXEMPLE.pdf`), un fusionne s'appelle `BL_Rapport_T1234_...`.
  * Sans cette correspondance, on considere qu'il n'y a pas de source locale et
  * on va la chercher a la source declaree.
  *
@@ -496,7 +496,24 @@ if (!function_exists('_plugin_gestion_pdf_secret')) {
       if ($env !== false && $env !== '') {
          return $env;
       }
-      return hash('sha256', realpath(__DIR__) . 'gestion_pdf_preview');
+      // Repli : dérivé de la clé GLPI (glpicrypt.key), jamais du chemin d'installation.
+      // Clé absente ou illisible : secret vide, view_pdf.php refuse alors tous les jetons.
+      static $from_glpikey = null;
+      if ($from_glpikey === null) {
+         $from_glpikey = '';
+         try {
+            if (class_exists('GLPIKey')) {
+               $glpikey = new GLPIKey();
+               $key     = $glpikey->keyExists() ? $glpikey->get() : null;
+               if (is_string($key) && $key !== '') {
+                  $from_glpikey = hash_hmac('sha256', 'gestion_pdf_preview', $key);
+               }
+            }
+         } catch (\Throwable $e) {
+            $from_glpikey = '';
+         }
+      }
+      return $from_glpikey;
    }
 }
 

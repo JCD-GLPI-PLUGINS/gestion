@@ -252,10 +252,13 @@ if (preg_match('/\bB[LC]\s?0*(\d{3,8})\b/i', $q, $m)) {
 $bl_digits = preg_match('/^0*(\d{5,8})$/', $q, $m) ? 'BL' . $m[1] : '';
 $bl_exact  = false; // ce numéro exact est déjà dans GLPI : inutile d'interroger SAGE
 $notice    = '';
+// Bon d'un ticket ou d'un client que l'utilisateur ne voit pas : ni son nom, ni son état, ni son ticket, ni son id.
+// Même règle (PluginGestionCri::canAccessBl) et même phrase que l'ajout rapide (ajax/quick_add_survey_form.php).
+$hidden_notice = __("Ce BL est déjà enregistré pour un ticket ou un client auquel vous n'avez pas accès.", 'gestion');
 
 if ($bl_number !== '' && $can_read_bl) {
    $rows = $DB->request([
-      'SELECT' => ['id', 'bl', 'bl_number', 'signed', 'tickets_id'],
+      'SELECT' => ['id', 'bl', 'bl_number', 'signed', 'tickets_id', 'entities_id'],
       'FROM'   => 'glpi_plugin_gestion_surveys',
       'WHERE'  => [
          'OR' => [
@@ -267,7 +270,14 @@ if ($bl_number !== '' && $can_read_bl) {
       'LIMIT'  => 10,
    ]);
    foreach ($rows as $row) {
-      $bl_exact  = $bl_exact || strcasecmp((string)$row['bl_number'], $bl_number) === 0;
+      $exact    = strcasecmp((string)$row['bl_number'], $bl_number) === 0;
+      $bl_exact = $bl_exact || $exact;
+      if (!PluginGestionCri::canAccessBl($row)) {
+         if ($exact) {
+            $notice = $hidden_notice;
+         }
+         continue;
+      }
       $results[] = gestion_scan_bl_result($row, $webdir, $rootdoc);
    }
 }
@@ -290,13 +300,17 @@ if ($can_read_ticket && $ticket_id > 0) {
 // ---- 2 bis) BL saisi par son seul numéro, puis BL pas encore dans GLPI : SAGE, comme « Signature BL » ----
 if ($can_read_bl && $bl_digits !== '') {
    foreach ($DB->request([
-      'SELECT' => ['id', 'bl', 'bl_number', 'signed', 'tickets_id'],
+      'SELECT' => ['id', 'bl', 'bl_number', 'signed', 'tickets_id', 'entities_id'],
       'FROM'   => 'glpi_plugin_gestion_surveys',
       'WHERE'  => ['bl_number' => $bl_digits],
       'ORDER'  => ['signed ASC', 'id DESC'],
       'LIMIT'  => 10,
    ]) as $row) {
-      $bl_exact  = true;
+      $bl_exact = true;
+      if (!PluginGestionCri::canAccessBl($row)) {
+         $notice = $hidden_notice;
+         continue;
+      }
       $results[] = gestion_scan_bl_result($row, $webdir, $rootdoc);
    }
 }

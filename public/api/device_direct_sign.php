@@ -10,6 +10,23 @@
  * Stocke dans glpi_plugin_gestion_remote_sign_requests avec status='done'.
  * Le champ `parameters` contient un JSON {"type":..., "bl_number":...} ou
  * {"type":"ticket","ticket_id":...}.
+ * Ces lignes ne sont relues par aucun écran : le poste (ajax/request_poll.php) ne relit que les demandes qu'il a
+ * créées lui-même. Effacées au bout d'un jour, comme toutes les demandes.
+ *
+ * 1.8.9 : compte avec « Documents à signer → Signer » (403 missing_sign_right) ; type=ticket : ticket lisible par
+ * le compte (403 ticket_access_denied) ; type=bl : un bon déjà enregistré doit être accessible (ticket lisible ou
+ * entité du bon, 403 bl_access_denied). Référence invalide : 400 invalid_reference ; n° de série : 400 invalid_serial.
+ * signer_name ramené à 191 caractères, signer_email de plus de 191 caractères ignoré (avant : erreur 500).
+ * 1.8.9 : signature déportée coupée (réglage RemoteSignatureOn) : 503 remote_signature_disabled, comme
+ * device_poll_v2, sans rien écrire (bl_sign, l'autre chemin de signature de l'application, est déjà refusé
+ * dans ce cas).
+ * 1.8.9 : CORS comme les autres points d'entrée du plugin (bl_prepare.php…) : origine autorisée = variable
+ * d'environnement GLPI_API_CORS_ORIGIN, « * » par défaut (PluginGestionApiAuth::sendCorsHeaders) ; l'origine
+ * reçue n'est plus renvoyée telle quelle.
+ * 1.8.9 : POST seulement, comme device_submit_v2 : toute autre méthode (GET, HEAD, PUT…) reçoit 405
+ * method_not_allowed, avant l'authentification et sans rien écrire ; le préflight OPTIONS reste 204. Avant, toute
+ * méthode était traitée comme un POST : authentifié et avec un corps JSON, un GET, PUT, DELETE ou PATCH enregistrait
+ * la signature (201) ; sans corps, il mettait à jour last_seen de la tablette avant d'être refusé en 400.
  *
  * @since 1.7.0_alpha1
  */
@@ -22,22 +39,14 @@ if (!defined('NOTOKENRENEWAL')) { define('NOTOKENRENEWAL', 1); }
 
 require GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+require_once PLUGIN_GESTION_DIR . '/inc/remotesign.class.php';
 PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 global $DB;
 header('Content-Type: application/json; charset=UTF-8');
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '') {
-    header('Access-Control-Allow-Origin: ' . $origin);
-    header('Access-Control-Allow-Methods: POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, App-Token, Session-Token, User-Token, X-App-Token, X-Device-Serial, Glpi-Entity, Glpi-Entity-Recursive, Glpi-Profile');
-}
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+PluginGestionApiAuth::sendCorsHeaders('POST, OPTIONS');
 
 // ── Helper ────────────────────────────────────────────────────────────────────
 
@@ -67,6 +76,11 @@ function ds_find_sig_col(DBmysql $DB, string $table): ?string
     return null;
 }
 
+// ── Méthode : POST seulement (1.8.9, comme device_submit_v2) ─────────────────
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    ds_json(405, ['ok' => false, 'error' => 'method_not_allowed']);
+}
+
 // ── Authentification GLPI (Token v1/v2) ──────────────────────────────────────
 
 $auth = PluginGestionApiAuth::authenticateRequest(false);
@@ -77,11 +91,26 @@ if (empty($auth['ok'])) {
     );
 }
 
+// ─── Compte de la tablette : « Documents à signer → Signer » (1.8.9) ─────────
+$denied = PluginGestionRemoteSign::deviceAccountDenied('device_direct_sign');
+if ($denied !== null) {
+    ds_json(403, $denied);
+}
+
+// ─── Signature déportée coupée : refus, rien n'est écrit (1.8.9, comme device_poll_v2) ─
+$config = PluginGestionConfig::getInstance();
+if (empty($config->fields['RemoteSignatureOn'])) {
+    ds_json(503, ['ok' => false, 'error' => 'remote_signature_disabled']);
+}
+
 // ── Auth : X-Device-Serial ────────────────────────────────────────────────────
 
 $serial = trim((string)($_SERVER['HTTP_X_DEVICE_SERIAL'] ?? ''));
 if ($serial === '') {
     ds_json(401, ['ok' => false, 'error' => 'missing_device_serial']);
+}
+if (!PluginGestionRemoteSign::validSerial($serial)) {
+    ds_json(400, PluginGestionRemoteSign::refuse('device_direct_sign', 'invalid_serial', 'n° de série ' . $serial));
 }
 
 $devRes = $DB->doQuery(
@@ -108,25 +137,30 @@ $DB->update('glpi_plugin_gestion_devices', [
 
 // ── Paramètres POST ───────────────────────────────────────────────────────────
 
-$type         = trim((string)($_POST['type']         ?? ''));
-$reference    = trim((string)($_POST['reference']    ?? ''));
-$signerName   = trim((string)($_POST['signer_name']  ?? ''));
-$signerEmail  = trim((string)($_POST['signer_email'] ?? ''));
-$signatureB64 = trim((string)($_POST['signature_base64'] ?? $_POST['signature'] ?? ''));
+// Un champ envoyé en tableau vaut vide.
+$type         = PluginGestionRemoteSign::str($_POST, 'type');
+$reference    = PluginGestionRemoteSign::str($_POST, 'reference');
+$signerName   = PluginGestionRemoteSign::str($_POST, 'signer_name');
+$signerEmail  = PluginGestionRemoteSign::str($_POST, 'signer_email');
+$signatureB64 = PluginGestionRemoteSign::str($_POST, 'signature_base64', 'signature');
 
 // Support JSON body
 $rawInput = (string)(file_get_contents('php://input') ?: '');
 if ($rawInput !== '' && str_contains(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
     $parsed = json_decode($rawInput, true);
     if (is_array($parsed)) {
-        if ($type      === '' && isset($parsed['type']))             { $type         = trim((string)$parsed['type']); }
-        if ($reference === '' && isset($parsed['reference']))        { $reference    = trim((string)$parsed['reference']); }
-        if ($signerName === '' && isset($parsed['signer_name']))     { $signerName   = trim((string)$parsed['signer_name']); }
-        if ($signerEmail === '' && isset($parsed['signer_email']))   { $signerEmail  = trim((string)$parsed['signer_email']); }
-        if ($signatureB64 === '' && isset($parsed['signature_base64'])) { $signatureB64 = trim((string)$parsed['signature_base64']); }
-        if ($signatureB64 === '' && isset($parsed['signature']))     { $signatureB64 = trim((string)$parsed['signature']); }
+        if ($type         === '') { $type         = PluginGestionRemoteSign::str($parsed, 'type'); }
+        if ($reference    === '') { $reference    = PluginGestionRemoteSign::str($parsed, 'reference'); }
+        if ($signerName   === '') { $signerName   = PluginGestionRemoteSign::str($parsed, 'signer_name'); }
+        if ($signerEmail  === '') { $signerEmail  = PluginGestionRemoteSign::str($parsed, 'signer_email'); }
+        if ($signatureB64 === '') { $signatureB64 = PluginGestionRemoteSign::str($parsed, 'signature_base64'); }
+        if ($signatureB64 === '') { $signatureB64 = PluginGestionRemoteSign::str($parsed, 'signature'); }
     }
 }
+
+// Colonnes de 191 caractères : nom ramené à 191, adresse plus longue ignorée (avant : erreur 500).
+$signerName  = PluginGestionRemoteSign::signerText($signerName);
+$signerEmail = PluginGestionRemoteSign::signerText($signerEmail, true);
 
 // ── Validation ────────────────────────────────────────────────────────────────
 
@@ -141,6 +175,39 @@ if ($signerName === '') {
 }
 if ($signatureB64 === '') {
     ds_json(400, ['ok' => false, 'error' => 'missing_signature']);
+}
+
+// ── Référence accessible au compte de la tablette (1.8.9) ────────────────────────
+if ($type === 'ticket') {
+    if (!ctype_digit($reference) || (int)$reference <= 0) {
+        ds_json(400, PluginGestionRemoteSign::refuse('device_direct_sign', 'invalid_reference', 'ticket « ' . $reference . ' »'));
+    }
+    if (!PluginGestionRemoteSign::canReadTicket((int)$reference)) {
+        ds_json(403, PluginGestionRemoteSign::refuse('device_direct_sign', 'ticket_access_denied',
+            sprintf('ticket #%d, tablette %s', (int)$reference, $serial)));
+    }
+} else {
+    if (!mb_check_encoding($reference, 'UTF-8') || mb_strlen($reference, 'UTF-8') > 190 || preg_match('/[\x00-\x1F\x7F]/', $reference)) {
+        ds_json(400, PluginGestionRemoteSign::refuse('device_direct_sign', 'invalid_reference', 'bon « ' . $reference . ' »'));
+    }
+    // Bon déjà enregistré dans GLPI : au moins une de ses lignes doit être accessible (ticket lisible ou entité du bon).
+    // Un bon encore inconnu de GLPI reste accepté, comme avant.
+    $blKnown   = false;
+    $blAllowed = false;
+    foreach ($DB->request([
+        'FROM'  => 'glpi_plugin_gestion_surveys',
+        'WHERE' => ['OR' => ['bl_number' => $reference, 'url_bl' => $reference, 'bl' => $reference]],
+    ]) as $blRow) {
+        $blKnown = true;
+        if (PluginGestionCri::canAccessBl($blRow)) {
+            $blAllowed = true;
+            break;
+        }
+    }
+    if ($blKnown && !$blAllowed) {
+        ds_json(403, PluginGestionRemoteSign::refuse('device_direct_sign', 'bl_access_denied',
+            sprintf('bon %s, tablette %s', $reference, $serial)));
+    }
 }
 
 // ── Colonne signature ─────────────────────────────────────────────────────────

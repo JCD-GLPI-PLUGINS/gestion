@@ -24,13 +24,17 @@
  *
  * Responses :
  *   200 { ok:true,  sent_to:[...], filename:"...", size:1234, mime:"..." }
- *   400 { ok:false, error:"missing_serial|missing_file|upload_failed|empty_file" }
- *   403 { ok:false, error:"device_unknown|device_banned" }
+ *   400 { ok:false, error:"missing_serial|invalid_serial|missing_file|upload_failed|empty_file" }
+ *   403 { ok:false, error:"device_unknown|device_banned|missing_sign_right" }   (1.8.9 : droit Signer exigé)
  *   405 { ok:false, error:"method_not_allowed" }
  *   413 { ok:false, error:"file_too_large" }
  *   422 { ok:false, error:"no_recipient_configured|invalid_file_type|invalid_base64" }
  *   500 { ok:false, error:"tmp_dir_failed|tmp_write_failed|mail_failed" }   (erreur interne / exception)
  *   502 { ok:false, error:"mail_failed" }                                  (échec d'envoi SMTP réel)
+ *
+ * 1.8.9 : CORS comme les autres points d'entrée du plugin (bl_prepare.php…) : origine autorisée = variable
+ * d'environnement GLPI_API_CORS_ORIGIN, « * » par défaut (PluginGestionApiAuth::sendCorsHeaders) ; l'origine
+ * reçue n'est plus renvoyée telle quelle.
  *
  * @package PluginGestion
  * @since   1.7.4
@@ -44,22 +48,14 @@ define('NOTOKENRENEWAL', 1);
 
 require GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+require_once PLUGIN_GESTION_DIR . '/inc/remotesign.class.php';
 PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '') {
-    header('Access-Control-Allow-Origin: ' . $origin);
-    header('Access-Control-Allow-Methods: POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, App-Token, Session-Token, User-Token, X-App-Token, X-Device-Serial, Glpi-Entity, Glpi-Entity-Recursive, Glpi-Profile');
-}
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+PluginGestionApiAuth::sendCorsHeaders('POST, OPTIONS');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function dsi_jexit(int $code, array $payload): never
@@ -105,6 +101,12 @@ if (empty($auth['ok'])) {
     );
 }
 
+// ─── Compte de la tablette : « Documents à signer → Signer » (1.8.9) ─────────
+$denied = PluginGestionRemoteSign::deviceAccountDenied('device_send_invoice');
+if ($denied !== null) {
+    dsi_jexit(403, $denied);
+}
+
 global $DB;
 
 // ─── Serial appareil ─────────────────────────────────────────────────────────
@@ -117,6 +119,9 @@ $serial   = trim($headersCi['x-device-serial'] ?? '');
 $clientIp = dsi_client_ip();
 if ($serial === '') {
     dsi_jexit(400, ['ok' => false, 'error' => 'missing_serial']);
+}
+if (!PluginGestionRemoteSign::validSerial($serial)) {
+    dsi_jexit(400, PluginGestionRemoteSign::refuse('device_send_invoice', 'invalid_serial', 'n° de série ' . $serial));
 }
 
 $esc = fn(string $v): string => $DB->escape($v);

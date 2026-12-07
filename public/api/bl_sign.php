@@ -333,6 +333,25 @@ if ($survey === null) {
    api_sign_end(404, ['ok' => false, 'error' => 'survey_not_found']);
 }
 
+// Mêmes contrôles que front/traitement.php (droit « Signature BL » Créer, bon accessible par son ticket ou son
+// entité), avec le compte de la session posée par le jeton : refus clair ici plutôt qu'un 500
+// 'signature_not_persisted' après l'appel du traitement.
+if (!Session::haveRight('plugin_gestion_sign', CREATE)) {
+   api_sign_end(403, [
+      'ok'      => false,
+      'error'   => 'missing_sign_right',
+      'message' => 'Droit Signature BL (Creer) requis pour ce compte',
+   ]);
+}
+$survey_access_row = PluginGestionCri::getBlRow((int)$survey['id']);
+if ($survey_access_row === null || !PluginGestionCri::canAccessBl($survey_access_row)) {
+   api_sign_end(403, [
+      'ok'      => false,
+      'error'   => 'bl_access_denied',
+      'message' => 'Bon inaccessible pour ce compte (ticket ou entite)',
+   ]);
+}
+
 if ((int)($survey['signed'] ?? 0) === 1) {
    api_sign_end(200, [
       'ok'             => true,

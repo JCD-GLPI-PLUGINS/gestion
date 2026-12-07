@@ -120,6 +120,97 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
       $this->deleteChildrenAndRelationsFromDb([Document_Item::class]);
    }
 
+   /**
+    * PDF et document d'un bon : ils désignent le fichier lu, affiché et renvoyé par mail (doc_id : un Document GLPI ;
+    * url_bl, bl et save : un fichier du serveur ou un bon de Sage ; doc_url : l'adresse téléchargée par le serveur pour
+    * le renvoi par mail). Seuls les traitements du plugin les écrivent (SQL direct) : jamais par update() en session.
+    */
+   const FILE_FIELDS = ['doc_id', 'doc_url', 'url_bl', 'bl', 'bl_number', 'save'];
+
+   /** Signature d'un bon (état, date, signataire, départ par transporteur) : « Documents à signer → Signer ». */
+   const SIGN_FIELDS = ['signed', 'doc_date', 'users_id', 'users_ext', 'tech_ext', 'completion_type',
+                        'transport_dispatched_at', 'transport_carrier', 'transport_tracking', 'transport_request_id'];
+
+   /**
+    * Ajout par add() : aucun écran du plugin ne passe par là (la fiche d'un nouveau bon, l'ajout rapide, « Lier des
+    * documents » et la signature écrivent en SQL après leurs contrôles). En session utilisateur (API de GLPI), refus :
+    * un bon créé ainsi échapperait à ces contrôles (fichier, numéro, entité, signature).
+    */
+   function prepareInputForAdd($input) {
+      $input = parent::prepareInputForAdd($input);
+      if (!is_array($input) || Session::getLoginUserID() === false || Session::isCron()) {
+         return $input;
+      }
+      Session::addMessageAfterRedirect(
+         __s('Un bon s\'ajoute depuis la liste Gestion (Ajouter, Signature BL), le planning ou le ticket.', 'gestion'),
+         false,
+         ERROR
+      );
+      return false;
+   }
+
+   /**
+    * Modification d'un bon par update() en session utilisateur : action de masse « Modifier » de la liste et API de
+    * GLPI. La fiche (front/survey.form.php) ne passe déjà que le client et le ticket.
+    *
+    *  - PDF et document du bon (FILE_FIELDS) : jamais modifiés ici ;
+    *  - signature (SIGN_FIELDS) : seulement avec « Documents à signer → Signer » ;
+    *  - les champs retirés donnent un message ; s'il ne reste rien à enregistrer, la modification est refusée ;
+    *  - nouveau ticket : modifiable par l'utilisateur ; nouvelle entité : une de ses entités actives ; sinon refus.
+    *
+    * Les traitements du plugin (signature, migration, tâche automatique, API du plugin, rejeu hors ligne) écrivent ces
+    * colonnes en SQL direct et ne passent pas par ici ; une tâche automatique (hors session) n'est pas contrôlée.
+    */
+   function prepareInputForUpdate($input) {
+      $input = parent::prepareInputForUpdate($input);
+      if (!is_array($input) || Session::getLoginUserID() === false || Session::isCron()) {
+         return $input;
+      }
+
+      if (isset($input['entities_id']) && (int)$input['entities_id'] !== (int)($this->fields['entities_id'] ?? 0)
+          && !Session::haveAccessToEntity((int)$input['entities_id'])) {
+         Session::addMessageAfterRedirect(__s('Choisissez une de vos entités actives.', 'gestion'), false, ERROR);
+         return false;
+      }
+
+      if (isset($input['tickets_id']) && (int)$input['tickets_id'] !== (int)($this->fields['tickets_id'] ?? 0)
+          && (int)$input['tickets_id'] > 0 && !(new Ticket())->can((int)$input['tickets_id'], UPDATE)) {
+         Session::addMessageAfterRedirect(__s('Choisissez un ticket que vous pouvez modifier.', 'gestion'), false, ERROR);
+         return false;
+      }
+
+      $denied = self::FILE_FIELDS;
+      if (!Session::haveRight('plugin_gestion_sign', CREATE)) {
+         $denied = array_merge($denied, self::SIGN_FIELDS);
+      }
+      $changed = [];
+      foreach (array_intersect($denied, array_keys($input)) as $field) {
+         $old = $this->fields[$field] ?? null;
+         if ((!is_scalar($input[$field]) && $input[$field] !== null) || (string)$input[$field] !== (string)$old) {
+            $changed[] = $field;
+         }
+         unset($input[$field]);
+      }
+      if ($changed !== []) {
+         if (array_intersect($changed, self::FILE_FIELDS) !== []) {
+            Session::addMessageAfterRedirect(__s('Le PDF et le document d\'un bon ne se modifient pas ici.', 'gestion'), false, ERROR);
+         }
+         if (array_intersect($changed, self::SIGN_FIELDS) !== []) {
+            Session::addMessageAfterRedirect(
+               __s('La signature d\'un bon ne se modifie qu\'avec le droit « Documents à signer → Signer ».', 'gestion'),
+               false,
+               ERROR
+            );
+         }
+         // Rien d'autre à enregistrer : refus (l'action de masse compte le bon en échec).
+         if (array_filter(array_keys($input), static fn($k) => $k !== 'id' && !str_starts_with((string)$k, '_')) === []) {
+            return false;
+         }
+      }
+
+      return $input;
+   }
+
    // ======================================================================
    //  Commentaire du bon : « Amender » tant qu'il est vide, « Corriger » ensuite
    // ======================================================================
@@ -300,7 +391,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
          'field'              => 'doc_url',
          'name'               => __('Url du document'),
          'datatype'           => 'text',
-         'massiveaction'      => true
+         'massiveaction'      => false // PDF du bon : écrit par les traitements du plugin seulement (FILE_FIELDS)
       ];
 
       $tab[] = [
@@ -420,7 +511,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
       //----------------------------------------------------------------------------------------------------------------
          if(empty($this->fields["tickets_id"]) && $config->fields['formulaire'] != 0){
 
-            $formId = $config->fields['formulaire']; // Exemple d'ID dynamique
+            $formId = (int)$config->fields['formulaire']; // id du formulaire GLPI choisi dans la configuration
             $form  = $CFG_GLPI['root_doc']."/Form/Render/$formId";
             $FormName = $DB->doQuery("SELECT name FROM glpi_forms_forms WHERE id = $formId")->fetch_object();
 

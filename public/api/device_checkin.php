@@ -15,9 +15,14 @@
  *
  * Responses :
  *   200 { ok:true,  status:"active",  device_id:42, serial:"...", ip:"...", name:"...", message:"registered|updated" }
- *   400 { ok:false, error:"missing_serial" }
+ *   400 { ok:false, error:"missing_serial|invalid_serial" }
  *   403 { ok:false, error:"device_banned",   serial:"..." }
+ *   403 { ok:false, error:"missing_sign_right" }   (1.8.9 : compte sans « Documents à signer → Signer »)
  *   500 { ok:false, error:"db_error",        detail:"..." }
+ *
+ * 1.8.9 : CORS comme les autres points d'entrée du plugin (bl_prepare.php…) : origine autorisée = variable
+ * d'environnement GLPI_API_CORS_ORIGIN, « * » par défaut (PluginGestionApiAuth::sendCorsHeaders) ; l'origine
+ * reçue n'est plus renvoyée telle quelle.
  *
  * @package PluginGestion
  * @since   1.7.0_alpha1
@@ -31,22 +36,14 @@ define('NOTOKENRENEWAL',   1);
 
 require GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+require_once PLUGIN_GESTION_DIR . '/inc/remotesign.class.php';
 PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
-$allowedOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($allowedOrigin !== '') {
-    header('Access-Control-Allow-Origin: ' . $allowedOrigin);
-    header('Access-Control-Allow-Methods: POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, App-Token, Session-Token, User-Token, X-App-Token, X-Device-Serial, Glpi-Entity, Glpi-Entity-Recursive, Glpi-Profile');
-}
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+PluginGestionApiAuth::sendCorsHeaders('POST, OPTIONS');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function dc_jexit(int $code, array $payload): never
@@ -85,6 +82,12 @@ if (empty($auth['ok'])) {
     );
 }
 
+// ─── Compte de la tablette : « Documents à signer → Signer » (1.8.9) ─────────
+$denied = PluginGestionRemoteSign::deviceAccountDenied('device_checkin');
+if ($denied !== null) {
+    dc_jexit(403, $denied);
+}
+
 // ─── Lecture serial ───────────────────────────────────────────────────────────
 $allHeaders = function_exists('getallheaders') ? getallheaders() : [];
 // Normalisation des clés (case-insensitive en PHP != Apache)
@@ -97,6 +100,9 @@ $serial = trim($headersCi['x-device-serial'] ?? '');
 if ($serial === '') {
     dc_jexit(400, ['ok' => false, 'error' => 'missing_serial']);
 }
+if (!PluginGestionRemoteSign::validSerial($serial)) {
+    dc_jexit(400, PluginGestionRemoteSign::refuse('device_checkin', 'invalid_serial', 'n° de série ' . $serial));
+}
 
 // ─── Lecture body JSON optionnel ─────────────────────────────────────────────
 $body = (string) (file_get_contents('php://input') ?: '');
@@ -108,7 +114,11 @@ if ($body !== '' && str_contains(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'ap
     }
 }
 
-$nameProvided = isset($bodyJson['name']) ? trim((string) $bodyJson['name']) : null;
+// Nom facultatif : texte seul (un tableau est ignoré), sans caractère de contrôle, 255 caractères au plus (colonne).
+$nameProvided = null;
+if (isset($bodyJson['name']) && is_scalar($bodyJson['name'])) {
+    $nameProvided = mb_substr(trim((string)preg_replace('/[\x00-\x1F\x7F]/', ' ', mb_scrub((string)$bodyJson['name'], 'UTF-8'))), 0, 255, 'UTF-8');
+}
 $clientIp     = dc_client_ip();
 
 // ─── Rate limiting simple : max 1 checkin / 5s par serial ────────────────────
@@ -152,6 +162,11 @@ if ($DB->numrows($res) === 0) {
         dc_jexit(500, ['ok' => false, 'error' => 'db_error', 'detail' => $DB->error()]);
     }
     $deviceId = $DB->insertId();
+    // Enregistrement automatique (compte qui a « Signer ») : noté, l'administrateur bannit une tablette inconnue.
+    PluginGestionLogger::warning('remote-sign', sprintf(
+        'device_checkin : nouvelle tablette enregistrée, n° %s, nom « %s », compte #%d (%s), IP %s. À bannir dans la configuration si elle est inconnue.',
+        PluginGestionRemoteSign::neutral($serial), PluginGestionRemoteSign::neutral((string)$insertName), (int)($auth['user_id'] ?? 0),
+        PluginGestionRemoteSign::neutral((string)($auth['tech_login'] ?? '')), PluginGestionRemoteSign::neutral($clientIp)));
     dc_jexit(200, [
         'ok'        => true,
         'status'    => 'active',
@@ -178,6 +193,11 @@ if ($DB->numrows($res) === 0) {
     ];
     if ($nameProvided !== null) {
         $updateData['name'] = $nameProvided;
+        if ($nameProvided !== (string)($row['name'] ?? '')) {
+            PluginGestionLogger::warning('remote-sign', sprintf('device_checkin : tablette %s renommée « %s » (avant « %s »), compte #%d.',
+                PluginGestionRemoteSign::neutral($serial), PluginGestionRemoteSign::neutral($nameProvided),
+                PluginGestionRemoteSign::neutral((string)($row['name'] ?? '')), (int)($auth['user_id'] ?? 0)));
+        }
     }
 
     $DB->update($table, $updateData, ['id' => $deviceId]);

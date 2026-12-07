@@ -306,7 +306,8 @@ function gestion_switchCombinedMode(radio) {
   const currentPlugin =
     (typeof GLPI_PLUG_GESTION !== 'undefined' && typeof GLPI_PLUG_GESTION === 'string' && GLPI_PLUG_GESTION.trim()) ||
     (typeof GLPI_PLUG_RP       !== 'undefined' && typeof GLPI_PLUG_RP       === 'string' && GLPI_PLUG_RP.trim()) ||
-    '/glpi/plugins/gestion';
+    // Sinon la racine de GLPI : root_doc vaut '' quand GLPI est servi à la racine du site (chaîne vide acceptée).
+    ((global.CFG_GLPI && typeof global.CFG_GLPI.root_doc === 'string') ? (global.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
 
   const pluginHash = btoa(currentPlugin).replace(/[^a-zA-Z0-9]/g, '');
   const namespace = 'RemoteSign_' + pluginHash;
@@ -337,6 +338,52 @@ function gestion_switchCombinedMode(radio) {
     return 0;
   }
 
+  /*
+   * Refus du serveur, en clair (1.8.9).
+   *
+   * Avant, toute réponse non 2xx devenait « HTTP 403: {"ok":false,"error":"module_disabled",…} » dans la ligne
+   * d'état de la carte « Signature déportée » : corps brut, illisible pour le technicien, et page HTML entière quand
+   * GLPI répondait par sa page d'erreur ou de connexion. Le message affiché est maintenant, dans l'ordre : le champ
+   * `message` de la réponse JSON ; la phrase d'un code connu ; le champ `error` s'il est déjà rédigé (il contient
+   * une espace) ; sinon une phrase générique avec le code HTTP. Le corps brut et le code partent dans la console,
+   * pour le diagnostic. L'affichage reste en textContent.
+   */
+  const REMOTE_ERROR_TEXT = {
+    module_disabled:            'Le module « Bons de livraison » est coupé dans les réglages du plugin Gestion.',
+    remote_signature_disabled:  'La signature déportée est désactivée dans la configuration du plugin Gestion (carte Signature déportée).',
+    remote_not_authorized:      'Utilisateur non autorisé à déclencher une signature sur tablette (réglage « Utilisateurs GLPI autorisés à déclencher »).',
+    ticket_access_denied:       'Ticket introuvable ou non accessible.',
+    method_not_allowed:         'Requête refusée par le serveur (méthode non autorisée).',
+    missing_ticket_id:          'Numéro de ticket manquant : rechargez la page du ticket.',
+    sql_error:                  'Erreur de base de données pendant la lecture de la demande de signature.',
+    signature_column_not_found: "Table des demandes de signature incomplète (colonne de signature introuvable) : vérifiez l'installation du plugin Gestion."
+  };
+
+  function remoteErrorText(status, text) {
+    let j = null;
+    try { j = JSON.parse(text); } catch (e) { j = null; }
+    if (j && typeof j === 'object' && !Array.isArray(j)) {
+      const msg  = (typeof j.message === 'string') ? j.message.trim() : '';
+      const code = (typeof j.error === 'string') ? j.error.trim() : '';
+      if (msg !== '') return msg;
+      if (code !== '' && Object.prototype.hasOwnProperty.call(REMOTE_ERROR_TEXT, code)) return REMOTE_ERROR_TEXT[code];
+      if (code.indexOf(' ') !== -1) return code;
+      return 'Erreur du serveur (HTTP ' + status + ').';
+    }
+    // Pas du JSON (page d'erreur ou de connexion de GLPI) : jamais affiché tel quel.
+    if (status === 401 || status === 403) {
+      return 'Session expirée ou accès refusé : rechargez la page (HTTP ' + status + ').';
+    }
+    return 'Erreur du serveur (HTTP ' + status + ').';
+  }
+
+  function remoteHttpError(url, res, text) {
+    try { console.error('[gestion] signature déportée : ' + url + ' a répondu HTTP ' + res.status, text); } catch (e) {}
+    const err = new Error(remoteErrorText(res.status, text));
+    err.status = res.status;
+    return err;
+  }
+
   async function postForm(url, data) {
     const csrf = getCSRF();
     const form = new URLSearchParams();
@@ -353,7 +400,7 @@ function gestion_switchCombinedMode(radio) {
       body: form.toString()
     });
     const text = await res.text();
-    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + text);
+    if (!res.ok) throw remoteHttpError(url, res, text);
     try { return JSON.parse(text); } catch { return { ok:true, raw:text }; }
   }
 
@@ -369,7 +416,7 @@ function gestion_switchCombinedMode(radio) {
       body: JSON.stringify(Object.assign({}, obj, csrf ? { _glpi_csrf_token: csrf } : {}))
     });
     const text = await res.text();
-    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + text);
+    if (!res.ok) throw remoteHttpError(url, res, text);
     try { return JSON.parse(text); } catch { return { ok:true, raw:text }; }
   }
 
@@ -1284,9 +1331,10 @@ function initializeSignatureGestion(uniqId) {
 
 // --------- Signature BL/Rapport lors de l'ajout d'une tâche ---------
 (function(){
+  // Sans GLPI_PLUG_GESTION : la racine de GLPI ; root_doc vaut '' quand GLPI est servi à la racine du site (chaîne vide acceptée).
   const root = (typeof GLPI_PLUG_GESTION !== 'undefined' && typeof GLPI_PLUG_GESTION === 'string' && GLPI_PLUG_GESTION.trim())
     ? GLPI_PLUG_GESTION
-    : ((window.CFG_GLPI && window.CFG_GLPI.root_doc) ? (window.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
+    : ((window.CFG_GLPI && typeof window.CFG_GLPI.root_doc === 'string') ? (window.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
 
   let inflight = false;
 
@@ -1412,9 +1460,10 @@ function initializeSignatureGestion(uniqId) {
   }
   window[PLANNING_INIT_GUARD] = true;
 
+  // Sans GLPI_PLUG_GESTION : la racine de GLPI ; root_doc vaut '' quand GLPI est servi à la racine du site (chaîne vide acceptée).
   const root = (typeof GLPI_PLUG_GESTION !== 'undefined' && typeof GLPI_PLUG_GESTION === 'string' && GLPI_PLUG_GESTION.trim())
     ? GLPI_PLUG_GESTION
-    : ((window.CFG_GLPI && window.CFG_GLPI.root_doc) ? (window.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
+    : ((window.CFG_GLPI && typeof window.CFG_GLPI.root_doc === 'string') ? (window.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
 
   const path = ((window.location && window.location.pathname) ? window.location.pathname : '').toLowerCase();
   const isPlanningPage = /\/front\/planning\.php$/.test(path) || path.indexOf('/front/planning.php') !== -1;
@@ -2124,9 +2173,10 @@ function initializeSignatureGestion(uniqId) {
   if (window.__gestionAutoAssocDone) return; // une seule fois par chargement
   window.__gestionAutoAssocDone = true;
 
+  // Sans GLPI_PLUG_GESTION : la racine de GLPI ; root_doc vaut '' quand GLPI est servi à la racine du site (chaîne vide acceptée).
   const root = (typeof GLPI_PLUG_GESTION !== 'undefined' && typeof GLPI_PLUG_GESTION === 'string' && GLPI_PLUG_GESTION.trim())
     ? GLPI_PLUG_GESTION
-    : ((window.CFG_GLPI && window.CFG_GLPI.root_doc) ? (window.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
+    : ((window.CFG_GLPI && typeof window.CFG_GLPI.root_doc === 'string') ? (window.CFG_GLPI.root_doc + '/plugins/gestion') : '/glpi/plugins/gestion');
 
   function run(){
     try {

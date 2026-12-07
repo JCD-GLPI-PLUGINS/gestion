@@ -109,13 +109,13 @@ curl -X POST "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_si
   -d '{"survey_id":123,"signer_name":"Client","signature":"data:image/png;base64,..."}'</code></pre>
   </div>
 
-  <div class="doc-card" data-doc-item data-search="bl_prepare bl q query search save filename folder signed technicians remote_technicians preview amount ht ttc">
+  <div class="doc-card" data-doc-item data-search="bl_prepare bl q query search save filename folder ticket_id technicians remote_technicians preview amount ht ttc missing_gestion_right ticket_access_denied bl_access_denied invalid_local_path invalid_sage_number sage_document_unreadable">
     <div class="doc-meta">GET/POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_prepare.php', ENT_QUOTES); ?></div>
     <h4>`bl_prepare.php`</h4>
     <p><?php echo __('Prépare un BL Sage (par numéro), ou prépare un document depuis un résultat de recherche (Sage/Local), ou renvoie une recherche BL.', 'gestion'); ?></p>
     <div class="doc-note">
       <span class="method method-get">GET</span><?php echo __('recommandé pour `bl`, `q/query`, `action=technicians`', 'gestion'); ?><br>
-      <span class="method method-post">POST JSON</span><?php echo __('recommandé pour la préparation depuis une sélection de recherche (`save`, `filename`, `folder`, `signed`)', 'gestion'); ?>
+      <span class="method method-post">POST JSON</span><?php echo __('recommandé pour la préparation depuis une sélection de recherche (`save`, `filename`, `folder` tels que la recherche les renvoie, `ticket_id` facultatif)', 'gestion'); ?>
     </div>
     <table class="doc-table">
       <thead>
@@ -143,7 +143,7 @@ curl -X POST "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_si
         </tr>
         <tr>
           <td><?php echo __('Préparation depuis résultat', 'gestion'); ?></td>
-          <td><code>save</code>, <code>filename</code>, <code>folder</code>, <code>signed</code></td>
+          <td><code>save</code>, <code>filename</code>, <code>folder</code>, optionnel <code>ticket_id</code></td>
           <td><code>id</code>, <code>preview_url</code>, <code>bl</code>, <code>already_signed</code></td>
         </tr>
       </tbody>
@@ -157,19 +157,20 @@ GET .../bl_prepare.php?action=technicians&amp;include_remote_technicians=1
 // 3) Préparation depuis numéro BL (Sage)
 GET .../bl_prepare.php?bl=BL199550
 
-// 4) Préparation depuis sélection de recherche (POST JSON)
+// 4) Préparation depuis sélection de recherche (POST JSON : save, filename, folder tels que la recherche les renvoie)
 {
-  "save": "Local|Sage",
+  "save": "Local",
   "filename": "BL199550_CLIENT.pdf",
-  "folder": "_plugins/.../" ,
-  "signed": 0
-}</code></pre>
+  "folder": "_plugins/gestion/Documents/",
+  "ticket_id": 55347
+}
+// Bon Sage : {"save": "Sage", "filename": "BL199550.pdf", "folder": "BL199550", "ticket_id": 55347}</code></pre>
     <pre><code>// Réponse (préparation)
 {
   "ok": true,
   "id": 123,
   "bl": "BL199550_CLIENT",
-  "preview_url": "/glpi11/plugins/gestion/view_pdf.php?...",
+  "preview_url": "/glpi/plugins/gestion/view_pdf.php?...",
   "already_signed": false,
   "relatedInvoiceToBL": "FAC12345",
   "amount_ht": "100.00",
@@ -185,12 +186,26 @@ curl -X GET "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_pre
 # curl - préparation depuis sélection (POST JSON, URL SANS query)
 curl -X POST "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_prepare.php', ENT_QUOTES); ?>" \
   -H "Authorization: Bearer &lt;token&gt;" -H "Accept: application/json" -H "Content-Type: application/json" \
-  -d '{"save":"Local","filename":"BL199550_CLIENT.pdf","folder":"_plugins/gestion/...","signed":0}'</code></pre>
+  -d '{"save":"Local","filename":"BL199550_CLIENT.pdf","folder":"_plugins/gestion/Documents/","ticket_id":55347}'</code></pre>
     <div class="doc-note">
-      <strong><?php echo __('Erreurs fréquentes', 'gestion'); ?></strong> :
-      <code>missing_bl</code>, <code>invalid_bl_format</code>, <code>bl_not_found</code>.
+      <strong><?php echo __('Droits et contrôles (1.8.9)', 'gestion'); ?></strong> :
+      <?php echo __('tout appel demande un droit sur les bons : Gestion (Lecture, Créer ou Mettre à jour) ou Documents à signer (Lecture ou Signer). La recherche (`q`) demande Gestion en Lecture, Créer ou Mettre à jour ; enregistrer un bon (sélection, ou `bl` pas encore dans GLPI), Gestion → Créer ou Mettre à jour. Avec `ticket_id`, le ticket doit être modifiable par le compte et le bon prend son entité ; sans ticket, le bon va dans l’entité active du compte. Bon Local : seulement un PDF du dossier des bons (`folder` = `_plugins/gestion/Documents/`), nom de fichier seul ; bon Sage : `folder` = le numéro du bon. Le bon n’est jamais enregistré signé : la signature passe par `bl_sign.php`.', 'gestion'); ?>
     </div>
-    <div class="doc-tags"><span class="doc-tag">q / query</span><span class="doc-tag">bl</span><span class="doc-tag">save+filename+folder</span><span class="doc-tag">include_remote_technicians</span></div>
+    <table class="doc-table">
+      <thead><tr><th><?php echo __('Code', 'gestion'); ?></th><th><?php echo __('Réponse', 'gestion'); ?></th><th><?php echo __('Cas', 'gestion'); ?></th></tr></thead>
+      <tbody>
+        <tr><td><code>403</code></td><td><code>missing_gestion_right</code></td><td><?php echo __('Droit Gestion manquant (voir ci-dessus).', 'gestion'); ?></td></tr>
+        <tr><td><code>403</code></td><td><code>ticket_access_denied</code></td><td><?php echo __('Ticket donné (`ticket_id`) introuvable, ou non modifiable par le compte.', 'gestion'); ?></td></tr>
+        <tr><td><code>403</code></td><td><code>bl_access_denied</code></td><td><?php echo __('Bon déjà enregistré pour un ticket ou une entité que le compte ne voit pas : ni id ni lien d’aperçu.', 'gestion'); ?></td></tr>
+        <tr><td><code>422</code></td><td><code>invalid_local_path</code></td><td><?php echo __('Bon Local hors du dossier des bons : `..`, chemin absolu, sous-dossier, dossier des bons signés, fichier absent ou qui n’est pas un PDF.', 'gestion'); ?></td></tr>
+        <tr><td><code>422</code></td><td><code>invalid_sage_number</code></td><td><?php echo __('Bon Sage dont le numéro contient autre chose que des lettres, des chiffres, `_` ou `-`.', 'gestion'); ?></td></tr>
+        <tr><td><code>422</code></td><td><code>sage_document_unreadable</code></td><td><?php echo __('Bon Sage absent de Sage, Sage injoignable ou PDF illisible : rien n’est enregistré.', 'gestion'); ?></td></tr>
+        <tr><td><code>404</code></td><td><code>bl_not_found</code></td><td><?php echo __('`?bl=` : numéro absent de Sage.', 'gestion'); ?></td></tr>
+        <tr><td><code>422</code></td><td><code>missing_bl</code> / <code>invalid_bl_format</code></td><td><?php echo __('`bl` absent ou mal formé.', 'gestion'); ?></td></tr>
+      </tbody>
+    </table>
+    <div class="doc-note"><?php echo __('Chaque refus est noté dans `plugin-gestion.log`. Réponse : `{"ok": false, "error": …, "message": …}`.', 'gestion'); ?></div>
+    <div class="doc-tags"><span class="doc-tag">q / query</span><span class="doc-tag">bl</span><span class="doc-tag">save+filename+folder</span><span class="doc-tag">ticket_id</span><span class="doc-tag">include_remote_technicians</span></div>
   </div>
 
   <div class="doc-card" data-doc-item data-search="bl_sign signature survey_id id_document signer_name signer_email comment counter_invoice_client technician_login technician">
@@ -334,8 +349,8 @@ curl -X GET "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_tra
     </table>
   </div>
 
-  <div class="doc-card" data-doc-item data-search="device_poll_v2 device_submit_v2 device_refuse_v2 device_checkin device_direct_sign device_send_invoice facture scan document mail envoi invoice kiosk borne x-device-serial">
-    <div class="doc-meta">KIOSQUE (auth X-Device-Serial)</div>
+  <div class="doc-card" data-doc-item data-search="device_poll_v2 device_submit_v2 device_refuse_v2 device_checkin device_direct_sign device_send_invoice facture scan document mail envoi invoice kiosk borne tablette signature déportée x-device-serial missing_sign_right ticket_access_denied bl_access_denied invalid_serial invalid_reference request_not_found already_done remote_signature_disabled module_disabled cors glpi_api_cors_origin method_not_allowed 405 voir tous les tickets">
+    <div class="doc-meta">KIOSQUE (auth Token + X-Device-Serial)</div>
     <h4>Endpoints borne</h4>
     <p><?php echo __('Utilisés par APPAPPLETAB pour l’enregistrement de la borne, le polling de signatures déportées et le fallback de signature directe simplifiée.', 'gestion'); ?></p>
     <pre><code>POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/api/device_checkin.php', ENT_QUOTES); ?>
@@ -345,8 +360,27 @@ POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/api/device_
 POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/api/device_direct_sign.php', ENT_QUOTES); ?>
 POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/api/device_send_invoice.php', ENT_QUOTES); ?></code></pre>
     <div class="doc-note">
-      <?php echo __('Ces endpoints borne utilisent généralement l’authentification par header `X-Device-Serial` (en plus de la configuration kiosque). Pour les signatures rapides enrichies, APPAPPLETAB utilise maintenant principalement les APIs `/plugins/gestion/api/*` et `/plugins/rp/api/*`.', 'gestion'); ?>
+      <strong><?php echo __('Authentification et droits (1.8.9)', 'gestion'); ?></strong> :
+      <?php echo __('jeton GLPI (OAuth 2, ou App-Token + user_token / Session-Token) et header `X-Device-Serial` (190 caractères au plus, sans caractère de contrôle). Le compte du jeton doit avoir « Documents à signer → Signer » pour tous ces endpoints et, pour recevoir, signer et refuser les demandes, le droit GLPI « Voir tous les tickets » (onglet Assistance du profil, ligne Tickets), sur les entités des clients. La tablette ne reçoit (`device_poll_v2`), ne signe (`device_submit_v2`) et ne refuse (`device_refuse_v2`) que les demandes des tickets que ce compte peut lire : sans « Voir tous les tickets », elle ne reçoit rien (`pending: false`). `signer_name` est ramené à 191 caractères, un `signer_email` plus long est ignoré. `device_direct_sign` : `type=ticket`, ticket lisible par le compte ; `type=bl`, un bon déjà enregistré doit être accessible (ticket lisible, ou entité du bon), un bon inconnu de GLPI est accepté. Pour les signatures rapides enrichies, APPAPPLETAB utilise principalement les APIs `/plugins/gestion/api/*` et `/plugins/rp/api/*`.', 'gestion'); ?>
     </div>
+    <table class="doc-table">
+      <thead><tr><th><?php echo __('Code', 'gestion'); ?></th><th><?php echo __('Réponse', 'gestion'); ?></th><th><?php echo __('Cas', 'gestion'); ?></th></tr></thead>
+      <tbody>
+        <tr><td><code>403</code></td><td><code>missing_sign_right</code></td><td><?php echo __('Compte du jeton sans « Documents à signer → Signer ».', 'gestion'); ?></td></tr>
+        <tr><td><code>403</code></td><td><code>ticket_access_denied</code></td><td><?php echo __('Ticket de la demande, ou de la signature directe, que le compte ne peut pas lire (il manque « Voir tous les tickets », ou l’entité du client).', 'gestion'); ?></td></tr>
+        <tr><td><code>403</code></td><td><code>bl_access_denied</code></td><td><?php echo __('`device_direct_sign`, `type=bl` : bon d’un ticket ou d’une entité que le compte ne voit pas.', 'gestion'); ?></td></tr>
+        <tr><td><code>400</code></td><td><code>invalid_serial</code></td><td><?php echo __('`X-Device-Serial` de plus de 190 caractères, mal encodé ou avec un caractère de contrôle.', 'gestion'); ?></td></tr>
+        <tr><td><code>400</code></td><td><code>invalid_reference</code></td><td><?php echo __('`device_direct_sign` : référence de ticket qui n’est pas un nombre, ou référence de bon trop longue ou avec un caractère de contrôle.', 'gestion'); ?></td></tr>
+        <tr><td><code>400 / 401</code></td><td><code>missing_serial</code> / <code>missing_device_serial</code></td><td><?php echo __('Header `X-Device-Serial` absent.', 'gestion'); ?></td></tr>
+        <tr><td><code>403</code></td><td><code>device_unknown</code> / <code>device_banned</code> / <code>request_not_found</code></td><td><?php echo __('Tablette inconnue ou bannie ; demande inconnue (effacée au bout d’un jour) ou d’une autre tablette.', 'gestion'); ?></td></tr>
+        <tr><td><code>409</code></td><td><code>already_done</code></td><td><?php echo __('`device_submit_v2`, `device_refuse_v2` : demande déjà signée ou refusée.', 'gestion'); ?></td></tr>
+        <tr><td><code>405</code></td><td><code>method_not_allowed</code></td><td><?php echo __('Autre méthode que celle indiquée plus haut (POST, ou GET ou HEAD pour `device_poll_v2`), avant l’authentification. `device_direct_sign` : depuis la 1.8.9 ; avant, toute méthode était traitée comme un POST.', 'gestion'); ?></td></tr>
+        <tr><td><code>403</code></td><td><code>module_disabled</code></td><td><?php echo __('Module « Bons de livraison » coupé dans les réglages du plugin Gestion (tous ces endpoints).', 'gestion'); ?></td></tr>
+        <tr><td><code>503</code></td><td><code>remote_signature_disabled</code></td><td><?php echo __('Signature déportée coupée (« Activer la signature déportée » à Non) : `device_poll_v2` et, depuis la 1.8.9, `device_submit_v2`, `device_refuse_v2` et `device_direct_sign`. Rien n’est enregistré, la demande reste en attente. `device_checkin` et `device_send_invoice` ne sont pas concernés.', 'gestion'); ?></td></tr>
+      </tbody>
+    </table>
+    <div class="doc-note"><?php echo __('Les refus de droit, d’accès (ticket, bon), de numéro de série et de référence sont notés (WARN) dans `plugin-gestion.log`, ainsi que chaque nouvelle tablette enregistrée par `device_checkin` : une tablette inconnue se bannit dans la carte « Signature déportée » de la configuration. Un champ envoyé en tableau compte comme vide.', 'gestion'); ?></div>
+    <div class="doc-note"><strong><?php echo __('Appels depuis un navigateur (CORS, 1.8.9)', 'gestion'); ?></strong> : <?php echo __('origine autorisée = variable d’environnement `GLPI_API_CORS_ORIGIN` du serveur, `*` par défaut, comme les autres endpoints du plugin ; l’origine reçue n’est plus renvoyée telle quelle. Jamais `Access-Control-Allow-Credentials` : l’authentification passe par le jeton, pas par les cookies du navigateur.', 'gestion'); ?></div>
   </div>
 
   <div class="doc-card" data-doc-item data-search="device_send_invoice facture scan document mail envoi invoice multipart base64 file filename x-device-serial pdf jpg png kiosk borne tablette invoicemail 1.7.4">
@@ -355,7 +389,7 @@ POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/api/device_
     <p><?php echo __('Reçoit un document scanné depuis la tablette (borne) et le transfère PAR MAIL aux destinataires configurés. Aucun stockage GLPI : le fichier temporaire est supprimé après l’envoi.', 'gestion'); ?></p>
     <div class="doc-note">
       <span class="method method-post">POST</span>
-      <?php echo __('Auth Token v1/v2 + header `X-Device-Serial` (même mécanisme que `device_submit_v2`). Destinataires = config plugin « Envoi facture par mail » (`InvoiceMail`), 1ʳᵉ adresse en To, suivantes en Cc.', 'gestion'); ?>
+      <?php echo __('Auth Token v1/v2 + header `X-Device-Serial` (même mécanisme que `device_submit_v2`), compte avec « Documents à signer → Signer » (403 `missing_sign_right`, depuis la 1.8.9). Destinataires = config plugin « Envoi facture par mail » (`InvoiceMail`), 1ʳᵉ adresse en To, suivantes en Cc.', 'gestion'); ?>
     </div>
     <table class="doc-table">
       <thead><tr><th><?php echo __('Champ', 'gestion'); ?></th><th><?php echo __('Type', 'gestion'); ?></th><th><?php echo __('Obligatoire', 'gestion'); ?></th><th><?php echo __('Notes', 'gestion'); ?></th></tr></thead>
@@ -391,7 +425,7 @@ curl -X POST "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/ap
 }</code></pre>
     <div class="doc-note">
       <strong><?php echo __('Erreurs fréquentes', 'gestion'); ?></strong> :
-      <code>missing_serial</code>, <code>device_unknown</code>, <code>device_banned</code>, <code>no_recipient_configured</code>, <code>missing_file</code>, <code>invalid_file_type</code>, <code>file_too_large</code>.
+      <code>missing_sign_right</code>, <code>missing_serial</code>, <code>invalid_serial</code>, <code>device_unknown</code>, <code>device_banned</code>, <code>no_recipient_configured</code>, <code>missing_file</code>, <code>invalid_file_type</code>, <code>file_too_large</code>.
     </div>
     <div class="doc-tags"><span class="doc-tag">file (multipart)</span><span class="doc-tag">file_base64</span><span class="doc-tag">X-Device-Serial</span><span class="doc-tag">InvoiceMail</span></div>
   </div>
@@ -403,7 +437,7 @@ curl -X POST "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/public/ap
     <ol class="doc-steps">
       <li><?php echo __('Lister les techniciens autorisés: `GET bl_prepare.php?action=technicians`', 'gestion'); ?></li>
       <li><?php echo __('Rechercher un BL: `GET bl_prepare.php?q=BL...`', 'gestion'); ?></li>
-      <li><?php echo __('Préparer le document sélectionné: `POST bl_prepare.php` avec `save/filename/folder/signed`', 'gestion'); ?></li>
+      <li><?php echo __('Préparer le document sélectionné: `POST bl_prepare.php` avec `save/filename/folder` (et `ticket_id` facultatif)', 'gestion'); ?></li>
       <li><?php echo __('Signer: `POST bl_sign.php` avec `survey_id`, signature base64, signataire, commentaire, technicien', 'gestion'); ?></li>
     </ol>
     <p class="mt-3"><strong><?php echo __('Signature ticket + BL (orchestrée)', 'gestion'); ?></strong></p>

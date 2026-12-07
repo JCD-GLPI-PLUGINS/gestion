@@ -41,6 +41,11 @@ class PluginGestionTicket extends CommonDBTM {
    }
 
    static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0) { // voir doc glpi 
+      // ajax/common.tabs.php ne repasse pas par getTabNameForItem (il ne vérifie
+      // que la lecture du ticket) : module et droit sont revérifiés ici.
+      if (!PluginGestionHub::moduleOn('bl') || !Session::haveRight('plugin_gestion_sign', READ)) {
+         return false;
+      }
       switch ($item->getType()) {
          case 'Ticket' :
             // Demandes de signature à distance en attente (Relancer, Annuler) : rien s'il n'y en a pas.
@@ -648,7 +653,7 @@ class PluginGestionTicket extends CommonDBTM {
 
       $out = [];
       foreach ($DB->request([
-         'SELECT' => ['id', 'bl', 'bl_number', 'tickets_id'],
+         'SELECT' => ['id', 'bl', 'bl_number', 'tickets_id', 'entities_id'],
          'FROM'   => 'glpi_plugin_gestion_surveys',
          'WHERE'  => [
             'bl_number' => array_values($found['numbers']),
@@ -658,6 +663,12 @@ class PluginGestionTicket extends CommonDBTM {
          'ORDER'  => ['id DESC'],
          'LIMIT'  => 20,
       ]) as $row) {
+         // Seulement un bon que l'utilisateur voit déjà (son ticket lisible, ou son entité), comme l'ajout rapide et
+         // bl_prepare.php : sinon citer le numéro d'un bon d'un autre client dans un suivi suffisait à le reprendre
+         // (et à le faire passer dans l'entité de ce ticket). claimBl() repasse par ici.
+         if (!PluginGestionCri::canAccessBl($row)) {
+            continue;
+         }
          $other_id = (int)$row['tickets_id'];
 
          /*
@@ -779,6 +790,23 @@ class PluginGestionTicket extends CommonDBTM {
    }
 
    /**
+    * L'utilisateur courant peut-il declencher l'association automatique des BL ?
+    *
+    * Les numeros viennent du texte du ticket, que le demandeur ecrit lui-meme :
+    * un client (interface simplifiee), le collecteur de mails ou une tache
+    * planifiee (aucun profil actif) ne declenchent donc rien. Il faut un
+    * technicien (interface standard) qui a acces aux bons ; l'association se
+    * fait alors a l'ouverture du ticket par lui.
+    */
+   static function canAutoAssociateBl(): bool {
+      if (Session::getCurrentInterface() !== 'central') {
+         return false;
+      }
+      return Session::haveRight('plugin_gestion_survey', READ)
+         || Session::haveRight('plugin_gestion_sign', READ);
+   }
+
+   /**
     * Association automatique des BL d'un ticket (creation + ouverture), IDEMPOTENTE.
     * Extrait les numeros BL (BL + 6 chiffres) du titre + description + suivis + taches,
     * puis associe / insere dans glpi_plugin_gestion_surveys avec dedoublonnage par
@@ -790,6 +818,11 @@ class PluginGestionTicket extends CommonDBTM {
 
       $ticket_id = (int)$ticket_id;
       if ($ticket_id <= 0) {
+         return;
+      }
+
+      // Seul un technicien déclenche l'association (hook item_add comme ajax/auto_associate_bl.php).
+      if (!self::canAutoAssociateBl()) {
          return;
       }
 
@@ -812,15 +845,16 @@ class PluginGestionTicket extends CommonDBTM {
          try {
             // Dedoublonnage par bl_number : jamais 2 fois le meme BL.
             $existing = $DB->request([
-               'SELECT' => ['id', 'tickets_id'],
+               'SELECT' => ['id', 'tickets_id', 'entities_id'],
                'FROM'   => 'glpi_plugin_gestion_surveys',
                'WHERE'  => ['bl_number' => $serial],
                'LIMIT'  => 1,
             ])->current();
 
             if ($existing) {
-               // Existe : on associe seulement s'il n'a pas encore de ticket.
-               if ((int)$existing['tickets_id'] === 0) {
+               // Existe : on associe seulement s'il n'a pas encore de ticket, et s'il est déjà visible de
+               // l'utilisateur (son entité) : le numéro vient du texte du ticket, pas d'un choix dans la liste.
+               if ((int)$existing['tickets_id'] === 0 && PluginGestionCri::canAccessBl($existing)) {
                   $DB->update('glpi_plugin_gestion_surveys', ['tickets_id' => $ticket_id], ['id' => (int)$existing['id']]);
                }
                continue; // deja sur un ticket => on ne touche pas (pas de doublon)

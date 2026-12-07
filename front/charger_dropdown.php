@@ -12,6 +12,12 @@ header('Content-Type: application/json');
 include ('../../../inc/includes.php'); // Inclure les fichiers nécessaires de GLPI
 
 Session::checkLoginUser();
+// Même droit que l'onglet du ticket qui appelle cette page (PluginGestionTicketConfig::showForTicket)
+if (!Session::haveRightsOr('plugin_gestion_add', [READ, UPDATE])) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Accès refusé.']);
+    exit;
+}
 require_once PLUGIN_GESTION_DIR.'/front/SageApi.php';
 
 global $DB, $CFG_GLPI;
@@ -28,10 +34,18 @@ if (!isset($_GET['ticketId']) || (int)$_GET['ticketId'] <= 0) {
 
 $ticketId = (int)$_GET['ticketId'];
 
+// Le ticket doit être lisible par l'utilisateur (BL non signés du ticket renvoyés plus bas)
+if (!(new Ticket())->can($ticketId, READ)) {
+    http_response_code(403);
+    echo json_encode(['error' => 'Accès refusé à ce ticket.']);
+    exit;
+}
+
 // Gestion de la vérification d'un document pour le mode Sage (mode == 1)
 if (isset($_GET['verifyDoc']) && !empty($_GET['verifyDoc']) && $mode === 1) {
     $docId = trim((string)$_GET['verifyDoc']);
-    if ($docId === '' || strlen($docId) > 255 || preg_match('/[\x00-\x1F\\\\]/', $docId) || str_contains($docId, '..') || str_contains($docId, '?') || str_contains($docId, '#')) {
+    // Numéro de bon Sage seulement (BL206743…), même format strict que SageApi.php et view_pdf.php
+    if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/D', $docId)) {
         http_response_code(400);
         echo json_encode([
             'success' => false,
@@ -79,7 +93,7 @@ $selected_ids = [];
 if ($mode === 2){
     $relativePath = '_plugins/gestion/Documents';
     // GLPI_DOC_DIR (et non GLPI_ROOT/files) : le dossier documents est configurable
-    // (ex: /var/lib/servicedesk en prod).
+    // (ex : /var/lib/glpi).
     $dir = GLPI_DOC_DIR . '/' . $relativePath;
     $groups = [];
 

@@ -18,14 +18,24 @@
  *     "signature":    "data:image/png;base64,...",  (string, obligatoire)
  *     "signer_email": "jean@example.com"            (string, optionnel)
  *   }
+ *   1.8.9 : signer_name ramené à 191 caractères, signer_email de plus de 191 caractères ignoré (avant : erreur 500).
  *
  * Responses :
  *   200 { ok:true,  status:"saved", row_id:42 }
  *   400 { ok:false, error:"missing_fields", fields:[...] }
+ *   400 { ok:false, error:"invalid_serial" }
  *   403 { ok:false, error:"device_unknown|device_banned|request_not_found" }
+ *   403 { ok:false, error:"missing_sign_right|ticket_access_denied" }   (1.8.9 : droit Signer, ticket lisible)
  *   409 { ok:false, error:"already_done", status:"done|cancelled" }
  *   422 { ok:false, error:"invalid_signature" }
  *   500 { ok:false, error:"db_error", detail:"..." }
+ *   503 { ok:false, error:"remote_signature_disabled" }   (1.8.9 : signature déportée coupée)
+ *
+ * 1.8.9 : signature déportée coupée (réglage RemoteSignatureOn) : 503 remote_signature_disabled, comme
+ * device_poll_v2, sans rien écrire (la demande reste en attente).
+ * 1.8.9 : CORS comme les autres points d'entrée du plugin (bl_prepare.php…) : origine autorisée = variable
+ * d'environnement GLPI_API_CORS_ORIGIN, « * » par défaut (PluginGestionApiAuth::sendCorsHeaders) ; l'origine
+ * reçue n'est plus renvoyée telle quelle.
  *
  * @package PluginGestion
  * @since   1.7.0_alpha1
@@ -39,22 +49,14 @@ define('NOTOKENRENEWAL', 1);
 
 require GLPI_ROOT . '/inc/includes.php';
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+require_once PLUGIN_GESTION_DIR . '/inc/remotesign.class.php';
 PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '') {
-    header('Access-Control-Allow-Origin: ' . $origin);
-    header('Access-Control-Allow-Methods: POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, App-Token, Session-Token, User-Token, X-App-Token, X-Device-Serial, Glpi-Entity, Glpi-Entity-Recursive, Glpi-Profile');
-}
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+PluginGestionApiAuth::sendCorsHeaders('POST, OPTIONS');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function dsub_jexit(int $code, array $payload): never
@@ -92,6 +94,18 @@ if (empty($auth['ok'])) {
     );
 }
 
+// ─── Compte de la tablette : « Documents à signer → Signer » (1.8.9) ─────────
+$denied = PluginGestionRemoteSign::deviceAccountDenied('device_submit_v2');
+if ($denied !== null) {
+    dsub_jexit(403, $denied);
+}
+
+// ─── Signature déportée coupée : refus, rien n'est écrit (1.8.9, comme device_poll_v2) ─
+$config = PluginGestionConfig::getInstance();
+if (empty($config->fields['RemoteSignatureOn'])) {
+    dsub_jexit(503, ['ok' => false, 'error' => 'remote_signature_disabled']);
+}
+
 global $DB;
 
 // ─── Serial ──────────────────────────────────────────────────────────────────
@@ -107,6 +121,9 @@ $clientIp = dsub_client_ip();
 if ($serial === '') {
     dsub_jexit(400, ['ok' => false, 'error' => 'missing_serial']);
 }
+if (!PluginGestionRemoteSign::validSerial($serial)) {
+    dsub_jexit(400, PluginGestionRemoteSign::refuse('device_submit_v2', 'invalid_serial', 'n° de série ' . $serial));
+}
 
 // ─── Body JSON ───────────────────────────────────────────────────────────────
 $rawBody = (string) (file_get_contents('php://input') ?: '');
@@ -118,21 +135,26 @@ if ($rawBody !== '') {
     }
 }
 
+// Champs (un champ envoyé en tableau vaut vide ; nom ramené à 191 caractères, adresse plus longue ignorée)
+$requestId   = PluginGestionRemoteSign::int($body, 'request_id');
+$signerName  = PluginGestionRemoteSign::signerText(PluginGestionRemoteSign::str($body, 'signer_name'));
+$signerEmail = PluginGestionRemoteSign::signerText(PluginGestionRemoteSign::str($body, 'signer_email'), true);
+$signature   = PluginGestionRemoteSign::str($body, 'signature');
+
 // Champs obligatoires
 $missing = [];
-foreach (['request_id', 'signer_name', 'signature'] as $field) {
-    if (empty($body[$field]) && $body[$field] !== 0) {
-        $missing[] = $field;
-    }
+if ($requestId <= 0) {
+    $missing[] = 'request_id';
+}
+if ($signerName === '') {
+    $missing[] = 'signer_name';
+}
+if ($signature === '') {
+    $missing[] = 'signature';
 }
 if (!empty($missing)) {
     dsub_jexit(400, ['ok' => false, 'error' => 'missing_fields', 'fields' => $missing]);
 }
-
-$requestId   = (int) $body['request_id'];
-$signerName  = trim((string) $body['signer_name']);
-$signerEmail = trim((string) ($body['signer_email'] ?? ''));
-$signature   = (string) $body['signature'];
 
 // Valider signature base64
 if (!preg_match('#^(data:[a-z0-9+/.-]+;base64,)?[A-Za-z0-9+/=]+$#', $signature)) {
@@ -165,7 +187,7 @@ if ($devRow['status'] === 'banned') {
 // ─── Validation requête ───────────────────────────────────────────────────────
 $reqTable = 'glpi_plugin_gestion_remote_sign_requests';
 $reqRes = $DB->doQuery(
-    "SELECT `id`, `status`, `device_serial`
+    "SELECT `id`, `status`, `device_serial`, `tickets_id`
      FROM `$reqTable`
      WHERE `id` = $requestId
      LIMIT 1"
@@ -178,6 +200,12 @@ $reqRow = $DB->fetchassoc($reqRes);
 // Vérifier que la requête appartient bien à cet appareil
 if ($reqRow['device_serial'] !== $serial) {
     dsub_jexit(403, ['ok' => false, 'error' => 'request_not_found', 'request_id' => $requestId]);
+}
+
+// 1.8.9 : le compte de la tablette doit pouvoir lire le ticket de la demande
+if (!PluginGestionRemoteSign::canReadTicket((int)$reqRow['tickets_id'])) {
+    dsub_jexit(403, PluginGestionRemoteSign::refuse('device_submit_v2', 'ticket_access_denied',
+        sprintf('demande #%d, ticket #%d, tablette %s', $requestId, (int)$reqRow['tickets_id'], $serial)));
 }
 
 // Vérifier statut

@@ -81,6 +81,24 @@ function sanitizeBLFilename(string $name): string
 }
 
 /**
+ * URL Sage d'un document, ou null si l'id n'est pas un numéro de bon (BL206743, BC123456…).
+ * Même règle que public/view_pdf.php : l'id est ajouté à l'URL de l'API Sage,
+ * un « / », « . » ou « ? » changerait la ressource demandée.
+ */
+function gestionSageDocumentUrl(string $docId, string $apiUrl): ?string
+{
+    $docId = trim($docId);
+    if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/D', $docId)) {
+        return null;
+    }
+    // Adresse de l'API non réglée (mode Local) : aucun appel. Sinon curl prenait le numéro pour un nom de serveur.
+    if (trim($apiUrl) === '') {
+        return null;
+    }
+    return $apiUrl . rawurlencode($docId);
+}
+
+/**
  * 1) Télécharge le PDF et renvoie les infos extraites (BL, date, tracker, client).
  */
 function parseDocument(string $docId): array
@@ -88,7 +106,11 @@ function parseDocument(string $docId): array
     $config     = new PluginGestionConfig();
     $apiKey     = $config->SageToken();
     $apiUrl     = $config->SageUrlApi();
-    $url        = $apiUrl.$docId;
+    $url        = gestionSageDocumentUrl($docId, (string)$apiUrl);
+    if ($url === null) {
+        // Id invalide : même réponse qu'un document absent de Sage
+        throw new \RuntimeException(sageErrorMessage(404, $docId));
+    }
 
     // --- Download PDF (en mémoire)
     $ch = curl_init($url);
@@ -220,14 +242,15 @@ function downloadDocument(string $docId, string $destinationFile, int $attempts 
     $config = new PluginGestionConfig();
     $apiKey = $config->SageToken();
     $apiUrl = $config->SageUrlApi();
-    $url    = $apiUrl . $docId;
+    $url    = gestionSageDocumentUrl($docId, (string)$apiUrl);
 
     $attempts = max(1, $attempts);
-    $status   = 0;
+    // Id invalide : aucun appel à Sage, traité comme un 404 (document introuvable)
+    $status   = ($url === null) ? 404 : 0;
     $err      = '';
     $body     = '';
 
-    for ($try = 1; $try <= $attempts; $try++) {
+    for ($try = 1; $url !== null && $try <= $attempts; $try++) {
         $fp = fopen($destinationFile, 'wb');
         if ($fp === false) {
             $msg = sprintf(
@@ -322,7 +345,14 @@ function streamDocument(string $docId, ?string $filename = null): void
     $config     = new PluginGestionConfig();
     $apiKey     = $config->SageToken();
     $apiUrl     = $config->SageUrlApi();
-    $url        = $apiUrl.$docId;
+    // Numéro de bon Sage seulement (BL206743, BC123456…), voir gestionSageDocumentUrl()
+    $url        = gestionSageDocumentUrl($docId, (string)$apiUrl);
+    if ($url === null) {
+        http_response_code(400);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo 'Invalid document ID';
+        exit;
+    }
 
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -379,7 +409,12 @@ function documentExiste(string $docId, ?int &$httpStatus = null, bool $quiet = f
     $config     = new PluginGestionConfig();
     $apiKey     = $config->SageToken();
     $apiUrl     = $config->SageUrlApi();
-    $url        = $apiUrl.$docId;
+    $url        = gestionSageDocumentUrl($docId, (string)$apiUrl);
+    if ($url === null) {
+        // Id invalide : même résultat qu'un document absent de Sage
+        $httpStatus = 404;
+        return false;
+    }
 
     $ch = curl_init($url);
     curl_setopt_array($ch, [

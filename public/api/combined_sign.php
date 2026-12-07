@@ -404,6 +404,23 @@ if ($needs_bl) {
    if ($signature === '') {
       api_combined_end(422, ['ok' => false, 'error' => 'missing_signature']);
    }
+   // Mêmes contrôles que bl_sign.php et front/traitement.php (droit « Signature BL » Créer, bon accessible par
+   // son ticket ou son entité) : refus clair avant tout appel, rien n'est signé ni généré.
+   if (!Session::haveRight('plugin_gestion_sign', CREATE)) {
+      api_combined_end(403, [
+         'ok'      => false,
+         'error'   => 'missing_sign_right',
+         'message' => 'Droit Signature BL (Creer) requis pour ce compte',
+      ]);
+   }
+   $survey_access_row = PluginGestionCri::getBlRow((int)$survey['id']);
+   if ($survey_access_row === null || !PluginGestionCri::canAccessBl($survey_access_row)) {
+      api_combined_end(403, [
+         'ok'      => false,
+         'error'   => 'bl_access_denied',
+         'message' => 'Bon inaccessible pour ce compte (ticket ou entite)',
+      ]);
+   }
 }
 
 if (session_status() === PHP_SESSION_ACTIVE) {

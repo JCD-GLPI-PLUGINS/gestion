@@ -25,6 +25,16 @@ $config = PluginGestionConfig::getInstance();
 $authorized_users = $config->TaskSignatureUsers();
 $trigger_states   = $config->TaskSignatureTriggerStates();
 
+// Les bons non signés d'un ticket : seulement pour qui voit ce ticket et les bons
+// (onglet « Signature BL », liste « Gestion » ou technicien choisi dans la configuration).
+$ticket = new Ticket();
+if (!$ticket->can($ticket_id, READ)
+    || (!Session::haveRight('plugin_gestion_sign', READ)
+        && !Session::haveRight('plugin_gestion_survey', READ)
+        && !in_array((int)Session::getLoginUserID(), $authorized_users, true))) {
+   json_end(403, ['ok' => false, 'error' => 'access_denied']);
+}
+
 $authorized = in_array((int)Session::getLoginUserID(), $authorized_users, true);
 $state_ok   = in_array((int)$state, $trigger_states, true);
 
