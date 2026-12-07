@@ -2,6 +2,14 @@
 PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page refusée
 header('Content-Type: application/json');
 
+// Réservé à qui consulte ou enregistre les bons (liste « Gestion », fiche d'un bon, lien BL du planning) :
+// la réponse dit si un bon existe dans Sage et nomme les PDF du serveur, dossier au nom du client compris.
+if (!Session::haveRightsOr('plugin_gestion_survey', [READ, CREATE, UPDATE])) {
+    http_response_code(403);
+    echo json_encode([]);
+    exit;
+}
+
 require_once PLUGIN_GESTION_DIR.'/front/SageApi.php'; // Assurer l'import de SageApi
 
 global $DB, $CFG_GLPI;
@@ -47,13 +55,14 @@ if ($config->SageSearch() == 1 && $config->SageOn() == 1){
 }
 
 if ($config->LocalSearch() == 1){
-    // Local
-    $folder = GLPI_PLUGIN_DOC_DIR . "/gestion";
+    // Local : seulement les PDF du dossier des bons, sans ses sous-dossiers. Cette liste ne sert qu'à l'ajout d'un bon
+    // (fiche d'un nouveau bon, « Signature BL », lien BL du planning), qui refuse tout autre chemin (DocumentsSigned,
+    // FilesTempSharePoint…) : front/survey.form.php et ajax/quick_add_survey_form.php.
+    $localDir = '_plugins/gestion/Documents';
+    $folder = GLPI_DOC_DIR . '/' . $localDir;
     if (strlen($search) >= 2 && is_dir($folder)) {
 
-        $rii = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS)
-        );
+        $rii = new FilesystemIterator($folder, FilesystemIterator::SKIP_DOTS);
 
         $folders = [];
         // On récupère tous les folder_name avec params = 3 ou 2
@@ -77,11 +86,9 @@ if ($config->LocalSearch() == 1){
                 stripos($file->getFilename(), $search) !== false &&
                 strtolower($file->getExtension()) === 'pdf'
             ) {
-                $fullpath = $file->getPathname();
-                $relative_path = strstr($fullpath, '_plugins');
                 $filename = $file->getFilename();
-                $path_only = dirname($relative_path) . '/';
-                $webUrl = $path_only;
+                $relative_path = $localDir . '/' . $filename;
+                $webUrl = $localDir . '/';
 
                 // Vérification dans $webUrl
                 $signed = false;
@@ -108,7 +115,7 @@ if ($config->LocalSearch() == 1){
                     'save'     => 'Local',
                     'source'   => 'local',
                     'signed'   => $signed ? 1 : 0,
-                    'html'     => $filename . $signedBadge . $localBadge
+                    'html'     => htmlspecialchars($filename, ENT_QUOTES) . $signedBadge . $localBadge
                 ];
             }
         }

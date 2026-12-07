@@ -365,6 +365,30 @@ final class PluginGestionApiAuth
       }
    }
 
+   /**
+    * En-têtes CORS des points d'entrée de la tablette (`device_*.php`), 1.8.9 : même règle que les autres points
+    * d'entrée du plugin (bl_prepare.php, bl_sign.php…) — origine autorisée = variable d'environnement
+    * GLPI_API_CORS_ORIGIN, « * » par défaut. Avant, l'origine reçue (en-tête Origin) était renvoyée telle quelle :
+    * toute origine était acceptée. Jamais d'Access-Control-Allow-Credentials (l'application s'authentifie par jeton,
+    * pas par cookie). Une requête OPTIONS (préflight) s'arrête ici, en 204.
+    *
+    * @param string $methods Méthodes acceptées, ex. 'POST, OPTIONS'
+    */
+   public static function sendCorsHeaders(string $methods): void
+   {
+      $allowed = (string)(getenv('GLPI_API_CORS_ORIGIN') ?: '*');
+      header('Access-Control-Allow-Origin: ' . $allowed);
+      if ($allowed !== '*') {
+         header('Vary: Origin');
+      }
+      header('Access-Control-Allow-Methods: ' . $methods);
+      header('Access-Control-Allow-Headers: Content-Type, Authorization, App-Token, Session-Token, User-Token, X-App-Token, X-Device-Serial, Glpi-Entity, Glpi-Entity-Recursive, Glpi-Profile');
+      if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+         http_response_code(204);
+         exit;
+      }
+   }
+
    private static function error(int $code, string $error, string $message): array
    {
       return [

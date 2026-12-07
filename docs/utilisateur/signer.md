@@ -91,7 +91,8 @@ de la page signée, une ligne discrète donne la **référence** de la preuve de
 ![Un bon signé](../images/bl_signe.png)
 
 > **Ce qui se passe en coulisses**
-> Le PDF signé est rangé sur le serveur dans un dossier *Client / année / mois* et ajouté aux **documents du ticket**.
+> Le PDF signé est rangé sur le serveur dans un dossier *Client / année / mois* et ajouté aux **documents du ticket**,
+> dans l'entité du ticket : seuls ceux qui ont accès à cette entité le voient.
 > Le bon passe **Signé** dans la liste, avec le signataire et la date. Selon les réglages, le PDF s'affiche à l'écran,
 > part par mail au client et une copie part à l'archivage par mail (ZenDoc). Si le réseau coupe au moment de valider,
 > la signature n'est pas perdue : voir [Sur le terrain](terrain.md).

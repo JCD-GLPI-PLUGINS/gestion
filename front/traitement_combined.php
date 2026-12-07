@@ -39,6 +39,21 @@ if ($ticket_id <= 0 || $bl_id <= 0) {
    exit;
 }
 
+/*
+ * Contrôle d'accès (hors rejeu d'une signature à distance) : le ticket doit être lisible (le bon est vérifié plus
+ * bas comme rattaché à ce ticket), et il faut le droit « Signature BL » (Créer) ou celui de produire le rapport
+ * d'intervention, qui ouvre ce formulaire combiné (ajax/cri.php). Une demande à distance relève du droit
+ * « Signature à distance », vérifié par PluginGestionProof.
+ */
+if (empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])) {
+   $gestion_remote = class_exists('PluginGestionProof') && PluginGestionProof::remoteAsked();
+   if (!(new Ticket())->can($ticket_id, READ)
+       || (!$gestion_remote && !Session::haveRight('plugin_gestion_sign', CREATE)
+           && !PluginGestionCri::canProduceRpReport())) {
+      throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+   }
+}
+
 $plugin = new Plugin();
 if (!$plugin->isInstalled('rp') || !$plugin->isActivated('rp') || !class_exists('PluginRpCri')) {
    gestion_combined_message("Le plugin RP n'est pas disponible. Signature BL seule impossible.", ERROR);
@@ -174,6 +189,8 @@ $_POST['mailtoclient'] = $client_mail_enabled;
 
 // Signer le BL via le traitement standard (en mode combine)
 $_POST['combined_mode'] = 1;
+// Contrôle d'accès fait en tête de ce fichier : traitement.php, inclus ici, ne le refait pas.
+$gestion_combined_checked = true;
 /*
  * Si la source du bon a disparu (supprimé de Sage, fichier local
  * absent), le traitement signe une page de remplacement à sa place et le

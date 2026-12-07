@@ -19,6 +19,14 @@ if ($ticket_id <= 0 || !class_exists('PluginGestionTicket')) {
    exit;
 }
 
+// Script charge sur toutes les pages : seul un technicien ayant acces aux bons
+// declenche l'association (jamais l'interface simplifiee).
+if (!PluginGestionTicket::canAutoAssociateBl()) {
+   http_response_code(403);
+   echo json_encode(['ok' => false, 'error' => 'forbidden']);
+   exit;
+}
+
 // L'utilisateur doit pouvoir lire le ticket (il est de toute facon sur la fiche).
 $ticket = new Ticket();
 if (!$ticket->can($ticket_id, READ)) {

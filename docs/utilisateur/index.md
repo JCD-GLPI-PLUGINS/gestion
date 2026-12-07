@@ -48,14 +48,19 @@ demandez-le à votre administrateur.
 | Vous pouvez… | Il vous faut le droit… |
 |---|---|
 | Voir l'onglet **Signatures (BL)** d'un ticket et ses bons | Documents à signer → Lecture |
-| **Faire signer** un bon | Documents à signer → Signer |
-| Rattacher des bons depuis le ticket (**Lier des documents**) | Ajout de documents à signer → Mettre à jour |
+| **Faire signer** un bon | Documents à signer → Signer (avec le rapport d'intervention, le droit de produire ce rapport suffit) |
+| Rattacher des bons depuis le ticket (**Lier des documents**) | Ajout de documents à signer → Mettre à jour, et le droit de modifier le ticket |
 | Ouvrir **Gestion → Bons de livraison** | Gestion → Lecture (Créer pour **Ajouter**) |
 | Faire signer à distance, relancer, annuler (dans le ticket) | Signature à distance → Créer |
 | Suivre les demandes de signature à distance (liste) | Signature à distance → Lecture |
 | Relancer ou annuler en masse depuis la liste | Signature à distance → Lecture et Mettre à jour |
 | Supprimer une demande depuis la liste | Signature à distance → Lecture et Purger |
 | Supprimer un bon | Documents à signer, ou Gestion → Purger |
+
+Pour ouvrir un bon ou le signer seul, il faut en plus pouvoir lire son ticket ou, à défaut, avoir accès à son entité.
+Pour le signer avec le rapport, ou signer plusieurs bons à la fois, il faut pouvoir lire le ticket. Sinon, la
+fenêtre affiche « Accès refusé ». De même, le PDF d'un bon signé ne se voit qu'avec un accès à l'entité de son
+ticket.
 
 ## Les pages de ce guide
 

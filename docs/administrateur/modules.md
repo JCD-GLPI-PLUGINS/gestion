@@ -38,7 +38,7 @@ interrupteur par module, tous deux allumés d'origine :
 | Module | Coupé, cela disparaît |
 |---|---|
 | **Bons de livraison** | Tout ce qui touche aux bons et documents à signer : onglet **Signatures (BL)** et documents à lier du ticket, liste **Tous les BL**, **+ Ajouter**, **Signature BL**, boutons flottants, application et tablette (l'API répond « module coupé »), signature à l'ajout de tâche, facturation comptoir. La signature à distance est coupée avec. RP et Print Gestion font comme si Gestion était absent. Les bons déjà signés restent dans les tickets. |
-| **Signature à distance** | Le bouton **Faire signer à distance** de la fenêtre des bons (bon seul, ou rapport + bons), la liste **Demandes envoyées**, sa carte, l'envoi groupé, les relances. Les demandes en attente sont **annulées** (le lien du client ne fonctionne plus) : la page le demande, avec leur nombre, avant d'enregistrer. Il demande le module **Bons de livraison**. |
+| **Signature à distance** | Le bouton **Faire signer à distance** de la fenêtre des bons (bon seul, ou rapport + bons), la liste **Demandes envoyées**, sa carte, l'envoi groupé, les relances. Les demandes en attente sont **annulées** (le lien du client ne fonctionne plus) : la page le demande, avec leur nombre, avant d'enregistrer. Il demande le module **Bons de livraison**. La signature déportée par tablette n'en dépend pas : elle suit le module **Bons de livraison** (depuis la 1.8.9). |
 
 Un module coupé l'est pour tout le monde, quels que soient les droits : ses pages sont refusées même par leur
 adresse, et ses lignes de droits sont grisées dans les profils (voir [Droits](droits.md)). Ses données restent.

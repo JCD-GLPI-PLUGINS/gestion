@@ -181,6 +181,15 @@ if (empty($config->fields) || (int)($config->fields['RemoteSignatureOn'] ?? 0) !
 if (trim((string)($config->fields['ZenDocMail'] ?? '')) === '') {
    api_transport_end(422, ['ok' => false, 'error' => 'zendoc_mail_not_configured']);
 }
+// Le départ transporteur tamponne et clôt le bon comme une signature : même droit que bl_sign.php
+// (« Signature BL » Créer) pour le compte de la session posée par le jeton.
+if (!Session::haveRight('plugin_gestion_sign', CREATE)) {
+   api_transport_end(403, [
+      'ok' => false,
+      'error' => 'missing_sign_right',
+      'message' => 'Droit Signature BL (Creer) requis pour ce compte',
+   ]);
+}
 
 api_transport_ensure_schema();
 $input = api_transport_input();
@@ -242,6 +251,15 @@ $departed_at = $departed->format('Y-m-d H:i:s');
 $survey = api_transport_find_survey($DB, $bl);
 if ($survey === null) {
    api_transport_end(404, ['ok' => false, 'error' => 'survey_not_found', 'bl' => $bl]);
+}
+// Le bon doit être accessible au compte : ticket lisible ou entité du bon (même contrôle que traitement.php).
+if (!PluginGestionCri::canAccessBl($survey)) {
+   api_transport_end(403, [
+      'ok' => false,
+      'error' => 'bl_access_denied',
+      'message' => 'Bon inaccessible pour ce compte (ticket ou entite)',
+      'bl' => $bl,
+   ]);
 }
 
 $completion = trim((string)($survey['completion_type'] ?? ''));

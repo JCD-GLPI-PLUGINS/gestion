@@ -1,5 +1,275 @@
 # Journal des changements
 
+## 1.8.9 — 2026-12-07
+
+**Mise à jour** : correctifs de sécurité. Aucune colonne nouvelle, mais les PDF des bons changent d'entité. Après la
+copie des fichiers, cliquer « Mettre à jour » puis « Activer » dans *Configuration › Plugins*. La révision des
+fichiers JS est montée : les navigateurs rechargent le nouveau script d'eux-mêmes.
+
+Cette version ferme des accès aux bons, à leurs PDF et à leur signature : des comptes sans droit Gestion, ou limités
+à d'autres entités, y arrivaient encore. Un technicien qui a les droits conseillés ne voit pas de différence. À
+vérifier avant le déploiement : le profil du **compte de l'application tablette**, et la liste des utilisateurs
+autorisés à déclencher la **signature déportée** (voir plus bas).
+
+- **PDF des bons rangés dans l'entité du bon** : le document GLPI d'un bon signé (bon seul, bon + rapport RP,
+  plusieurs bons fusionnés) et celui d'un bon ajouté en mode *Local* sont créés dans l'entité du ticket, ou dans celle
+  du bon s'il n'a pas de ticket, sans récursivité. Ils étaient à l'entité racine, en récursif : tout profil qui a le
+  droit *Documents* de GLPI les voyait tous. La mise à jour range de la même façon les documents déjà créés qu'un bon
+  désigne. Un profil dont les entités ne couvrent pas celle du ticket ne voit plus ces PDF ; un bon sans ticket de
+  l'entité racine n'est visible que depuis la racine.
+- Un document partagé par des bons de plusieurs entités reste à la racine : une ligne le signale dans
+  `plugin-gestion.log`, à chaque mise à jour, tant qu'il n'est pas rangé à la main.
+- **Signer un bon** : la fenêtre de signature s'ouvre avec un droit sur les bons (*Gestion → Lecture*, *Documents à
+  signer → Lecture* ou *Signer*) ou un droit du plugin RP qui y mène (rapport d'intervention, rapport d'atelier,
+  page mobile), et l'accès au bon : son ticket lisible, ou à défaut son entité. Valider demande *Documents à signer →
+  Signer* ; avec le rapport (bon + rapport, plusieurs bons + rapport), le droit de produire le rapport RP suffit
+  aussi. Une demande de signature à distance relève, elle, de *Signature à distance → Créer*. Le bon seul vérifie
+  l'accès au bon comme la fenêtre. Bon + rapport et plusieurs bons demandent le ticket lisible, sans repli sur
+  l'entité, et ne signent que les bons de ce ticket. Un technicien limité à des sous-entités ne peut plus ouvrir ni
+  signer un bon sans ticket de l'entité racine (il ne le voyait déjà pas dans la liste). Le numéro de bon envoyé doit
+  être celui du bon contrôlé.
+- **Application et tablette** : `bl_sign`, `combined_sign` et `bl_transport_dispatch` demandent au compte de
+  l'application *Documents à signer → Signer* et l'accès au ticket ou à l'entité du bon. Sinon, réponse 403
+  `missing_sign_right` ou `bl_access_denied`, et rien n'est signé ni envoyé (départ par transporteur compris).
+  Jusqu'ici, la session ouverte par le jeton suffisait. **Donner ce droit au profil du compte de l'application avant
+  la mise à jour.**
+- **Application et tablette, préparation d'un bon** (`bl_prepare`) : jusqu'ici, la session ouverte par le jeton
+  suffisait. N'importe quel compte enregistrait un bon à partir de n'importe quel chemin du serveur (`..` compris),
+  toujours à l'entité racine, même marqué « signé » si l'application le demandait, et recevait l'id et le lien
+  d'aperçu de n'importe quel bon à partir de son seul numéro. Maintenant :
+  - enregistrer un bon (choisi dans la recherche, ou par son numéro s'il n'est pas encore dans GLPI) demande
+    *Gestion → Créer* ou *Mettre à jour* ; la recherche, *Gestion* en Lecture, Créer ou Mettre à jour ; un compte
+    sans aucun droit sur les bons est refusé partout. Refus : 403 `missing_gestion_right` ;
+  - l'application peut donner le ticket (`ticket_id`) : il doit être modifiable par le compte (sinon 403
+    `ticket_access_denied`) et le bon prend son entité. Sans ticket, le bon va dans l'entité active du compte, et
+    non plus à la racine ;
+  - bon *Local* : seulement un PDF du dossier des bons (`_plugins/gestion/Documents`), nom de fichier seul (sinon 422
+    `invalid_local_path`). Bon *Sage* : un numéro de bon seulement (422 `invalid_sage_number`) ; un document absent
+    de Sage ou illisible n'enregistre plus rien (422 `sage_document_unreadable`) ;
+  - le champ `signed` envoyé par l'application est ignoré : un bon n'est jamais enregistré signé à la préparation, la
+    signature passe par `bl_sign` ;
+  - un bon déjà enregistré n'est renvoyé (id, lien d'aperçu) que si le compte peut lire son ticket ou a accès à son
+    entité ; sinon 403 `bl_access_denied`, sans id.
+
+  Chaque refus est noté dans `plugin-gestion.log`. **Donner aussi *Gestion → Créer* (ou *Mettre à jour*) au profil du
+  compte de l'application**, sur les entités de ses clients : avec *Documents à signer → Signer*, la recherche, la
+  préparation et la signature de la tablette marchent comme avant. La signature déportée demande en plus *Voir tous
+  les tickets* (voir plus bas).
+- **Application et tablette, bons d'un ticket et tracker** (`ticket_bls`, `bl_tracker`) : jusqu'ici, la session
+  ouverte par le jeton suffisait. N'importe quel compte obtenait les bons et les liens d'aperçu de n'importe quel
+  ticket, et le tracker de n'importe quel bon à partir de son numéro. Maintenant, il faut un droit sur les bons
+  (*Gestion* en Lecture, Créer ou Mettre à jour, ou *Documents à signer* en Lecture ou Signer), sinon 403
+  `missing_gestion_right`. `ticket_bls` demande en plus de pouvoir lire le ticket (403 `ticket_access_denied`).
+  `bl_tracker` refuse le bon d'un client que le compte ne voit pas (403 `bl_access_denied`), même avec `refresh` ; un
+  bon pas encore enregistré dans GLPI se lit toujours dans Sage. Le compte de l'application conseillé plus haut a
+  déjà ces droits.
+- **Signature déportée par tablette** (bouton *Demander la signature* des fenêtres de signature Gestion et RP, et
+  tablettes, `device_*.php`). Avant : n'importe quel compte connecté, même Self-Service, pouvait créer une demande
+  pour n'importe quel ticket et relire la signature reçue (image, nom et adresse mail du client). Le poste pouvait
+  aussi afficher une signature envoyée directement par une tablette, ou par une autre tablette, au lieu de celle
+  qu'il attendait. Côté tablette, le jeton suffisait : n'importe quel compte enregistrait une tablette, lisait les
+  demandes de tous les clients, signait ou refusait à leur place. Maintenant :
+  - le bouton et les deux pages qu'il appelle ne servent qu'aux utilisateurs de *Utilisateurs GLPI autorisés à
+    déclencher*, pour un ticket qu'ils peuvent lire. Sinon, réponse 403 `remote_not_authorized` ou
+    `ticket_access_denied`, et rien n'est créé ;
+  - le poste ne relit que les demandes créées depuis sa propre session : jamais une signature directe, ni la demande
+    d'un collègue ou d'une autre tablette. Signature déportée coupée : `request_poll.php` répond 503
+    `remote_signature_disabled` (avant : une réponse vide) ;
+  - les deux pages du poste suivent le module *Bons de livraison*, comme la carte et la tablette. Avant : elles
+    demandaient le module *Signature à distance* (la signature par mail, une autre fonction) ; s'il était coupé, la
+    carte s'affichait, mais *Demander la signature* était refusé, avec une page d'erreur de GLPI en guise de message.
+    Maintenant : elles ne sont refusées que si le module *Bons de livraison* est coupé (403 `module_disabled`, message
+    affiché dans la carte) ou la signature déportée coupée (503 `remote_signature_disabled`) ;
+  - refus affichés en clair sous *Demander la signature*. Avant : la carte montrait la réponse brute du serveur, par
+    exemple « HTTP 403: {"ok":false,"error":"module_disabled",…} », voire une page HTML entière. Maintenant : une
+    phrase, par exemple « La signature déportée est désactivée dans la configuration du plugin Gestion (carte
+    Signature déportée). ». Chaque refus des deux pages du poste porte une phrase en français, dans `message`, ou
+    dans `error` quand il est déjà rédigé (« ID ticket manquant », « Appareil inconnu »…) ; les codes `error` et les
+    statuts HTTP ne changent pas. La réponse complète reste dans la console du navigateur (F12). Une erreur
+    inattendue ne renvoie plus son texte au navigateur : il va dans `plugin-gestion.log` ;
+  - fenêtre RP (avec RP 3.3.8). Avant : sa carte *Signature déportée* suivait les propres tests de RP, et restait
+    affichée quand le module *Bons de livraison* était coupé. Maintenant : elle suit la même règle que celle de
+    Gestion. Module coupé, la fenêtre RP ne charge plus non plus le script de Gestion, comme les pages de Gestion :
+    plus d'appel refusé (403) à `auto_associate_bl.php` à l'ouverture d'un ticket ;
+  - le compte de la tablette doit avoir *Documents à signer → Signer* pour tous les `device_*.php` (403
+    `missing_sign_right`). La tablette ne reçoit que les demandes des tickets que son compte peut lire : il lui faut
+    le droit de GLPI *Voir tous les tickets* (onglet *Assistance* du profil, ligne *Tickets*) sur l'entité du client.
+    Avant, aucun droit n'était demandé. Les autres demandes restent en attente, avec une ligne dans
+    `plugin-gestion.log`. Signer, refuser ou signer en direct pour un ticket ou un bon que le compte ne voit pas
+    répond 403 `ticket_access_denied` ou `bl_access_denied`, sans rien enregistrer ;
+  - signature déportée coupée (*Activer la signature déportée* à Non). Avant : seule la réception des demandes
+    (`device_poll_v2`) était refusée ; la tablette pouvait encore signer ou refuser une demande déjà affichée, et
+    signer en direct. Maintenant : `device_submit_v2`, `device_refuse_v2` et `device_direct_sign` répondent aussi 503
+    `remote_signature_disabled`, sans rien enregistrer, et la demande reste en attente. L'enregistrement des tablettes
+    (`device_checkin`) et l'envoi d'un scan par mail (`device_send_invoice`) ne changent pas ;
+  - appels depuis un navigateur (CORS). Avant : les `device_*` acceptaient toute origine (l'en-tête `Origin` reçu
+    était renvoyé tel quel). Maintenant : même règle que les autres points d'entrée du plugin, l'origine donnée par la
+    variable d'environnement `GLPI_API_CORS_ORIGIN`, toute origine (`*`) sans elle, et jamais les cookies du
+    navigateur ;
+  - `device_direct_sign` n'accepte plus que POST, comme `device_submit_v2` et `device_refuse_v2`. Avant : toute
+    méthode était traitée comme un POST (un GET authentifié avec un corps JSON enregistrait la signature).
+    Maintenant : 405 `method_not_allowed`, avant l'authentification et sans rien enregistrer ;
+  - GLPI 12 : `device_submit_v2`, `device_refuse_v2`, `device_direct_sign` et `device_send_invoice` ouvrent une
+    session temporaire, comme `device_poll_v2` et `device_checkin`. Avant : GLPI 12 enregistrait une connexion du
+    compte de la tablette à chaque appel ;
+  - un numéro de série de tablette de plus de 190 caractères, ou avec un caractère de contrôle, est refusé (400
+    `invalid_serial`). Avant : erreur 500, ou tablette enregistrée sous ce numéro. Une référence de signature directe
+    invalide : 400 `invalid_reference`. Le nom de la tablette est ramené à 255 caractères. Un champ envoyé en tableau
+    compte comme vide (plus d'erreur 500 ni de « Array to string conversion ») ;
+  - nom du signataire envoyé par la tablette (`device_submit_v2`, `device_direct_sign`) : avant, au-delà de 191
+    caractères, erreur 500, la demande restait en attente, et la requête complète, signature comprise, partait dans
+    `php-errors.log`. Maintenant, le nom est ramené à 191 caractères, et une adresse mail de plus de 191 caractères
+    est ignorée ;
+  - chaque refus, chaque nouvelle tablette et chaque changement de nom est noté dans `plugin-gestion.log` (WARN),
+    avec le numéro de l'utilisateur ; les valeurs reçues y sont neutralisées (200 caractères au plus, caractères de
+    contrôle remplacés par `?`).
+
+  **À vérifier avant la mise à jour** : le profil du compte de la tablette a *Documents à signer → Signer* **et**,
+  dans l'onglet *Assistance*, ligne *Tickets*, **Voir tous les tickets**, sur les entités de ses clients. Avant,
+  aucun de ces droits n'était demandé. Sans *Voir tous les tickets*, la tablette s'enregistre toujours, mais ne
+  reçoit plus aucune demande, sans message d'erreur : le poste attend 8 minutes, puis affiche « Aucune signature
+  reçue », et `plugin-gestion.log` note « non transmise à la tablette ». Vérifier aussi que les techniciens qui
+  demandent des signatures sont dans *Utilisateurs GLPI autorisés à déclencher* (*Configuration › Gestion*, carte
+  *Signature déportée*). Rien ne change pour eux : sans cela, ils ne voyaient déjà pas la carte de la tablette.
+
+  **Autres changements visibles** (signature déportée, 1.8.9) : module *Signature à distance* coupé et *Bons de
+  livraison* allumé, la signature déportée marche maintenant (le poste était refusé). *Activer la signature déportée*
+  à Non : la tablette ne peut plus ni signer, ni refuser, ni signer en direct ; une demande en cours reste en attente.
+  Si la variable d'environnement `GLPI_API_CORS_ORIGIN` est définie sur le serveur, les `device_*` n'acceptent plus
+  que cette origine, comme `bl_prepare` et `bl_sign` déjà : une tablette qui signe déjà par `bl_sign` n'est pas gênée.
+  Sans cette variable (cas habituel), rien ne change.
+- **Association automatique des BL** : elle ne se lance plus que pour un technicien, c'est-à-dire en interface
+  standard avec *Gestion → Lecture* ou *Documents à signer → Lecture*. Un ticket créé par un client (interface
+  simplifiée), par le collecteur de mails ou par une tâche automatique n'est plus associé à sa création, mais à sa
+  première ouverture par un technicien (recharger l'onglet si besoin). Le client ne lance donc plus lui-même la
+  recherche dans Sage. Un numéro de bon écrit dans le ticket est toujours rattaché, sans contrôle du client Sage :
+  le technicien vérifie que c'est bien le bon de ce client.
+- **Numéro de bon cité dans un ticket** (association automatique, et panneau qui propose de reprendre un bon pris par
+  un autre ticket) : seul un bon que le technicien voit déjà est rattaché, proposé ou repris (son ticket lisible, ou
+  à défaut son entité). Jusqu'ici, il suffisait d'écrire dans un suivi le numéro du bon d'un autre client : le bon
+  passait sur ce ticket, et la reprise le faisait même changer d'entité. Un bon que Sage connaît mais pas encore GLPI
+  est toujours rattaché comme avant.
+- **GLPI servi à la racine du site** (sans dossier dans l'adresse, `https://glpi.exemple.fr/` par exemple) : sur la
+  fiche d'un ticket et dans le planning, le script de Gestion appelait `/glpi/plugins/gestion/…`, une adresse qui
+  n'existe pas (erreur 404). Trois effets. L'ouverture d'un ticket ne rattachait aucun bon : un numéro écrit dans un
+  suivi ou une tâche ne l'était jamais (seuls ceux du titre et de la description l'étaient, à la création). C'est
+  aussi à l'ouverture que se rattachent maintenant les tickets créés par un client, par mail ou par une tâche
+  automatique (voir plus haut). Après l'ajout d'une tâche, la fenêtre de signature ne s'ouvrait pas toute seule.
+  Dans le planning, un clic sur un numéro de bon n'ouvrait pas la signature. Maintenant, le script suit l'adresse de
+  GLPI. GLPI installé dans un dossier (`/glpi`, par exemple) : rien ne change.
+- **Liens d'aperçu des PDF** (onglet du ticket, fiche d'un bon, tablette, application) : ils sont signés avec un
+  secret tiré de la clé de GLPI (`glpicrypt.key`), et non plus du chemin d'installation, qui se devinait. **Les liens
+  d'aperçu déjà envoyés ne marchent plus** : recharger la page, ou relancer la préparation sur la tablette, en donne
+  de nouveaux. Rien ne change quand `GLPI_PDF_PREVIEW_SECRET` est défini. Sans clé GLPI lisible, les aperçus par
+  lien sont refusés.
+- **PDF de Sage et recherche** : ouvrir un PDF de Sage dans GLPI, sans lien d'aperçu, demande *Gestion → Lecture* ou
+  *Documents à signer → Lecture* ; chercher un PDF (ajout d'un bon), *Gestion* en Lecture, Créer ou Mettre à jour.
+  Un numéro de bon n'accepte plus que des lettres, des chiffres, `_` et `-` (*BL206743*) : un autre est refusé, ou
+  traité comme un bon introuvable. Sans adresse de l'API Sage dans la configuration (mode *Local*), aucun appel
+  n'est fait : le numéro n'est plus pris pour un nom de serveur.
+- **Aperçu d'un PDF de Sage ouvert depuis GLPI** (sans lien d'aperçu) : le droit Gestion ne suffit plus. Il faut
+  aussi voir le bon : son ticket lisible, ou à défaut son entité, comme pour le signer. Un technicien limité à un
+  client ne peut plus ouvrir le bon d'un autre client en tapant son numéro : il reçoit une erreur 403. Comme pour la
+  signature, un bon sans ticket de l'entité racine (ajouté par la recherche rapide, par exemple) ne s'ouvre que si
+  l'entité racine est dans vos entités actives. Un bon pas encore enregistré dans GLPI (aperçu avant son ajout) ne
+  s'ouvre que pour qui peut enregistrer des bons : *Gestion → Créer* ou *Mettre à jour*, ou *Ajout de documents à
+  signer → Mettre à jour*. Chaque refus est noté dans `plugin-gestion.log`, avec sa raison. Rien ne change pour les
+  liens d'aperçu (tablette, fenêtre de signature, fiche d'un bon, application).
+- **Dans le ticket** : la liste des bons non signés demande de pouvoir lire le ticket, et en plus, pour **Lier des
+  documents**, *Ajout de documents à signer* en Lecture ou Mettre à jour ; pour la signature à l'ajout de tâche,
+  *Documents à signer* ou *Gestion* en Lecture, ou être dans *Technicien(s) autorisé(s)*. L'onglet **Signatures
+  (BL)** revérifie *Documents à signer → Lecture* et le module **Bons de livraison**, même ouvert par son adresse.
+  La carte *Signature à distance en attente* ne s'affiche qu'à qui a cet onglet ou le droit *Signature à distance*.
+- **Enregistrer les bons liés à un ticket** (bouton *Lier des documents*) : l'enregistrement demande maintenant
+  *Ajout de documents à signer → Mettre à jour* et le droit de modifier le ticket. Jusqu'ici, n'importe quel compte
+  connecté, même Self-Service, pouvait délier les bons non signés de n'importe quel ticket, puis rattacher à son
+  propre ticket le bon d'un autre client. Un bon déjà connu ne se rattache plus que s'il est accessible (son ticket
+  lisible, ou à défaut son entité) ; sinon le message dit seulement qu'il est déjà associé à un autre ticket, sans
+  en donner le numéro. Décocher un bon ne délie plus que la ligne de ce ticket : une ligne du même nom sur le ticket
+  d'un autre client (ancien doublon sans numéro de bon) était déliée aussi.
+- **Signature à distance d'un bon** : la demande ne part que pour un bon accessible (ticket lisible ou entité du bon),
+  y compris quand le bon est retrouvé par son nom.
+- **Fenêtre de signature** : elle ne propose plus les adresses ni les tâches d'un ticket que l'utilisateur ne peut pas
+  lire. Dans la liste des bons, le bouton **Signer** passait le numéro du bon à la place de celui du ticket ;
+  corrigé.
+- **Aperçu d'un PDF de Sage**, suite : un numéro suivi d'autre chose (*BL306001-x*, *bl306001_*) désigne le bon
+  BL306001, comme ailleurs dans le plugin. Il passe donc par le même contrôle d'accès que ce bon. Jusqu'ici, il
+  était traité comme un bon pas encore enregistré.
+- **Lier des documents en mode *Local*** : seul un PDF du dossier des bons (`_plugins/gestion/Documents`) est
+  accepté, comme dans la liste proposée. Un autre chemin, ou un fichier absent, est ignoré et noté dans
+  `plugin-gestion.log`. Jusqu'ici, le chemin envoyé devenait tel quel celui du document GLPI créé.
+- **Lier des documents en mode *Sage*** : le tracker lu dans le PDF de Sage est enregistré tel quel. Avant, il était
+  recopié sans précaution dans la requête d'enregistrement : une apostrophe (*PI d'EC*) donnait une erreur 500 et
+  arrêtait l'enregistrement des bons suivants, un antislash disparaissait (*C:\TEMP* devenait *C:TEMP*), et un PDF de
+  Sage piégé pouvait modifier la requête : remplir une autre colonne du bon, ou ajouter une autre ligne, avec des
+  données lues ailleurs dans la base. Le message « Tracker : … » affiché après l'ajout montre maintenant le texte du
+  PDF tel quel, sans interpréter le HTML qu'il contient. Si l'enregistrement d'un bon échoue (tracker de plus de 255
+  caractères, par exemple), le message « Erreur lors de l'ajout » s'affiche, une ligne est notée dans
+  `plugin-gestion.log` et les autres bons sont enregistrés. Avant : erreur 500.
+- **Ajouter un bon** (bouton *Ajouter*, fiche d'un nouveau bon) : l'enregistrement demande maintenant *Gestion* en
+  Créer ou Mettre à jour, comme le bouton. Jusqu'ici, n'importe quel compte connecté, même Self-Service, pouvait
+  créer un bon pour n'importe quel ticket ou client, et le marquer signé. Le ticket choisi doit être modifiable, et le
+  bon prend son entité. Sans ticket, l'entité doit être une de vos entités actives. En mode *Local*, seul un PDF du
+  dossier des bons (`_plugins/gestion/Documents`) est accepté ; un autre chemin, ou un fichier absent, est refusé et
+  noté dans `plugin-gestion.log`. Un numéro de Sage suit le format habituel (*BL206743*). Le bon n'est enregistré
+  signé que si la liste l'annonce signé, et avec *Documents à signer → Signer*. Bon déjà enregistré pour un ticket
+  ou un client que vous ne voyez pas : avant, « Document déjà existant : Gestion - ID n » (avec « (déjà signé) »
+  pour un bon signé) et le lien vers sa fiche ; maintenant, « Ce BL est déjà enregistré pour un ticket ou un client
+  auquel vous n'avez pas accès. », comme l'ajout rapide, sans numéro ni lien, et le refus est noté dans
+  `plugin-gestion.log`. Un bon que vous voyez (son ticket lisible, ou à défaut son entité) garde le message habituel.
+- **Ajout rapide d'un bon** (*Signature BL* de la liste, *Signer le BL* du bouton Scanner / Rechercher, lien BL du
+  planning) : mêmes règles que *Ajouter*. Jusqu'ici, n'importe quel compte avec *Gestion → Créer* pouvait enregistrer
+  un bon pour le ticket d'un autre client, et en mode *Local* n'importe quel chemin du serveur devenait un document
+  GLPI, rangé à la racine en récursif. Maintenant : le ticket doit être modifiable, et le bon prend son entité ; sans
+  ticket, le bon prend votre entité active (il allait à l'entité racine). Seul un PDF du dossier des bons est
+  accepté, et son document est créé dans l'entité du bon, sans récursivité. Un numéro de Sage suit le format
+  habituel. Un bon déjà enregistré pour un ticket ou un client que vous ne voyez pas n'est plus renvoyé (ni son
+  numéro, ni son ticket). Ce chemin n'enregistre jamais un bon signé. Chaque refus est noté dans `plugin-gestion.log`.
+- **Bouton Scanner / Rechercher** (accueil) : un bon déjà dans GLPI pour un ticket ou un client que vous ne voyez
+  pas n'est plus montré. Avant : à partir de son numéro, son nom, son état (*Signé*, *À signer*), le numéro de son
+  ticket et le bouton vers sa fiche ; maintenant : rien de ce bon. Si vous avez tapé son numéro complet et que rien
+  d'autre n'est trouvé, la fenêtre affiche « Ce BL est déjà enregistré pour un ticket ou un client auquel vous
+  n'avez pas accès. ». Même règle que *Ajouter* : son ticket lisible, ou à défaut son entité.
+- **Recherche des PDF** (ajout d'un bon) : en mode *Local*, la liste ne propose plus que les PDF du dossier des bons
+  (`_plugins/gestion/Documents`). Elle proposait aussi les PDF signés (*DocumentsSigned*), les sous-dossiers et les
+  fichiers temporaires, que l'ajout refuse maintenant.
+- **Bon de Sage introuvable ou illisible** à l'ajout (*Ajouter*, ajout rapide, *Lier des documents*) : un message
+  clair, « Document Sage … introuvable ou illisible », et une ligne dans `plugin-gestion.log`. Avant : erreur 500 sur
+  *Ajouter* et *Lier des documents* ; l'ajout rapide enregistrait quand même le bon, sans le nom du client.
+- **Modifier la fiche d'un bon** : l'enregistrement ne change plus que le client et le ticket. Le nouveau ticket doit
+  être modifiable, et la nouvelle entité une de vos entités actives ; sinon, erreur 403. Jusqu'ici, un envoi forgé
+  changeait aussi la signature, le document ou le PDF du bon, et pouvait viser le ticket d'un autre client.
+- **Action de masse « Modifier » de la liste des bons** (et API de GLPI) : *Signé*, *Date de signature* et *Users*
+  (le technicien de la signature) ne changent qu'avec *Documents à signer → Signer*. Avant, *Gestion → Mettre à
+  jour* suffisait pour marquer un bon signé. Sans ce droit, ces champs sont ignorés, avec un message, et le bon compte
+  en échec s'il n'y avait rien d'autre à modifier. Les autres champs (commentaire, tracker…) ne changent pas. Un
+  changement d'entité doit viser une de vos entités actives ; par l'API, un changement de ticket, un ticket que vous
+  pouvez modifier.
+- **Url du document** n'est plus proposé dans l'action de masse. Le PDF et le document d'un bon (et, par l'API, son
+  numéro, son fichier et sa source) ne changent plus que par les traitements du plugin, administrateurs compris.
+  Avant, on pouvait faire pointer son bon vers le PDF d'un autre client, puis se le renvoyer par mail.
+- **API de GLPI** : un bon ne s'ajoute plus par l'API, même pour un administrateur. Avant, un bon ajouté ainsi
+  échappait à tous les contrôles de l'ajout (fichier, numéro, client, signature). Les bons s'ajoutent par la liste
+  Gestion, le planning ou le ticket.
+- Ajout d'un bon : un champ envoyé en tableau n'écrit plus « Array to string conversion » dans `php-errors.log`.
+- **Signer un bon local** quand *Conservation du PDF non signé après la signature* est à Non : l'ancien PDF (non
+  signé, ou déjà signé si on signe de nouveau) n'est supprimé qu'une fois le nouveau PDF signé écrit. Si l'écriture
+  échoue, l'ancien PDF et son document restent en place. Avant, ils étaient déjà supprimés.
+- Profils : ouvrir l'onglet Gestion d'un autre profil ne change plus les droits de votre propre session.
+- **Mail client : domaines à ne pas proposer** (réglage de la signature à distance, commun à RP et Gestion). Avant :
+  deux domaines y étaient posés d'office à la première mise en service ; maintenant : la liste est vide, à remplir
+  avec vos domaines internes. Un réglage déjà enregistré ne change pas.
+- **Fenêtre de signature** : la fonction `isCurrentUserAuthorized()`, déclarée à chaque affichage, est retirée : deux
+  affichages dans la même requête (fenêtre de Gestion puis de RP, par exemple) pouvaient donner l'erreur « Cannot
+  redeclare ». La liste du comptoir (*Facturation comptoir*, utilisateurs autorisés) se lit comme celle de la
+  signature déportée : seuls les numéros d'utilisateur comptent. La carte *Signature déportée* ne lit plus deux
+  réglages qu'aucune installation ne crée (`enable_remote_signature`, `remote_allowed_users`) : ils valaient toujours
+  « autorisé ». Rien ne change à l'écran.
+- **Documentation API intégrée** (bouton *Voir la documentation API*) : `bl_prepare` n'annonce plus le champ `signed`
+  ni un dossier quelconque ; `ticket_id`, les droits et les refus de `bl_prepare` et des tablettes (`device_*`) y sont
+  décrits, comme dans `docs/administrateur/api.md`, avec le 503 de `device_submit_v2`, `device_refuse_v2` et
+  `device_direct_sign`, le 403 `module_disabled`, le 405 de `device_direct_sign` et la règle CORS des tablettes.
+
 ## 1.8.8 — 2026-11-30
 
 **Mise à jour** : une colonne calculée (`name` des bons). Après la copie des fichiers, cliquer « Mettre à jour » puis
@@ -148,7 +418,8 @@ rechargent le nouveau script d'eux-mêmes.
 - **Code mort retiré** : l'ancienne fenêtre de signature à l'ajout de tâche (`ajax/task_signature_form.php` et la
   première fonction `openSignatureModal()` de `scripts_gestion.js`), que rien n'appelait plus.
 - Le lien du plugin (Configuration → Plugins) mène à sa documentation.
-- **Documentation** : https://glpi-jcd.github.io/gestion/ (guides utilisateur, administrateur et développeur).
+- **Documentation** : https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_12/docs/index.md
+  (guides utilisateur, administrateur et développeur).
 
 **À faire après la mise à jour : cliquer « Mettre à jour » dans Configuration → Plugins**, puis vider le cache
 de GLPI (`php bin/console cache:clear`, en tant qu'utilisateur du serveur web).
@@ -183,7 +454,7 @@ Mêmes corrections que la 1.8.4 de GLPI 11.
 - Anciennes migrations rendues sûres : elles ajoutaient leurs colonnes en bloc dès qu'une seule manquait, et
   auraient échoué sur « Duplicate column » une fois les colonnes SharePoint supprimées.
 - Dépôt : `auth.json` (jeton de licence setasign), `.vs/` et un `composer.phar` ne sont plus suivis par git.
-- CI GitHub : syntaxe sur PHP 8.3 à 8.5, installation réelle dans GLPI 12.0.1, chargement de chaque classe,
+- CI : syntaxe sur PHP 8.3 à 8.5, installation réelle dans GLPI 12.0.1, chargement de chaque classe,
   parcours des pages et onglets, audit des dépendances.
 - **Jeton Sage qui « sautait » après une mise à jour** : il était chiffré avec une clé propre au plugin, lue en dur
   dans `<GLPI>/config/` — pas forcément le dossier de configuration de GLPI — et régénérée sans prévenir quand elle
@@ -210,9 +481,11 @@ Première version pour GLPI 12 (12.0.x). La série 1.8.x reste celle de GLPI 11.
   temporaire de `setup.php` (il aurait journalisé chaque signature comme une anomalie).
 - **API du plugin et API v3 de GLPI** : les écrans et la documentation pointent vers `/api.php/v3.0/token` (GLPI 12 ne
   sert plus la v2.2). Les endpoints de lecture (`device_poll_v2`, `device_checkin`, `bl_prepare`, `bl_tracker`,
-  `ticket_bls`) ouvrent une session temporaire, comme l'API de GLPI : GLPI 12 enregistre sinon une connexion par
-  appel dans l'historique de l'utilisateur. Les endpoints de signature gardent une session enregistrée, nécessaire à
-  la page de traitement qu'ils rejouent.
+  `ticket_bls`) ouvrent une session temporaire, comme l'API de GLPI : GLPI 12 enregistre sinon une connexion par appel
+  dans l'historique de l'utilisateur. Les endpoints de signature qui rejouent la page de traitement (`bl_sign`,
+  `combined_sign`, `bl_transport_dispatch`) gardent une session enregistrée, nécessaire à cette page. Depuis la 1.8.9,
+  les autres endpoints de la tablette (`device_submit_v2`, `device_refuse_v2`, `device_direct_sign`,
+  `device_send_invoice`) ouvrent eux aussi une session temporaire.
 - Adresse du client de l'API lue par `IPUtilities::getClientIP()` (proxys de confiance de GLPI pris en compte).
 - Documents créés par le plugin : la taille du fichier est renseignée (nouvelle colonne de GLPI 12).
 - Corrections : `front/profile.form.php` contrôlait un droit inexistant ; `view_pdf.php` renvoyait toujours vers

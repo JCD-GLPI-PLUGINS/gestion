@@ -42,7 +42,7 @@ suppression définitive) ; le `CHANGELOG.md`, l'historique de chaque version.
 | Branche | GLPI | Version | Particularités |
 |---|---|---|---|
 | `GLPI_11` | 11.0.x | 1.8.x | Branche par défaut ; ce site est publié depuis son dossier `docs/`. Jetons CSRF (y compris pour le rejeu hors ligne, en-tête `X-Glpi-Csrf-Token`, `ajax/csrf.php`) ; diagnostic CSRF temporaire dans `setup.php`. |
-| `GLPI_12` | 12.0.x | 1.9.x | Propriétés typées (`static string $rightname`) ; pas de jeton CSRF (contrôle `Sec-Fetch-Site` / `Origin`) ; pas d'`include` de `inc/includes.php` ; `htmlescape()`, exceptions HTTP ; API de GLPI v3 (`/api.php/v3.0/token`) ; sessions temporaires pour les endpoints de lecture ; taille des documents renseignée. |
+| `GLPI_12` | 12.0.x | 1.8.x | Propriétés typées (`static string $rightname`) ; pas de jeton CSRF (contrôle `Sec-Fetch-Site` / `Origin`) ; pas d'`include` de `inc/includes.php` ; `htmlescape()`, exceptions HTTP ; API de GLPI v3 (`/api.php/v3.0/token`) ; sessions temporaires pour les endpoints qui ne rejouent pas de page de GLPI (lecture, et tablettes `device_*` depuis la 1.8.9), session enregistrée pour `bl_sign`, `combined_sign` et `bl_transport_dispatch` ; taille des documents renseignée. |
 
 Toute correction se fait sur les **deux** branches. La révision des fichiers JS/CSS (`PLUGIN_GESTION_ASSETS_REV` dans
 `setup.php`) est montée à chaque modification d'un fichier de `public/js` ou `public/css` : elle force les navigateurs

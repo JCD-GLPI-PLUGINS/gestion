@@ -83,6 +83,17 @@ if (empty($auth['ok'])) {
    ]);
 }
 
+// Un droit Gestion sur les bons, comme bl_prepare.php : Gestion (Lecture, Créer ou Mettre à jour) ou Documents à
+// signer (Lecture ou Signer).
+if (!Session::haveRightsOr('plugin_gestion_survey', [READ, CREATE, UPDATE])
+    && !Session::haveRightsOr('plugin_gestion_sign', [READ, CREATE])) {
+   api_bl_tracker_end(403, [
+      'ok'      => false,
+      'error'   => 'missing_gestion_right',
+      'message' => 'Aucun droit Gestion sur les bons pour ce compte',
+   ]);
+}
+
 $input = api_bl_tracker_input();
 $raw_bl = trim((string)($input['bl'] ?? ''));
 $refresh = in_array(strtolower(trim((string)($input['refresh'] ?? '0'))), ['1', 'true', 'yes', 'on'], true);
@@ -100,27 +111,37 @@ if (!preg_match('/^[A-Z]{2,}[0-9]{4,}$/', $bl)) {
    api_bl_tracker_end(422, ['ok' => false, 'error' => 'invalid_bl_format']);
 }
 
-// 1) Tracker déjà enregistré en base (colonne `bl` = « BL202852 » ou « BL202852_CLIENT »).
-if (!$refresh) {
-   $bl_esc = $DB->escape($bl);
-   $bl_like = $DB->escape($bl . '\\_%');
-   $res = $DB->doQuery("SELECT tracker
-                        FROM `glpi_plugin_gestion_surveys`
-                        WHERE (UPPER(`bl`) = '$bl_esc'
-                               OR UPPER(`bl`) LIKE '$bl_like' ESCAPE '\\\\')
-                          AND `tracker` IS NOT NULL
-                          AND `tracker` <> ''
-                        ORDER BY `id` DESC
-                        LIMIT 1");
-   if ($res && $DB->numrows($res) === 1) {
-      $row = $DB->fetchassoc($res);
-      api_bl_tracker_end(200, [
-         'ok'      => true,
-         'bl'      => $bl,
-         'tracker' => (string)$row['tracker'],
-         'source'  => 'glpi',
+// 1) Bon déjà enregistré en base (numéro, ou colonne `bl` = « BL202852 » ou « BL202852_CLIENT ») : seulement s'il
+// est accessible au compte (ticket lisible, ou entité du bon), comme bl_prepare.php, y compris avec refresh (lecture
+// dans Sage). Sinon un numéro suffisait pour lire le tracker du bon de n'importe quel client.
+$bl_esc = $DB->escape($bl);
+$bl_like = $DB->escape($bl . '\\_%');
+$res = $DB->doQuery("SELECT id, tickets_id, entities_id, tracker
+                     FROM `glpi_plugin_gestion_surveys`
+                     WHERE `bl_number` = '$bl_esc'
+                        OR UPPER(`bl`) = '$bl_esc'
+                        OR UPPER(`bl`) LIKE '$bl_like' ESCAPE '\\\\'
+                     ORDER BY `id` DESC");
+$known_tracker = '';
+while ($res && ($row = $DB->fetchassoc($res))) {
+   if (!PluginGestionCri::canAccessBl($row)) {
+      api_bl_tracker_end(403, [
+         'ok'      => false,
+         'error'   => 'bl_access_denied',
+         'message' => 'Bon inaccessible pour ce compte (ticket ou entite)',
       ]);
    }
+   if ($known_tracker === '') {
+      $known_tracker = trim((string)($row['tracker'] ?? ''));
+   }
+}
+if (!$refresh && $known_tracker !== '') {
+   api_bl_tracker_end(200, [
+      'ok'      => true,
+      'bl'      => $bl,
+      'tracker' => $known_tracker,
+      'source'  => 'glpi',
+   ]);
 }
 
 // 2) Lecture du PDF dans Sage.

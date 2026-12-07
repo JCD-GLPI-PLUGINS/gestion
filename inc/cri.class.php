@@ -217,8 +217,8 @@ class PluginGestionCri extends CommonDBTM {
        * deux fois. On s'en abstient : le bon part seul, comme avant ce reglage.
        *
        * Le nom du fichier tranche, seule marque que le document porte apres la
-       * fusion : `BL_Rapport_T55375_...` / `BL_T55375_...` pour un fusionne,
-       * `20250829-143000_R_Ticket_55375.pdf` pour un rapport de RP. Meme
+       * fusion : `BL_Rapport_T1234_...` / `BL_T1234_...` pour un fusionne,
+       * `20250829-143000_R_Ticket_1234.pdf` pour un rapport de RP. Meme
        * convention que `pluginGestionLocalSourcePdf()` (setup.php), qui
        * distingue les deux de la meme facon.
        */
@@ -436,6 +436,59 @@ class PluginGestionCri extends CommonDBTM {
       return $h;
    }
 
+   /**
+    * Accès à un bon : le ticket lié est lisible, ou l'entité du bon est dans les entités actives.
+    * Contrôlé par les points d'entrée qui reçoivent l'id d'un bon (fenêtre de signature, signature, renvoi par mail).
+    */
+   static function canAccessBl(array $bl): bool {
+      $tickets_id = (int)($bl['tickets_id'] ?? 0);
+      if ($tickets_id > 0 && (new Ticket())->can($tickets_id, READ)) {
+         return true;
+      }
+      return Session::haveAccessToEntity((int)($bl['entities_id'] ?? 0));
+   }
+
+   /** Ligne d'un bon par son id, null s'il n'existe pas. */
+   static function getBlRow(int $id): ?array {
+      global $DB;
+      if ($id <= 0) {
+         return null;
+      }
+      $row = $DB->request([
+         'FROM'  => 'glpi_plugin_gestion_surveys',
+         'WHERE' => ['id' => $id],
+         'LIMIT' => 1,
+      ])->current();
+      return $row ?: null;
+   }
+
+   /**
+    * Droit de produire le rapport d'intervention du plugin RP (même contrôle que `$rp_allowed` de ajax/cri.php).
+    * Toujours faux sans RP : Gestion tourne seul.
+    */
+   static function canProduceRpReport(): bool {
+      if (!Plugin::isPluginActive('rp') || !class_exists('PluginRpAccess')) {
+         return false;
+      }
+      return method_exists('PluginRpAccess', 'canProduce')
+         ? PluginRpAccess::canProduce('rapport_tech')
+         : PluginRpAccess::canUse('rapport_tech');
+   }
+
+   /**
+    * Ouvrir la fenêtre de signature (ajax/cri.php) : un droit Gestion sur les bons, ou un droit RP dont les
+    * écrans y mènent (rapport d'intervention, atelier, page mobile).
+    */
+   static function canOpenSignForm(): bool {
+      if (Session::haveRight('plugin_gestion_survey', READ)
+          || Session::haveRightsOr('plugin_gestion_sign', [READ, CREATE])
+          || self::canProduceRpReport()) {
+         return true;
+      }
+      return Plugin::isPluginActive('rp') && class_exists('PluginRpAccess')
+         && (PluginRpAccess::canUse('preparation') || PluginRpAccess::canUse('mobile'));
+   }
+
    function showForm($ID, $options = []) {
       global $DB, $CFG_GLPI;
       $uniq = 'cri'.mt_rand(10000,99999);
@@ -474,14 +527,16 @@ class PluginGestionCri extends CommonDBTM {
          echo $responsiveScript;
 
       // Fonction pour générer le token temporaire (identique à view_pdf.php)
-      function generateTempTokenForPreview($doc_id, $secret_key = null) {
-          if ($secret_key === null || $secret_key === 'GLPI_PDF_SECRET_2024') {
-              $secret_key = defined('GLPI_PDF_PREVIEW_SECRET')
-                  ? GLPI_PDF_PREVIEW_SECRET
-                  : (getenv('GLPI_PDF_PREVIEW_SECRET') ?: hash('sha256', realpath(__DIR__ . '/..') . 'gestion_pdf_preview'));
-          }
-          $today = date('Y-m-d');
-          return hash('sha256', $doc_id . $today . $secret_key);
+      // Déclarée une seule fois : un second appel de showForm dans la même requête ferait « cannot redeclare ».
+      if (!function_exists('generateTempTokenForPreview')) {
+         function generateTempTokenForPreview($doc_id, $secret_key = null) {
+             if ($secret_key === null || $secret_key === 'GLPI_PDF_SECRET_2024') {
+                 // Secret unique de setup.php (vérifié par view_pdf.php) ; absent : vide, jeton refusé
+                 $secret_key = function_exists('_plugin_gestion_pdf_secret') ? (string)_plugin_gestion_pdf_secret() : '';
+             }
+             $today = date('Y-m-d');
+             return hash('sha256', $doc_id . $today . $secret_key);
+         }
       }
 
       $config     = PluginGestionConfig::getInstance();
@@ -497,6 +552,11 @@ class PluginGestionCri extends CommonDBTM {
          return;
       }
       $DOC = $DB->doQuery("SELECT * FROM `glpi_plugin_gestion_surveys` WHERE id = '$id'")->fetch_object();
+      // Bon inexistant ou hors de portée (ticket non lisible, autre entité) : rien n'est affiché.
+      if (!$DOC || !self::canAccessBl((array)$DOC)) {
+         echo "<div class='alert alert-danger'>BL introuvable.</div>";
+         return;
+      }
       $Doc_Name = $DOC->bl;
       $doc_id  = $DOC->doc_id;
       $DocUrlPreview = "";
@@ -908,46 +968,18 @@ class PluginGestionCri extends CommonDBTM {
             echo '</div>';
          echo '</div>';
 
-         function isCurrentUserAuthorized($authorized_users_string) {
-            $current_user_id = $_SESSION['glpiID'];
-            $authorized_users = json_decode($authorized_users_string, true);
-            
-            return is_array($authorized_users) && in_array($current_user_id, $authorized_users);
-         }
-            
-         // MODIFICATION DANS cri.class.php - VERSION ACTUELLE (DOCUMENT UNIQUEMENT)
-         // Remplacer la section signature déportée existante par celle-ci :
-
-         if ($config->fields['RemoteSignatureOn'] == 1 && isCurrentUserAuthorized($config->fields['RemoteSignatureUsers'])) {                 
+         // Même contrôle que les pages appelées par le bouton (create_remote_signature.php, request_poll.php).
+         // 1.8.9 : canTrigger() est la seule règle d'autorisation (la carte n'apparaît en plus qu'avec au moins une
+         // tablette active, voir $devices plus bas). Retirés : la fonction isCurrentUserAuthorized() déclarée ici (deux
+         // rendus dans la même requête : « Cannot redeclare » ; le comptoir passe par PluginGestionConfig::userInList())
+         // et la lecture des colonnes enable_remote_signature / remote_allowed_users de glpi_plugin_gestion_configs,
+         // qu'aucune installation ni mise à jour ne crée : elle valait toujours « autorisé ».
+         if (PluginGestionRemoteSign::canTrigger()) {
             // === CARTE SIGNATURE DÉPORTÉE (tablette) ===
-            
-            $can_remote = false;
+
             $devices = [];
-            // Lire la configuration directement depuis la table du plugin (si les colonnes existent)
             try {
-                  $cfgrow = [];
-                  $rescfg = $DB->doQuery("SELECT * FROM glpi_plugin_gestion_configs LIMIT 1");
-                  if ($rescfg && $DB->numrows($rescfg) > 0) {
-                     $cfgrow = $DB->fetchassoc($rescfg);
-                  }
-                  $enabled = isset($cfgrow['enable_remote_signature']) ? (int)$cfgrow['enable_remote_signature'] : 1;
-                  $allowed_users = [];
-                  if (isset($cfgrow['remote_allowed_users']) && $cfgrow['remote_allowed_users'] !== '') {
-                     $raw = $cfgrow['remote_allowed_users'];
-                     if (is_string($raw) && strlen($raw) > 0) {
-                        if ($raw[0] === '[') {
-                           $decoded = json_decode($raw, true);
-                           if (is_array($decoded)) {
-                              foreach ($decoded as $u) { $allowed_users[] = (int)$u; }
-                           }
-                        } else {
-                           foreach (preg_split('/[\s,;]+/', $raw) as $u) { if ($u !== '') $allowed_users[] = (int)$u; }
-                        }
-                     }
-                  }
-                  $uid = (int)Session::getLoginUserID();
-                  $can_remote = (bool)$enabled && (empty($allowed_users) || in_array($uid, $allowed_users, true));
-                  if ($can_remote && $DB->tableExists('glpi_plugin_gestion_devices')) {
+                  if ($DB->tableExists('glpi_plugin_gestion_devices')) {
                      // v1.7.0_alpha1 : nouveau schéma sans token
                      $resdev = $DB->doQuery(
                         "SELECT `id`, `serial`, `name`, `ip`, `last_seen`
@@ -960,7 +992,6 @@ class PluginGestionCri extends CommonDBTM {
                      }
                   }
             } catch (Throwable $e) {
-                  $can_remote = false;
                   $devices = [];
             }
             
@@ -1394,7 +1425,8 @@ class PluginGestionCri extends CommonDBTM {
          echo '</div>';
 
          // === Facturation comptoir (si activée) ===
-         if ($config->fields['CounterInvoice'] == 1 && isCurrentUserAuthorized($config->fields['CounterInvoiceUsers'])) { // NEW
+         // 1.8.9 : liste lue par PluginGestionConfig::userInList() (la fonction isCurrentUserAuthorized() est retirée)
+         if ($config->fields['CounterInvoice'] == 1 && PluginGestionConfig::userInList((string)($config->fields['CounterInvoiceUsers'] ?? ''))) { // NEW
             require_once PLUGIN_GESTION_DIR.'/front/SageApi.php';
 
             echo '<div class="form-card">';
@@ -1747,13 +1779,6 @@ class PluginGestionCri extends CommonDBTM {
          }
       }
 
-      // Helper autorisation utilisateur
-      $isUserAuthorized = function($authorized_users_string) {
-         $current_user_id = $_SESSION['glpiID'];
-         $authorized_users = json_decode($authorized_users_string, true);
-         return is_array($authorized_users) && in_array($current_user_id, $authorized_users);
-      };
-
       // --------- Section BL (HTML) ---------
       ob_start();
       ?>
@@ -2005,8 +2030,8 @@ class PluginGestionCri extends CommonDBTM {
       </div>
 
       <?php
-      // Facturation comptoir (si activée)
-      if ($config->fields['CounterInvoice'] == 1 && $isUserAuthorized($config->fields['CounterInvoiceUsers'])) {
+      // Facturation comptoir (si activée) ; 1.8.9 : même lecture de la liste que showForm (PluginGestionConfig::userInList)
+      if ($config->fields['CounterInvoice'] == 1 && PluginGestionConfig::userInList((string)($config->fields['CounterInvoiceUsers'] ?? ''))) {
          require_once PLUGIN_GESTION_DIR.'/front/SageApi.php';
          $fields = Montant($DOC->url_bl);
          $ttc = null; $ht = null;

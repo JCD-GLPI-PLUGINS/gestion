@@ -42,10 +42,48 @@ function api_prepare_end(int $status, array $payload): void
    exit;
 }
 
+/**
+ * Refus : réponse JSON habituelle de l'API ({ok: false, error, message}, message fixe), et une ligne dans
+ * plugin-gestion.log avec la valeur envoyée neutralisée (caractères de contrôle remplacés, 200 caractères au plus).
+ */
+function api_prepare_refuse(int $status, string $error, string $message, string $detail): void
+{
+   if (class_exists('PluginGestionLogger')) {
+      PluginGestionLogger::warning('api_prepare', sprintf('Préparation de bon refusée (%s), utilisateur #%d.',
+         preg_replace('/[\x00-\x1F\x7F]/', '?', mb_substr($detail, 0, 200)), (int)Session::getLoginUserID()));
+   }
+   api_prepare_end($status, ['ok' => false, 'error' => $error, 'message' => $message]);
+}
+
+/** Valeur texte d'un paramètre : un paramètre envoyé en tableau ou en objet vaut vide. */
+function api_prepare_str(array $input, string ...$keys): string
+{
+   foreach ($keys as $key) {
+      if (isset($input[$key]) && is_scalar($input[$key])) {
+         return trim((string)$input[$key]);
+      }
+   }
+   return '';
+}
+
+/**
+ * Enregistrer un bon : droit Gestion Créer ou Mettre à jour, comme l'ajout par la liste ou la fiche
+ * (ajax/quick_add_survey_form.php, front/survey.form.php).
+ */
+function api_prepare_require_save_right(string $detail): void
+{
+   if (!Session::haveRightsOr('plugin_gestion_survey', [CREATE, UPDATE])) {
+      api_prepare_refuse(403, 'missing_gestion_right', 'Droit Gestion (Creer ou Mettre a jour) requis pour enregistrer un bon', $detail);
+   }
+}
+
 function api_prepare_bool(mixed $value): bool
 {
    if (is_bool($value)) {
       return $value;
+   }
+   if (!is_scalar($value)) {
+      return false;
    }
    $txt = strtolower(trim((string)$value));
    return in_array($txt, ['1', 'true', 'yes', 'on'], true);
@@ -70,9 +108,8 @@ function api_prepare_input(): array
 
 function api_prepare_preview_url(string $doc_id, string $rootdoc): string
 {
-   $secret = defined('GLPI_PDF_PREVIEW_SECRET')
-       ? GLPI_PDF_PREVIEW_SECRET
-       : (getenv('GLPI_PDF_PREVIEW_SECRET') ?: hash('sha256', realpath(__DIR__ . '/../..') . 'gestion_pdf_preview'));
+   // Secret unique de setup.php (vérifié par view_pdf.php) ; absent : vide, jeton refusé
+   $secret = function_exists('_plugin_gestion_pdf_secret') ? (string)_plugin_gestion_pdf_secret() : '';
    $token = hash('sha256', $doc_id . date('Y-m-d') . $secret);
    return rtrim($rootdoc, '/') . '/plugins/gestion/view_pdf.php?id=' . rawurlencode($doc_id) . '&token=' . $token;
 }
@@ -309,9 +346,8 @@ function api_prepare_search_results(DBmysql $DB, PluginGestionConfig $config, st
 
 function api_prepare_quick_build_preview(string $docId, string $rootdoc): string
 {
-   $secret = defined('GLPI_PDF_PREVIEW_SECRET')
-      ? GLPI_PDF_PREVIEW_SECRET
-      : (getenv('GLPI_PDF_PREVIEW_SECRET') ?: hash('sha256', realpath(__DIR__ . '/../..') . 'gestion_pdf_preview'));
+   // Secret unique de setup.php (vérifié par view_pdf.php) ; absent : vide, jeton refusé
+   $secret = function_exists('_plugin_gestion_pdf_secret') ? (string)_plugin_gestion_pdf_secret() : '';
    $token = hash('sha256', $docId . date('Y-m-d') . $secret);
    return rtrim($rootdoc, '/') . '/plugins/gestion/view_pdf.php?id=' . rawurlencode($docId) . '&token=' . $token;
 }
@@ -350,6 +386,17 @@ function api_prepare_quick_sanitize_preview(string $url, string $rootdoc): strin
    return $url;
 }
 
+/**
+ * Préparation depuis un résultat de recherche (POST save / filename / folder, ticket_id facultatif).
+ * Mêmes règles que l'ajout rapide de la liste (ajax/quick_add_survey_form.php) :
+ * - droit Gestion Créer ou Mettre à jour ;
+ * - ticket donné : modifiable par le compte, et le bon prend son entité ; sans ticket : l'entité active du compte ;
+ * - Local : seulement un PDF du dossier des bons (_plugins/gestion/Documents), nom seul, fichier présent ;
+ * - Sage : numéro de bon seulement, document lisible, sinon rien n'est enregistré ;
+ * - jamais enregistré signé (le « signed » de l'appelant est ignoré : la signature passe par bl_sign.php) ;
+ * - bon déjà connu : renvoyé seulement s'il est accessible (ticket lisible, ou entité du bon).
+ * Les refus sortent directement (api_prepare_refuse).
+ */
 function api_prepare_from_search_selection(
    DBmysql $DB,
    PluginGestionConfig $config,
@@ -357,49 +404,73 @@ function api_prepare_from_search_selection(
    string $save,
    string $filename,
    string $folder,
-   int $signed
+   int $tickets_id
 ): array {
    $save = trim($save);
    $filename = trim($filename);
    $folder = trim($folder);
-   $signed = $signed === 1 ? 1 : 0;
+   $tickets_id = max(0, $tickets_id);
+   $localDir = '_plugins/gestion/Documents';
+
+   api_prepare_require_save_right('préparation « ' . $save . ' » ' . $folder . $filename);
 
    if ($save === '' || $filename === '' || $folder === '') {
       return ['ok' => false, 'error' => 'missing_fields'];
    }
 
+   if (strcasecmp($save, 'Sage') === 0) {
+      $save = 'Sage';
+   } elseif (strcasecmp($save, 'Local') === 0) {
+      $save = 'Local';
+   } else {
+      return ['ok' => false, 'error' => 'unknown_source'];
+   }
+
+   // Ticket donné : il doit être modifiable par le compte, et le bon prend son entité.
+   if ($tickets_id > 0) {
+      $bl_ticket = new Ticket();
+      if (!$bl_ticket->can($tickets_id, UPDATE)) {
+         api_prepare_refuse(403, 'ticket_access_denied', 'Ticket inaccessible ou non modifiable pour ce compte',
+            'ticket #' . $tickets_id . ' non modifiable');
+      }
+      $entities_id = (int)$bl_ticket->fields['entities_id'];
+   } else {
+      // Sans ticket : l'entité active du compte (jamais la racine d'office).
+      $entities_id = (int)Session::getActiveEntity();
+   }
+
    $amount_ht = null;
    $amount_ttc = null;
-   $tickets_id = 0;
-   $entities_id = 0;
    $tracker = null;
    $doc_url = '';
    $pdf_filename = $filename;
    $url_bl = '';
    $relatedInvoiceToBL = null;
 
-   if (strcasecmp($save, 'Sage') === 0) {
-      $save = 'Sage';
+   if ($save === 'Sage') {
+      // Numéro de bon Sage seulement (BL206743…), même format que SageApi.php et view_pdf.php.
+      if (!preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/D', $folder)) {
+         api_prepare_refuse(422, 'invalid_sage_number', 'Numero de bon Sage invalide', 'bon Sage « ' . $folder . ' »');
+      }
       $url_bl = $folder;
       try {
-         if (function_exists('parseDocument')) {
-            $fields = parseDocument($folder);
-            if (is_array($fields)) {
-               $base = preg_replace('/\.pdf$/i', '', $folder);
-               if (!empty($fields['client'])) {
-                  $pdf_filename = $base . '_' . str_replace(' ', '_', (string)$fields['client']);
-               } else {
-                  $pdf_filename = $base;
-               }
-               $pdf_filename = sanitizeBLFilename($pdf_filename);
-               if (!empty($fields['tracker'])) {
-                  $tracker = (string)$fields['tracker'];
-               }
-               if (!empty($fields['relatedInvoiceToBL'])) {
-                  $relatedInvoiceToBL = (string)$fields['relatedInvoiceToBL'];
-               }
-            }
-         }
+         $fields = parseDocument($folder);
+      } catch (Throwable $e) {
+         // Bon absent de Sage, Sage injoignable ou PDF illisible : rien n'est enregistré.
+         api_prepare_refuse(422, 'sage_document_unreadable', 'Document Sage introuvable ou illisible : rien n est enregistre',
+            'bon Sage « ' . $folder . ' » : ' . $e->getMessage());
+      }
+      $pdf_filename = !empty($fields['client'])
+         ? $folder . '_' . str_replace(' ', '_', (string)$fields['client'])
+         : $folder;
+      $pdf_filename = sanitizeBLFilename($pdf_filename);
+      if (!empty($fields['tracker'])) {
+         $tracker = (string)$fields['tracker'];
+      }
+      if (!empty($fields['relatedInvoiceToBL'])) {
+         $relatedInvoiceToBL = (string)$fields['relatedInvoiceToBL'];
+      }
+      try {
          if (function_exists('Montant')) {
             $m = Montant($folder);
             if (is_array($m)) {
@@ -408,17 +479,24 @@ function api_prepare_from_search_selection(
             }
          }
       } catch (Throwable $e) {
-         $pdf_filename = preg_replace('/\.pdf$/i', '', $folder);
+         // Non bloquant
       }
       // Store URL WITHOUT token — token is added dynamically when serving
       $doc_url = rtrim($rootdoc, '/') . '/plugins/gestion/view_pdf.php?id=' . rawurlencode($folder);
-   } elseif (strcasecmp($save, 'Local') === 0) {
-      $save = 'Local';
-      $url_bl = $folder;
-      $web_rel = str_replace('_plugins', '', rtrim($folder, '/') . '/' . $filename);
-      $doc_url = rtrim($rootdoc, '/') . '/files' . $web_rel;
    } else {
-      return ['ok' => false, 'error' => 'unknown_source'];
+      // Le chemin est celui que lira la signature (front/traitement.php) : seulement un PDF du dossier des bons, comme
+      // l'ajout rapide de la liste (la recherche renvoie des « \ » sous Windows). Ni « .. », ni chemin absolu, ni
+      // sous-dossier, ni dossier des bons signés.
+      $folder_norm = str_replace('\\', '/', $folder);
+      if (rtrim($folder_norm, '/') !== $localDir || strpbrk($filename, '/\\') !== false
+          || str_contains($filename, '..') || preg_match('/[\x00-\x1F\x7F]/', $filename)
+          || strtolower(pathinfo($filename, PATHINFO_EXTENSION)) !== 'pdf'
+          || !is_file(GLPI_DOC_DIR . '/' . $localDir . '/' . $filename)) {
+         api_prepare_refuse(422, 'invalid_local_path', 'Seul un PDF du dossier des bons (_plugins/gestion/Documents) peut etre prepare',
+            'bon local « ' . $folder . $filename . ' »');
+      }
+      $url_bl = $localDir . '/';
+      $doc_url = rtrim($rootdoc, '/') . '/files/gestion/Documents/' . $filename;
    }
 
    $bl_esc = $DB->escape($pdf_filename);
@@ -426,18 +504,24 @@ function api_prepare_from_search_selection(
    $bl_number = pluginGestionBlNumber($pdf_filename);
    if ($bl_number !== '') {
       $bl_number_esc = $DB->escape($bl_number);
-      $check = $DB->doQuery("SELECT id, doc_url, signed, relatedInvoiceToBL
+      $check = $DB->doQuery("SELECT id, doc_url, signed, relatedInvoiceToBL, tickets_id, entities_id
                              FROM `glpi_plugin_gestion_surveys`
                              WHERE bl_number = '$bl_number_esc'
                              LIMIT 1");
    } else {
-      $check = $DB->doQuery("SELECT id, doc_url, signed, relatedInvoiceToBL
+      $check = $DB->doQuery("SELECT id, doc_url, signed, relatedInvoiceToBL, tickets_id, entities_id
                              FROM `glpi_plugin_gestion_surveys`
                              WHERE bl = '$bl_esc'
                              LIMIT 1");
    }
    if ($check && $DB->numrows($check) === 1) {
       $row = $DB->fetchassoc($check);
+      // Bon déjà connu : seulement s'il est accessible (son ticket lisible, ou à défaut son entité). Ni son id ni
+      // son lien d'aperçu pour le bon d'un autre client.
+      if (!PluginGestionCri::canAccessBl($row)) {
+         api_prepare_refuse(403, 'bl_access_denied', 'Bon inaccessible pour ce compte (ticket ou entite)',
+            'bon « ' . $pdf_filename . ' » déjà enregistré (#' . (int)$row['id'] . ')');
+      }
       return [
          'ok'                 => true,
          'exists'             => true,
@@ -454,7 +538,6 @@ function api_prepare_from_search_selection(
 
    $tracker_sql = $tracker !== null && $tracker !== '' ? ("'" . $DB->escape($tracker) . "'") : 'NULL';
    $related_sql = $relatedInvoiceToBL !== null && $relatedInvoiceToBL !== '' ? ("'" . $DB->escape($relatedInvoiceToBL) . "'") : 'NULL';
-   $doc_date_sql = $signed === 1 ? 'NOW()' : 'NULL';
 
    $bl_number_sql = ($bl_number !== '') ? "'" . $DB->escape($bl_number) . "'" : "NULL";
    $sql = "INSERT INTO `glpi_plugin_gestion_surveys`
@@ -467,12 +550,12 @@ function api_prepare_from_search_selection(
     '" . $DB->escape($url_bl) . "',
     '" . $DB->escape($pdf_filename) . "',
     $bl_number_sql,
-    $signed,
+    0,
     0,
     '" . $DB->escape($doc_url) . "',
     '" . $DB->escape($save) . "',
     NOW(),
-    $doc_date_sql)";
+    NULL)";
 
    if (!$DB->doQuery($sql)) {
       return ['ok' => false, 'error' => 'db_insert_failed'];
@@ -501,6 +584,7 @@ function api_prepare_from_search_selection(
       'amount_ht'          => $amount_ht,
       'amount_ttc'         => $amount_ttc,
       'save'               => $save,
+      'tickets_id'         => $tickets_id,
    ];
 }
 
@@ -517,14 +601,22 @@ if (empty($auth['ok'])) {
    ]);
 }
 
+// Un droit Gestion sur les bons, quel que soit le mode : Gestion (Lecture, Créer ou Mettre à jour) ou Documents à
+// signer (Lecture ou Signer). Un compte sans aucun de ces droits n'a rien à faire ici.
+if (!Session::haveRightsOr('plugin_gestion_survey', [READ, CREATE, UPDATE])
+    && !Session::haveRightsOr('plugin_gestion_sign', [READ, CREATE])) {
+   api_prepare_refuse(403, 'missing_gestion_right', 'Aucun droit Gestion sur les bons pour ce compte', 'compte sans droit Gestion');
+}
+
 $input = api_prepare_input();
-$raw_bl = trim((string)($input['bl'] ?? ''));
-$search_query = trim((string)($input['q'] ?? $input['query'] ?? ''));
-$action = strtolower(str_replace(['-', ' '], '_', trim((string)($input['action'] ?? ''))));
-$quick_save = trim((string)($input['save'] ?? ''));
-$quick_filename = trim((string)($input['filename'] ?? ''));
-$quick_folder = trim((string)($input['folder'] ?? ''));
-$quick_signed = (int)($input['signed'] ?? 0);
+$raw_bl = api_prepare_str($input, 'bl');
+$search_query = api_prepare_str($input, 'q', 'query');
+$action = strtolower(str_replace(['-', ' '], '_', api_prepare_str($input, 'action')));
+$quick_save = api_prepare_str($input, 'save');
+$quick_filename = api_prepare_str($input, 'filename');
+$quick_folder = api_prepare_str($input, 'folder');
+// « signed » n'est plus lu : un bon n'est jamais enregistré signé à la préparation (signature par bl_sign.php).
+$quick_ticket = max(0, (int)api_prepare_str($input, 'ticket_id', 'tickets_id'));
 $include_remote_technicians = api_prepare_bool($input['include_remote_technicians'] ?? $input['with_remote_technicians'] ?? '0');
 $remote_technicians = $include_remote_technicians ? api_prepare_remote_technicians($DB, $config) : null;
 
@@ -536,6 +628,11 @@ if ($action === 'technicians') {
 }
 
 if ($raw_bl === '' && $search_query !== '') {
+   // Même droit que la recherche des PDF de la liste (ajax/ajax_search_pdf.php).
+   if (!Session::haveRightsOr('plugin_gestion_survey', [READ, CREATE, UPDATE])) {
+      api_prepare_refuse(403, 'missing_gestion_right', 'Droit Gestion (Lecture, Creer ou Mettre a jour) requis pour la recherche',
+         'recherche « ' . $search_query . ' »');
+   }
    api_prepare_end(200, [
       'ok' => true,
       'mode' => 'search',
@@ -548,7 +645,7 @@ if ($raw_bl === '' && $search_query !== '') {
 }
 
 if ($raw_bl === '' && $quick_save !== '' && $quick_filename !== '' && $quick_folder !== '') {
-   $prepared = api_prepare_from_search_selection($DB, $config, $rootdoc, $quick_save, $quick_filename, $quick_folder, $quick_signed);
+   $prepared = api_prepare_from_search_selection($DB, $config, $rootdoc, $quick_save, $quick_filename, $quick_folder, $quick_ticket);
    if ($remote_technicians !== null) {
       $prepared['remote_technicians'] = $remote_technicians;
    }
@@ -588,7 +685,7 @@ try {
 $bl_esc = $DB->escape($bl);
 $bl_like = $DB->escape($bl . '\\_%');
 
-$sql_existing = "SELECT id, bl, signed, doc_url, url_bl, save, relatedInvoiceToBL
+$sql_existing = "SELECT id, bl, signed, doc_url, url_bl, save, relatedInvoiceToBL, tickets_id, entities_id
                  FROM `glpi_plugin_gestion_surveys`
                  WHERE UPPER(`bl`) = '$bl_esc'
                     OR UPPER(`bl`) LIKE '$bl_like' ESCAPE '\\\\'
@@ -597,6 +694,12 @@ $sql_existing = "SELECT id, bl, signed, doc_url, url_bl, save, relatedInvoiceToB
 $res_existing = $DB->doQuery($sql_existing);
 if ($res_existing && $DB->numrows($res_existing) === 1) {
    $row = $DB->fetchassoc($res_existing);
+   // Bon déjà enregistré : son id et son lien d'aperçu seulement s'il est accessible (ticket lisible, ou entité du
+   // bon), comme bl_sign.php. Sinon un numéro suffisait pour obtenir l'aperçu du bon de n'importe quel client.
+   if (!PluginGestionCri::canAccessBl($row)) {
+      api_prepare_refuse(403, 'bl_access_denied', 'Bon inaccessible pour ce compte (ticket ou entite)',
+         'bon « ' . $bl . ' » déjà enregistré (#' . (int)$row['id'] . ')');
+   }
    $is_signed = (int)($row['signed'] ?? 0) === 1;
    $preview_url = api_prepare_preview_from_row($row, $rootdoc);
 
@@ -615,6 +718,11 @@ if ($res_existing && $DB->numrows($res_existing) === 1) {
       'remote_technicians' => $remote_technicians,
    ]);
 }
+
+// Bon encore inconnu de GLPI : l'enregistrer demande le droit Gestion Créer ou Mettre à jour, et il est rangé dans
+// l'entité active du compte (jamais la racine d'office).
+api_prepare_require_save_right('bon « ' . $bl . ' » à enregistrer');
+$new_entities_id = (int)Session::getActiveEntity();
 
 $http_status = null;
 $exists = function_exists('documentExiste') ? documentExiste($bl, $http_status) : false;
@@ -656,7 +764,7 @@ $bl_number_ins_sql = ($bl_number_ins !== '') ? "'" . $DB->escape($bl_number_ins)
 $sql_insert = "INSERT INTO `glpi_plugin_gestion_surveys`
 (`tickets_id`, `entities_id`, `tracker`, `relatedInvoiceToBL`, `url_bl`, `bl`, `bl_number`, `signed`, `doc_id`, `doc_url`, `save`, `date_creation`, `doc_date`)
 VALUES
-(0, 0, $tracker_sql, $related_sql, '" . $DB->escape($bl) . "', '" . $DB->escape($pdf_filename) . "', $bl_number_ins_sql, 0, 0, '" . $DB->escape($doc_url_db) . "', 'Sage', NOW(), NULL)";
+(0, $new_entities_id, $tracker_sql, $related_sql, '" . $DB->escape($bl) . "', '" . $DB->escape($pdf_filename) . "', $bl_number_ins_sql, 0, 0, '" . $DB->escape($doc_url_db) . "', 'Sage', NOW(), NULL)";
 
 if (!$DB->doQuery($sql_insert)) {
    api_prepare_end(500, ['ok' => false, 'error' => 'db_insert_failed']);

@@ -109,9 +109,29 @@ if (empty($auth['ok'])) {
    ]);
 }
 
+// Un droit Gestion sur les bons, comme bl_prepare.php : Gestion (Lecture, Créer ou Mettre à jour) ou Documents à
+// signer (Lecture ou Signer).
+if (!Session::haveRightsOr('plugin_gestion_survey', [READ, CREATE, UPDATE])
+    && !Session::haveRightsOr('plugin_gestion_sign', [READ, CREATE])) {
+   api_ticket_bls_end(403, [
+      'ok'      => false,
+      'error'   => 'missing_gestion_right',
+      'message' => 'Aucun droit Gestion sur les bons pour ce compte',
+   ]);
+}
+
 $ticket_id = api_ticket_bls_input_ticket_id();
 if ($ticket_id <= 0) {
    api_ticket_bls_end(422, ['ok' => false, 'error' => 'missing_ticket_id']);
+}
+// Le ticket doit être lisible par le compte : sinon n'importe quel compte de l'API obtenait les bons et les liens
+// d'aperçu (signés) de n'importe quel ticket. Ticket lisible : ses bons le sont aussi (PluginGestionCri::canAccessBl).
+if (!(new Ticket())->can($ticket_id, READ)) {
+   api_ticket_bls_end(403, [
+      'ok'      => false,
+      'error'   => 'ticket_access_denied',
+      'message' => 'Ticket inaccessible pour ce compte',
+   ]);
 }
 
 $sql = "SELECT id, bl, signed, doc_url, doc_date, date_creation

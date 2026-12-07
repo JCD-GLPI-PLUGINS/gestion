@@ -23,12 +23,18 @@
  *       }
  *
  * Errors :
- *   400 { ok:false, error:"missing_serial" }
- *   403 { ok:false, error:"device_unknown|device_banned" }
+ *   400 { ok:false, error:"missing_serial|invalid_serial" }
+ *   403 { ok:false, error:"device_unknown|device_banned|missing_sign_right" }
  *   429 { ok:false, error:"rate_limited" }
  *   503 { ok:false, error:"remote_signature_disabled" }
  *
  * NOTE: Base Description / Info n'est jamais inclus dans la réponse.
+ *
+ * 1.8.9 : le compte doit avoir « Documents à signer → Signer » ; seule une demande dont il peut lire le ticket
+ * lui est transmise (les autres restent en attente, notées une fois dans plugin-gestion.log).
+ * 1.8.9 : CORS comme les autres points d'entrée du plugin (bl_prepare.php…) : origine autorisée = variable
+ * d'environnement GLPI_API_CORS_ORIGIN, « * » par défaut (PluginGestionApiAuth::sendCorsHeaders) ; l'origine
+ * reçue n'est plus renvoyée telle quelle.
  *
  * @package PluginGestion
  * @since   1.7.0_alpha1
@@ -41,22 +47,14 @@ define('NOHEADER',       1);
 define('NOTOKENRENEWAL', 1);
 
 require_once PLUGIN_GESTION_DIR . '/inc/apiauth.class.php';
+require_once PLUGIN_GESTION_DIR . '/inc/remotesign.class.php';
 PluginGestionApiAuth::requireBlModule(); // module « Bons de livraison » coupé : refus
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
 // ─── CORS ────────────────────────────────────────────────────────────────────
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '') {
-    header('Access-Control-Allow-Origin: ' . $origin);
-    header('Access-Control-Allow-Methods: GET, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, App-Token, Session-Token, User-Token, X-App-Token, X-Device-Serial, Glpi-Entity, Glpi-Entity-Recursive, Glpi-Profile');
-}
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
-}
+PluginGestionApiAuth::sendCorsHeaders('GET, OPTIONS');
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function dp_jexit(int $code, array $payload): never
@@ -94,6 +92,12 @@ if (empty($auth['ok'])) {
     );
 }
 
+// ─── Compte de la tablette : « Documents à signer → Signer » (1.8.9) ─────────
+$denied = PluginGestionRemoteSign::deviceAccountDenied('device_poll_v2');
+if ($denied !== null) {
+    dp_jexit(403, $denied);
+}
+
 // ─── Feature flag ─────────────────────────────────────────────────────────────
 global $DB, $CFG_GLPI;
 $config = PluginGestionConfig::getInstance();
@@ -113,6 +117,9 @@ $clientIp  = dp_client_ip();
 
 if ($serial === '') {
     dp_jexit(400, ['ok' => false, 'error' => 'missing_serial']);
+}
+if (!PluginGestionRemoteSign::validSerial($serial)) {
+    dp_jexit(400, PluginGestionRemoteSign::refuse('device_poll_v2', 'invalid_serial', 'n° de série ' . $serial));
 }
 
 // ─── Rate limiting : max 1 poll / 3s par serial ──────────────────────────────
@@ -158,15 +165,26 @@ $sql = "SELECT `id`, `tickets_id`, `status`, `parameters`, `date_creation`
         WHERE `device_serial` = '" . $esc($serial) . "'
           AND `status` = 'pending'
         ORDER BY `id` DESC
-        LIMIT 1";
+        LIMIT 20";
 
 $reqRes = $DB->doQuery($sql);
 
-if (!$reqRes || $DB->numrows($reqRes) === 0) {
-    dp_jexit(200, ['ok' => true, 'pending' => false]);
+// 1.8.9 : la plus récente des demandes dont le compte de la tablette peut lire le ticket. Les autres ne lui sont
+// pas transmises (paramètres du ticket et du client compris) ; chacune est notée une fois dans plugin-gestion.log.
+$row = null;
+if ($reqRes) {
+    while ($candidate = $DB->fetchassoc($reqRes)) {
+        if (PluginGestionRemoteSign::canReadTicket((int)$candidate['tickets_id'])) {
+            $row = $candidate;
+            break;
+        }
+        PluginGestionRemoteSign::noteHiddenRequest((int)$candidate['id'], (int)$candidate['tickets_id'], $serial);
+    }
 }
 
-$row = $DB->fetchassoc($reqRes);
+if ($row === null) {
+    dp_jexit(200, ['ok' => true, 'pending' => false]);
+}
 
 // Décoder les paramètres JSON
 // NOTE: Base Description / Info jamais inclus

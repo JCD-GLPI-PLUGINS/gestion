@@ -278,8 +278,11 @@ class PluginGestionProfile extends Profile {
             $myright['rights']      = $value;
             $profileRight->add($myright);
 
-            //Add right to the current session
-            $_SESSION['glpiactiveprofile'][$right] = $value;
+            // Session : seulement si c'est le profil actif. Ouvrir l'onglet Gestion
+            // d'un autre profil ne doit pas changer mes propres droits.
+            if ((int)($_SESSION['glpiactiveprofile']['id'] ?? 0) === (int)$profiles_id) {
+               $_SESSION['glpiactiveprofile'][$right] = $value;
+            }
          }
       }
    }

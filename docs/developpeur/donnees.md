@@ -13,8 +13,8 @@ nav_order: 2
 | `glpi_plugin_gestion_surveys` | Un bon : `tickets_id`, `entities_id`, `bl` (nom du fichier, sert de titre), `name` (colonne calculée sur `bl`, lue par les listes natives de GLPI), `bl_number` (unique, `BL`/`BC` + chiffres), source `save` (`Local`, `Sage`), `url_bl`, `signed`, `users_id` (technicien), `users_ext` (signataire), `doc_id` / `doc_url` / `doc_date` (PDF signé), `tracker`, `relatedInvoiceToBL`, `paid` (comptoir), `comment`, `completion_type`, champs de l'envoi par transporteur (`transport_*`), `zendoc_sent_at`. |
 | `glpi_plugin_gestion_configs` | Une ligne : toute la configuration (carte *Gestion*, positions, Sage, comptoir, signature déportée, tâche, planning). `SageToken` est chiffré avec la clé de GLPI. |
 | `glpi_plugin_gestion_configsfolder` | Dossiers de destination : `folder_name`, `params` (2 ou 3 : archivage local des PDF signés). |
-| `glpi_plugin_gestion_devices` | Tablettes : `serial`, `name`, `ip`, `last_seen`, `status` (`active`, `banned`). |
-| `glpi_plugin_gestion_remote_sign_requests` | Demandes de signature sur tablette : `tickets_id`, `device_serial`, `parameters`, `status`, `signature_base64`, `signer_name`, `signer_email`. |
+| `glpi_plugin_gestion_devices` | Tablettes : `serial` (190 caractères au plus, sans caractère de contrôle), `name` (255), `ip`, `last_seen`, `status` (`active`, `banned`). Une tablette inconnue est ajoutée par `device_checkin.php`, avec une ligne WARN dans `plugin-gestion.log`. |
+| `glpi_plugin_gestion_remote_sign_requests` | Demandes de signature sur tablette : `tickets_id`, `device_serial`, `parameters`, `status`, `signature_base64`, `signer_name`, `signer_email`. Les signatures directes de la tablette (`device_direct_sign.php`) y sont écrites en `done` et ne sont relues par aucun écran. Le poste retrouve ses demandes par leur id, retenu dans sa session (`PluginGestionRemoteSign`). L'événement MariaDB du plugin efface les demandes de plus d'un jour. |
 | `glpi_plugin_gestion_offline_queue` | Garde des rejeux hors ligne : `uid`, `tickets_id`, `users_id`, `state`, dates, `documents_id`, `attempts`, `message`. |
 | `glpi_plugin_gestion_userprefs` | Préférences des boutons flottants par utilisateur : `fab_home`, `fab_ticket`, `fab_home_tabs`. |
 | `glpi_plugin_gestion_proofs` | Une preuve par bon signé : référence (`BL-AAAA-NNNNNN`), ticket, bon (`items_id`) et document GLPI, signataire, mode (`onsite`, `app`, `remote`), technicien, adresse IP et appareil, empreintes SHA-256 (bon d'origine, PDF signé, image de la signature), sceau, image de la signature, date de purge (10 ans). |
@@ -43,6 +43,16 @@ Le plugin utilise aussi `glpi_documents` (PDF signés, originaux du dossier loca
 par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (gabarit *Gestion Mail PDF*) et
 `glpi_queuednotifications` (mails sans pièce jointe).
 
+Entité des documents GLPI : le PDF d'un bon signé (`traitement.php`, aussi repris par le PDF combiné rapport + bon ;
+`traitement_combined_multi.php`) et celui d'un bon ajouté en mode *Local* (`survey.form.php`, `ticket.form.php`,
+`ajax/quick_add_survey_form.php`) sont créés dans l'entité du ticket, à défaut celle du bon, avec `is_recursive = 0`.
+Un bon sans ticket ajouté par `ajax/quick_add_survey_form.php` prend l'entité envoyée si elle est active, sinon
+l'entité active de l'utilisateur. La migration `install/update_188_189.php`,
+appelée à chaque installation ou mise à jour, déplace les documents désignés par un `doc_id` et encore en
+entité 0 récursive vers l'entité du ticket (à défaut celle du bon), sans récursivité. Un document désigné par des
+bons de plusieurs entités reste en place et est écrit dans `plugin-gestion.log`. Idempotente : aucune table ni aucun
+réglage n'est recréé.
+
 ## Fichiers
 
 Tout est sous `files/_plugins/gestion/` (`GLPI_PLUGIN_DOC_DIR`) :
@@ -60,10 +70,10 @@ dans `setup.php`) : GLPI ignore ce champ à l'ajout, et le document pointerait v
 
 | Droit | Valeurs |
 |---|---|
-| `plugin_gestion_add` | `READ` (section des documents liés), `UPDATE` (*Lier des documents*) |
-| `plugin_gestion_sign` | `READ` (onglet du ticket), `CREATE` (signer), `PURGE` (suppression) |
+| `plugin_gestion_add` | `READ` (section des documents liés, `charger_dropdown.php`), `UPDATE` (*Lier des documents*) |
+| `plugin_gestion_sign` | `READ` (onglet du ticket, aperçu en session, association automatique), `CREATE` (signer, y compris par l'API, et départ par transporteur), `PURGE` (suppression) |
 | `plugin_gestion` | `READ` — vérifié nulle part aujourd'hui |
-| `plugin_gestion_survey` | `READ` (menu, liste), `UPDATE`, `CREATE` (*Ajouter*, *Signature BL*), `PURGE` |
+| `plugin_gestion_survey` | `READ` (menu, liste, aperçu en session, recherche des PDF, association automatique), `UPDATE`, `CREATE` (*Ajouter*, *Signature BL*), `PURGE` |
 | `plugin_gestion_boutons` | `READ` (bouton d'accueil), `UPDATE` (bouton des tickets) |
 | `plugin_gestion_esign` | `READ` (suivre les demandes), `CREATE` (envoyer, relancer, annuler depuis le ticket), `UPDATE` (relancer et annuler en masse), `PURGE` (supprimer depuis la liste) |
 

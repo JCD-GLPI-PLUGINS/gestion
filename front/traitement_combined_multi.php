@@ -59,6 +59,21 @@ if ($ticket_id <= 0 || empty($bl_ids)) {
 }
 
 /*
+ * Contrôle d'accès (hors rejeu d'une signature à distance) : le ticket doit être lisible (seuls ses bons sont
+ * retenus plus bas), et il faut le droit « Signature BL » (Créer), celui du bouton du formulaire « BL seuls » ;
+ * avec le rapport, le droit de produire le rapport d'intervention suffit aussi, comme pour ouvrir ce formulaire
+ * (ajax/cri.php). Une demande à distance relève du droit « Signature à distance », vérifié par PluginGestionProof.
+ */
+if (empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])) {
+   $gestion_remote   = class_exists('PluginGestionProof') && PluginGestionProof::remoteAsked();
+   $gestion_can_sign = Session::haveRight('plugin_gestion_sign', CREATE)
+      || (empty($_POST['bl_only']) && PluginGestionCri::canProduceRpReport());
+   if (!(new Ticket())->can($ticket_id, READ) || (!$gestion_remote && !$gestion_can_sign)) {
+      throw new \Glpi\Exception\Http\AccessDeniedHttpException();
+   }
+}
+
+/*
  * Signature différée : ne pas produire DEUX FOIS le même envoi.
  *
  * Ce fichier est un point d'ENTRÉE : il inclut le générateur du plugin RP, qui
@@ -495,6 +510,13 @@ try {
       throw new RuntimeException("Impossible d'écrire le PDF fusionné dans : $destPath");
    }
    $merged_url_bl = "_plugins/gestion/" . $folderPath . '/';
+   // Le PDF fusionné (bons, et rapport le cas échéant) vit dans l'entité du ticket — à défaut celle du
+   // premier bon — et jamais récursif : en racine récursive, tout profil ayant le droit Documents le voyait.
+   $merged_entity = $entity_id;
+   $merged_ticket = new Ticket();
+   if ($merged_ticket->getFromDB($ticket_id)) {
+      $merged_entity = (int)$merged_ticket->fields['entities_id'];
+   }
    $doc = new Document();
    $input = [
       'name'        => addslashes($mergedName),
@@ -502,9 +524,9 @@ try {
       'filepath'    => addslashes($merged_url_bl . $mergedName),
       'mime'        => 'application/pdf',
       'users_id'    => $tech_id,
-      'entities_id' => 0,
+      'entities_id' => $merged_entity,
       'tickets_id'  => 0,
-      'is_recursive'=> 1,
+      'is_recursive'=> 0,
    ];
    $merged_doc_id  = (int)$doc->add($input);
    if ($merged_doc_id) {

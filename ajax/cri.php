@@ -148,16 +148,29 @@ switch ($action) {
       $bl_row = null;
       if ($bl_id > 0) {
          $bl_row = $DB->request([
-            'SELECT' => ['id', 'tickets_id', 'signed', 'bl'],
+            'SELECT' => ['id', 'tickets_id', 'entities_id', 'signed', 'bl'],
             'FROM'   => 'glpi_plugin_gestion_surveys',
             'WHERE'  => ['id' => $bl_id],
             'LIMIT'  => 1,
          ])->current();
       }
 
+      // Droit d'ouvrir la fenêtre, et accès au bon demandé (ticket lisible ou entité du bon).
+      if (!PluginGestionCri::canOpenSignForm()
+          || ($bl_row && !PluginGestionCri::canAccessBl($bl_row))) {
+         http_response_code(403);
+         echo "<div class='alert alert-danger'>" . __('Accès refusé.', 'gestion') . "</div>";
+         break;
+      }
+
       $ticket_id = $bl_row ? (int)$bl_row['tickets_id'] : 0;
       $is_signed = $bl_row ? ((int)$bl_row['signed'] === 1) : false;
       $job       = $ticket_id > 0 ? $ticket_id : (int)($params['job'] ?? 0);
+      // Le ticket n'est repris que s'il est lisible : celui transmis par l'écran (bon sans ticket), comme celui du
+      // bon quand l'accès ne passe que par l'entité du bon (showForm proposerait ses adresses client et ses tâches).
+      if ($job > 0 && !(new Ticket())->can($job, READ)) {
+         $job = 0;
+      }
       $rp_active = Plugin::isPluginActive('rp')
                    && class_exists('PluginRpCri')
                    && class_exists('PluginRpConfig');
@@ -539,6 +552,12 @@ switch ($action) {
          $survey = new PluginGestionSurvey();
          if (!$survey->getFromDB($survey_id)) {
             throw new RuntimeException("Enregistrement introuvable.");
+         }
+         // Même accès au bon que la fenêtre de signature : ticket lisible ou entité du bon.
+         if (!PluginGestionCri::canAccessBl($survey->fields)) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'message' => "Acces refuse."]);
+            break;
          }
 
          $mailer     = new PluginGestionMail();

@@ -11,7 +11,7 @@ nav_order: 1
 | Composant | GLPI 11 (branche `GLPI_11`) | GLPI 12 (branche `GLPI_12`) |
 |---|---|---|
 | GLPI | 11.0.x | 12.0.x |
-| Version du plugin | 1.8.x | 1.9.x |
+| Version du plugin | 1.8.x | 1.8.x (même numéro que pour GLPI 11) |
 | PHP | 8.2 ou plus | 8.3 ou plus |
 | Bibliothèques PDF | Fournies dans `vendor/` (FPDF, FPDI, pdfparser) | idem |
 | Facultatif | Plugin **RP** (rapports d'intervention, signature combinée), API Sage locale, applications mobiles et tablettes | idem |
@@ -34,7 +34,7 @@ Remplacer le dossier `plugins/gestion/` par la nouvelle version, puis **Configur
 **Activer**. Videz ensuite le cache de GLPI :
 
 ```bash
-cd /var/www/html/glpi11   # ou glpi12
+cd /var/www/glpi   # dossier de GLPI
 sudo -u www-data php bin/console cache:clear
 ```
 

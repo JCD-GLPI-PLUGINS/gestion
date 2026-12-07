@@ -11,12 +11,32 @@ nav_order: 6
 **Je ne vois pas l'onglet Signatures (BL) dans le ticket.**
 Votre profil n'a pas le droit **Documents à signer → Lecture**. Demandez-le à votre administrateur.
 
+**La fenêtre de signature affiche « Accès refusé ».**
+Vous ne pouvez pas lire le ticket de ce bon, et vous n'avez pas accès à son entité. Pour valider, il faut aussi le
+droit **Documents à signer → Signer** ; pour signer avec le rapport d'intervention, le droit de produire ce rapport
+suffit. Voyez avec votre administrateur.
+
+**Le bon écrit dans le ticket n'a pas été rattaché tout seul.**
+Quand le client crée le ticket (ou l'envoie par mail), le bon est rattaché à la première ouverture du ticket par un
+technicien. Rechargez l'onglet **Signatures (BL)**.
+
+**L'aperçu d'un bon ne s'ouvre plus.**
+Le lien d'aperçu a une durée limitée, et ceux créés avant la version 1.8.9 ne marchent plus.
+Rechargez la page : un nouveau lien est créé.
+
 **Le bon n'est pas trouvé quand je tape son numéro.**
-Tapez au moins deux caractères. Le bon doit être dans Sage (si la recherche Sage est activée) ou déjà déposé dans le
-dossier du serveur. S'il vient d'être créé dans Sage, réessayez dans quelques minutes.
+Tapez au moins deux caractères. Le bon doit être dans Sage (si la recherche Sage est activée) ou déposé dans le
+dossier des bons du serveur (`Documents`), pas dans un sous-dossier. Depuis la version 1.8.9, les PDF déjà signés ne
+sont plus proposés. S'il vient d'être créé dans Sage, réessayez dans quelques minutes.
 
 **« Document déjà existant » quand j'ajoute un bon.**
-Ce bon est déjà rattaché à un ticket : le message donne le lien vers sa fiche. Un bon ne se rattache qu'une fois.
+Ce bon est déjà enregistré, avec ou sans ticket : le message donne le lien vers sa fiche. Un bon ne s'enregistre
+qu'une fois.
+
+**« Ce BL est déjà enregistré pour un ticket ou un client auquel vous n'avez pas accès. »**
+En ajoutant un bon (*Ajouter*, *Signature BL*) ou en le cherchant avec le bouton **Scanner / Rechercher** : ce bon
+est déjà dans GLPI, pour un ticket ou un client que vous ne voyez pas. GLPI n'en donne ni la fiche ni le lien.
+Voyez avec votre administrateur.
 
 **Je ne trouve pas le choix « Signature BL ».**
 Il n'est proposé que lorsque le rapport d'intervention est déjà signé et que le ticket n'a pas changé depuis. Sinon,

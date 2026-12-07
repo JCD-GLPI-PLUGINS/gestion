@@ -37,13 +37,13 @@ Les réglages de la signature à distance, au milieu de la carte, sont décrits 
 | **Mode d'envoi mail au client (Rapport + BL)** | Pour la signature d'**un** bon avec le rapport : un seul mail avec un PDF fusionné, ou deux mails séparés. Une signature **groupée** (plusieurs bons + rapport) part toujours en un seul mail. |
 | **Joindre le rapport signé lors d'une signature « BL seul »** | Oui : le rapport déjà signé est ajouté au PDF du bon, sans être refait ni resigné. |
 | **Signature sur ticket sans tâche (rapport impossible)** | Avec le plugin RP, quand le ticket n'a aucune tâche : afficher un message et un bouton **Signer le BL seul**, ou bloquer en exigeant une tâche. |
-| **Association automatique des BL aux tickets** | Oui : les numéros **BL + 6 chiffres** écrits dans un ticket sont rattachés tout seuls, à la création et à l'ouverture du ticket (bons de Sage). |
+| **Association automatique des BL aux tickets** | Oui : les numéros **BL + 6 chiffres** écrits dans un ticket sont rattachés tout seuls, à la création et à l'ouverture du ticket (bons de Sage). Seulement par un technicien : interface standard et *Gestion* ou *Documents à signer* en Lecture. Un ticket créé par un client, par mail ou par une tâche automatique est associé à sa première ouverture par un technicien. Le client Sage du bon n'est pas comparé à l'entité du ticket. Un bon déjà enregistré n'est rattaché que s'il n'a pas de ticket et qu'il est visible du technicien (son entité). |
 | **Gabarit : Modèle de notifications** | Le gabarit GLPI du mail au client (*Gestion Mail PDF*, créé à l'installation, modifiable dans Configuration → Notifications → Modèles de notifications). |
 | **Enregistrement dans ZenDoc par mail** | Adresse qui reçoit une copie de chaque PDF signé (archivage). Vide : rien. |
 | **Envoi facture par mail** | Destinataires des documents scannés depuis la tablette. Plusieurs adresses séparées par une virgule, un point-virgule ou une espace : la première en destinataire, les autres en copie. |
 | **Conservation du PDF non signé après la signature** | Non : après la signature d'un bon **seul** venu du dossier local, l'original non signé et son document GLPI sont supprimés. La signature groupée (plusieurs bons, ou bons + rapport) garde toujours l'original. |
 | **Autoriser la connexion à Sage local** | Oui : affiche la carte **Connexion Sage Local** (adresse de l'API, jeton, recherche des documents dans Sage). |
-| **Recherche de documents dans le dossier local GLPI** | Activé : la recherche des bons parcourt aussi `files/_plugins/gestion/` du serveur. |
+| **Recherche de documents dans le dossier local GLPI** | Activé : la recherche des bons (*Ajouter*, *Signature BL*, planning) propose aussi les PDF du dossier des bons du serveur, `files/_plugins/gestion/Documents/`, sans ses sous-dossiers. La recherche de l'API (`bl_prepare.php?q=`) parcourt encore tout `files/_plugins/gestion/` ; un bon trouvé hors de `Documents` y est ensuite refusé à la préparation (`invalid_local_path`). |
 | **API application tierce** | État des API de GLPI (High-Level, legacy) et lien vers la documentation des API du plugin : voir [API et applications](api.md). |
 
 ### Connexion à Sage
@@ -62,7 +62,7 @@ modules**.
 | **Signature à distance : validité du lien (jours)** | Durée de validité du lien envoyé au client (7 d'origine). Passé ce délai, la demande est marquée *Expirée*. |
 | **Signature à distance : nombre de relances automatiques** | Nombre de relances par e-mail tant que le client n'a ni signé ni refusé (2 d'origine ; 0 : aucune). |
 | **Signature à distance : relance tous les (jours)** | Jours entre deux relances (2 d'origine) ; la première part après ce même délai. |
-| **Mail client : domaines à ne pas proposer** | Vos domaines internes, séparés par une virgule (`exemple.fr, autre-societe.fr`). Leurs adresses ne sont jamais proposées dans **Mail client** ; une adresse se saisit toujours à la main. |
+| **Mail client : domaines à ne pas proposer** | Vos domaines internes, séparés par une virgule (`exemple.fr, autre-societe.fr`). Leurs adresses ne sont jamais proposées dans **Mail client** ; une adresse se saisit toujours à la main. Vide à l'installation. |
 | **Signature à distance : mail de demande de signature** | Le modèle de notification GLPI du mail qui porte le lien de signature (et des relances). |
 | **Signature à distance : mail du code de validation** | Le modèle du mail qui porte le code à 6 chiffres. |
 
@@ -130,6 +130,9 @@ Les PDF signés sont rangés sous `files/_plugins/gestion/`, en `<dossier>/<clie
 lettres, sans accent : *janvier*, *fevrier*…). Le dossier est `DocumentsSigned`, sauf si un autre est déclaré dans la
 carte **Dossiers d'enregistrement du Site** avec le rôle *Dossier de destination (Dépôt local)*. Cette carte n'apparaît
 qu'une fois la connexion à Sage configurée (jeton enregistré).
+
+Dans GLPI, le PDF signé devient un **document** de l'entité du ticket (celle du bon s'il n'a pas de ticket), sans
+récursivité : seuls les profils qui ont accès à cette entité le voient. Voir [Droits](droits.md).
 
 Si le dossier du mois ne peut pas être créé, la signature s'arrête avec un message **avant** de marquer le bon signé :
 le technicien recommence, plutôt que de laisser un bon « signé » sans fichier.
