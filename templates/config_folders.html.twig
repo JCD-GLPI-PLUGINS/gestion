@@ -1,0 +1,49 @@
+{% import 'components/form/fields_macros.html.twig' as fields %}
+
+<div class="table-responsive">
+   <table class="table table-sm align-middle" id="foldersTable">
+      <thead>
+         <tr>
+            <th scope="col" class="w-50">{{ __('Nom du dossier', 'gestion') }}</th>
+            <th scope="col" class="w-50">{{ __('Action', 'gestion') }}</th>
+            <th scope="col"></th>
+         </tr>
+      </thead>
+      <tbody>
+         {% for folder in folders %}
+            {% set key = 'folders[' ~ folder.id ~ ']' %}
+            <tr data-id="{{ folder.id }}">
+               <td>
+                  {{ fields.textField(key ~ '[folder_name]', folder.folder_name ?? '', '', {
+                     id: 'gestion-folder-' ~ folder.id,
+                     include_field: false,
+                     additional_attributes: {
+                        placeholder: __('Ex : Dossiers clients', 'gestion'),
+                        'aria-label': __('Nom du dossier', 'gestion'),
+                     },
+                  }) }}
+               </td>
+               <td>
+                  {{ fields.dropdownArrayField(key ~ '[params]', folder.params ?? 8, actions, '', {
+                     include_field: false,
+                     class: 'form-select folder-select',
+                     aria_label: __('Action', 'gestion'),
+                  }) }}
+               </td>
+               <td class="text-end">
+                  <button type="button" class="btn btn-outline-danger btn-sm folder-del-row" title="{{ __('Supprimer') }}">
+                     <i class="ti ti-trash" aria-hidden="true"></i>
+                  </button>
+                  {{ fields.hiddenField(key ~ '[_delete]', 0) }}
+               </td>
+            </tr>
+         {% endfor %}
+      </tbody>
+   </table>
+</div>
+
+<button type="button" class="btn btn-outline-secondary" id="folderAddRow">
+   <i class="ti ti-plus" aria-hidden="true"></i> {{ __('Ajouter un dossier', 'gestion') }}
+</button>
+
+{{ fields.hiddenField('save_folders', 1) }}

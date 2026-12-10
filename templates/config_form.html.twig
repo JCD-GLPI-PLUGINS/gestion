@@ -1,0 +1,44 @@
+{% import 'components/form/fields_macros.html.twig' as fields %}
+
+<form id="main-form" name="asset_form" method="post" action="{{ form_action }}"
+      enctype="multipart/form-data" data-submit-once>
+   {% if plugin_csrf_token is defined %}
+      {{ fields.csrfField() }}
+      {{ fields.hiddenField('plugin_gestion_csrf_token', plugin_csrf_token) }}
+   {% endif %}
+   {% if _request['_in_modal']|default(false) == '1' %}
+      {{ fields.hiddenField('_in_modal', 1) }}
+      {{ fields.hiddenField('_no_message_link', 1) }}
+   {% endif %}
+
+   {% set item_id = item.fields['id'] ?? -1 %}
+   {% if not item.isNewID(item_id) %}
+      {{ fields.hiddenField('id', item_id) }}
+      {% if item.isField('date_mod') %}
+         {{ fields.hiddenField('_read_date_mod', item.fields['date_mod']) }}
+      {% endif %}
+   {% endif %}
+
+   <div id="mainformtable">
+      {{ call_plugin_hook(constant('Glpi\\Plugin\\Hooks::PRE_ITEM_FORM'), {
+         item: item,
+         options: {
+            target: form_action,
+            colspan: 4,
+            withtemplate: '',
+            formoptions: '',
+            canedit: true,
+            formtitle: null,
+            no_header: false,
+            noid: false,
+         },
+      }) }}
+
+      {% include '@gestion/config.html.twig' %}
+
+      {{ call_plugin_hook(constant('Glpi\\Plugin\\Hooks::POST_ITEM_FORM'), {
+         item: item,
+         options: {colspan: 2, withtemplate: '', candel: false, canedit: true, addbuttons: [], formfooter: null},
+      }) }}
+   </div>
+</form>

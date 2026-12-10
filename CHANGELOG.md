@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 1.8.10 — 2026-12-10
+
+Les réglages des bons de livraison, de la signature et des dossiers adoptent les cartes et les champs natifs de GLPI. Les modules s’activent avec des cases à cocher.
+
+Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
+
 ## 1.8.9 — 2026-12-07
 
 **Mise à jour** : correctifs de sécurité. Aucune colonne nouvelle, mais les PDF des bons changent d'entité. Après la

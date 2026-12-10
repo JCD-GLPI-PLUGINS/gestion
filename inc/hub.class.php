@@ -1,4 +1,6 @@
 <?php
+
+use Glpi\Application\View\TemplateRenderer;
 /**
  * Accueil du plugin en modules (même présentation que l'accueil de Print Gestion) : en haut les compteurs de ce qui
  * attend, puis une carte par module avec ses pages. Chaque page d'un module porte une barre « Accueil » suivie des
@@ -382,26 +384,21 @@ class PluginGestionHub {
    /** Carte « Activation des modules » de la configuration du plugin : un interrupteur par module. */
    static function showConfig(): void {
       $pending = (self::moduleOn('remote') && class_exists('PluginGestionProof')) ? PluginGestionProof::pendingTotal() : 0;
-      echo "<div class='card mb-3'><div class='card-header'><h3 class='card-title mb-0'>"
-         . htmlescape(__('Activation des modules', 'gestion')) . '</h3></div>'
-         . "<div class='card-body'><p class='text-muted mb-3'>"
-         . htmlescape(__("Allumez seulement ce que vous utilisez. Un module coupé disparaît partout (menu, accueil, pages, onglets et boutons du ticket, application, tâches) et ses lignes de droits sont grisées dans les profils ; ses données restent.", 'gestion'))
-         . "</p><div class='row g-3'>";
+      $modules = [];
       foreach (self::MODULES as $key) {
-         $id       = 'gestion_module_' . $key;
-         $on       = self::moduleOn($key);
+         $on = self::moduleOn($key);
          $disabled = $key === 'remote' && !self::moduleOn('bl');
-         $extra    = $key === 'remote' ? " data-pending='" . (int)$pending . "' data-was-on='" . ($on ? 1 : 0) . "'" : '';
-         echo "<div class='col-md-6'><div class='form-check form-switch'>"
-            . "<input type='hidden' name='" . $id . "' value='0'>"
-            . "<input type='checkbox' class='form-check-input' id='" . $id . "' name='" . $id . "' value='1'"
-            . ($on ? ' checked' : '') . ($disabled ? ' disabled' : '') . $extra . '>'
-            . "<label class='form-check-label" . ($disabled ? ' text-muted' : '') . "' for='" . $id . "'>" . htmlescape(self::moduleLabel($key))
-            . " <i class='fa-solid fa-circle-info text-secondary ms-1' data-bs-toggle='tooltip' data-bs-placement='top' title=\"" . htmlescape(self::moduleHelp($key)) . "\"></i>"
-            . ($disabled ? " <span class='small'>(" . htmlescape(__('demande « Bons de livraison »', 'gestion')) . ')</span>' : '')
-            . '</label></div></div>';
+         $attributes = $key === 'remote' ? ['data-pending' => (int)$pending, 'data-was-on' => (int)$on] : [];
+         $modules[] = [
+            'name'       => 'gestion_module_' . $key,
+            'label'      => self::moduleLabel($key),
+            'on'         => $on,
+            'disabled'   => $disabled,
+            'helper'     => self::moduleHelp($key),
+            'attributes' => $attributes,
+         ];
       }
-      echo '</div></div></div>';
+      TemplateRenderer::getInstance()->display('@gestion/config_modules.html.twig', ['modules' => $modules]);
       // Couper la signature à distance (ou les bons, qui l'emportent) annule les demandes en attente : confirmation.
       $question = __("%d demande(s) de signature à distance attendent la réponse du client. Couper le module les annule : le lien envoyé au client ne fonctionnera plus. Continuer ?", 'gestion');
       echo "<script>

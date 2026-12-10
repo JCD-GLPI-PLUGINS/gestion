@@ -7,7 +7,7 @@ nav_order: 3
 # Configuration du plugin
 
 **Où :** Configuration → Générale → onglet **Gestion BL** (ou Configuration → Plugins → clic sur le plugin). Une seule
-page, faite de cartes ; un bouton **Enregistrer** en bas enregistre tout. Ce guide suit l'ordre des cartes ; la
+page, faite de cartes ; le bouton **Sauvegarder**, en bas à droite, enregistre les réglages. Ce guide suit l'ordre des cartes ; la
 signature sur tablette, le comptoir et la signature à l'ajout de tâche ont leur page :
 [Tablettes, comptoir, tâches](options.md).
 
@@ -15,7 +15,7 @@ signature sur tablette, le comptoir et la signature à l'ajout de tâche ont leu
 
 ![La carte Activation des modules](../images/admin_config_modules.png)
 
-| Interrupteur | Coupé |
+| Case | Effet si elle est décochée |
 |---|---|
 | **Bons de livraison** | Tout ce qui touche aux bons et documents à signer disparaît (ticket, listes, boutons, application, tablette, signature à l'ajout de tâche, comptoir) ; la signature à distance est coupée avec. |
 | **Signature à distance** | Le bouton **Faire signer à distance**, la liste des demandes, sa carte, l'envoi groupé et les relances disparaissent ; les demandes en attente sont annulées, après confirmation. Demande **Bons de livraison**. |
@@ -23,12 +23,11 @@ signature sur tablette, le comptoir et la signature à l'ajout de tâche ont leu
 Tous deux allumés d'origine. Un module coupé disparaît partout et ses lignes de droits sont grisées dans les profils ;
 ses données restent. Pas à pas : [Accueil et modules](modules.md).
 
-## Carte Gestion
+## Carte Bons de livraison
 
-![La carte Gestion](../images/admin_config_gestion.png)
+![La carte Bons de livraison](../images/admin_config_gestion.png)
 
-Les réglages de la signature à distance, au milieu de la carte, sont décrits plus bas, dans la section
-*Signature à distance*.
+Pour les relances et le lien de signature, voir la carte [Signature à distance](#signature-à-distance).
 
 | Réglage | Effet |
 |---|---|
@@ -48,11 +47,13 @@ Les réglages de la signature à distance, au milieu de la carte, sont décrits 
 
 ### Connexion à Sage
 
-Quand **Autoriser la connexion à Sage local** est sur Oui, une carte permet de saisir l'**URL de l'API Sage**, le
-**jeton Sage** et d'activer la **recherche de documents dans Sage**. Le jeton est chiffré avec la clé de GLPI : il
-survit aux mises à jour et n'est jamais réaffiché. Laisser le champ vide garde le jeton enregistré.
+Dans **Connexion Sage Local**, cochez **Autoriser la connexion à Sage local** pour afficher l’URL, le jeton et l’option de recherche. Le jeton enregistré est chiffré et masqué. Pour le changer, cliquez sur **Modifier ou effacer le jeton**, saisissez le nouveau jeton et sauvegardez. Laissez le champ vide après avoir autorisé sa modification pour le retirer.
+
+![La carte Connexion Sage Local](../images/admin_config_sage.png)
 
 ## Signature à distance
+
+![La carte Signature à distance](../images/admin_config_distance.png)
 
 Réglages communs avec le plugin RP. Le module lui-même s'allume ou se coupe dans la carte **Activation des
 modules**.
@@ -126,6 +127,8 @@ Local** (proposé quand la connexion à Sage est autorisée).
 
 ### Où sont rangés les PDF signés
 
+![La carte Dossiers d’enregistrement du Site](../images/admin_config_dossiers.png)
+
 Les PDF signés sont rangés sous `files/_plugins/gestion/`, en `<dossier>/<client>/<année>/<mois>` (mois en toutes
 lettres, sans accent : *janvier*, *fevrier*…). Le dossier est `DocumentsSigned`, sauf si un autre est déclaré dans la
 carte **Dossiers d'enregistrement du Site** avec le rôle *Dossier de destination (Dépôt local)*. Cette carte n'apparaît
@@ -139,7 +142,7 @@ le technicien recommence, plutôt que de laisser un bon « signé » sans fichie
 
 ## Tracker
 
-**Extraction d'un tracker** : Oui affiche, au rattachement d'un bon venu de Sage, le numéro de suivi (tracker) lu dans le
+Dans **Configuration de l’affichage**, cochez **Extraction d’un tracker** pour afficher, au rattachement d'un bon venu de Sage, le numéro de suivi (tracker) lu dans le
 document.
 
-![La carte Tracker](../images/admin_config_tracker.png)
+![La case Extraction d’un tracker dans Configuration de l’affichage](../images/admin_config_tracker.png)
