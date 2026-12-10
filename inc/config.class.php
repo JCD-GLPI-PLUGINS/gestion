@@ -1,5 +1,7 @@
 <?php
 
+use Glpi\Application\View\TemplateRenderer;
+
 if (!defined('GLPI_ROOT')) {
    die("Sorry. You can't access directly to this file");
 }
@@ -34,11 +36,12 @@ class PluginGestionConfig extends CommonDBTM
       return self::$_instance;
    }
 
-   static function showConfigForm(){ //formulaire de configuration du plugin
+   static function showConfigForm()
+   {
       global $DB, $CFG_GLPI;
       $config = new self();
       $config->getFromDB(1);
-         $mode = true;
+      $mode = true;
 
       if($config->SageOn() == 1){
             $update = "UPDATE glpi_plugin_gestion_configs SET mode = 1 WHERE id = 1";
@@ -55,10 +58,6 @@ class PluginGestionConfig extends CommonDBTM
             $DB->doQuery($update);
       }
 
-      $config->showFormHeader(['colspan' => 4]);
-      // showFormHeader() opens <table><tr><td>; close them properly before rendering card layout
-      echo '</td></tr></table>'; 
-
       $api_hl_enabled = Config::isHlApiEnabled();
       $api_legacy_enabled = !empty($CFG_GLPI['enable_api']);
       $api_glpi_enabled = $api_hl_enabled || $api_legacy_enabled;
@@ -74,199 +73,15 @@ class PluginGestionConfig extends CommonDBTM
       $api_token_endpoint = $api_rootdoc . '/api.php/v3.0/token';
       $api_legacy_init_session_endpoint = $api_rootdoc . '/api.php/v1/initSession';
 
-   // --- CARD : Activation des modules (Bons de livraison, Signature à distance) ---
+      ob_start();
       if (class_exists('PluginGestionHub')) {
          PluginGestionHub::showConfig();
       }
+      $modules = ob_get_clean();
 
-   // --- CARD : Gestion ---
-      ?>
-      <div class="card mb-3">
-      <div class="card-header">
-         <h3 class="card-title mb-0"><?php echo __('Gestion', 'gestion'); ?></h3>
-      </div>
-      <div class="card-body">
-         <div class="row g-3">
-
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Affichage du PDF après signature', 'gestion'); ?></label>
-            <?php Dropdown::showYesNo('DisplayPdfEnd', $config->DisplayPdfEnd(), -1); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Envoi des PDF par mail', 'gestion'); ?></label>
-            <?php Dropdown::showYesNo('MailTo', $config->MailTo(), -1); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1">
-               <?php echo __("Mode d'envoi mail au client (Rapport + BL)", 'gestion'); ?>
-               <i class='fa-solid fa-circle-info text-secondary ms-1'
-                  data-bs-toggle='tooltip' data-bs-placement='top'
-                  title="<?php echo __("S'applique à la signature d'UN BL + Rapport. « Un seul mail » = BL et Rapport fusionnés en 1 PDF dans un seul mail ; « Deux mails séparés » = le BL et le Rapport partent dans 2 mails distincts. Important : lors de la signature GROUPÉE de plusieurs BL (tous les BL + 1 Rapport fusionnés en 1 PDF), un seul mail fusionné est toujours envoyé, quel que soit ce réglage.", 'gestion'); ?>"></i>
-            </label>
-            <?php
-               $mailModeValues = [
-                  0 => __('Un seul mail (BL + Rapport fusionnés)', 'gestion'),
-                  1 => __('Deux mails séparés (BL + Rapport)', 'gestion'),
-               ];
-               $rpActive = Plugin::isPluginActive('rp') && class_exists('PluginRpCri');
-               $combinedVal = (int)$config->CombinedMailMode();
-               if ($rpActive) {
-                  Dropdown::showFromArray('CombinedMailMode', $mailModeValues, [
-                     'value' => $combinedVal,
-                  ]);
-               } else {
-                  echo Html::hidden('CombinedMailMode', ['value' => $combinedVal]);
-                  echo '<select class="form-select" disabled>';
-                  foreach ($mailModeValues as $k => $label) {
-                     $sel = ((int)$k === $combinedVal) ? ' selected' : '';
-                     echo '<option value="'.(int)$k.'"'.$sel.'>'.htmlspecialchars($label, ENT_QUOTES).'</option>';
-                  }
-                  echo '</select>';
-                  echo '<div class="form-text text-muted">Necessite le plugin RP.</div>';
-               }
-            ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1">
-               <?php echo __("Joindre le rapport signé lors d'une signature « BL seul »", 'gestion'); ?>
-               <i class='fa-solid fa-circle-info text-secondary ms-1'
-                  data-bs-toggle='tooltip' data-bs-placement='top'
-                  title="<?php echo __("L'option « Signature BL » n'est proposée que lorsqu'un rapport d'intervention est déjà signé et que le ticket n'a pas évolué depuis. Sur Oui, ce rapport est ajouté au PDF fusionné du bon : le client repart avec un document complet. Aucun rapport n'est régénéré ni resigné, et le document d'origine reste intact sur le ticket. Sur Non, le PDF ne contient que les bons.", 'gestion'); ?>"></i>
-            </label>
-            <?php
-               /*
-                * Réglage sans objet sans le plugin RP : il n'y a alors aucun
-                * rapport à joindre. Rendu désactivé plutôt que masqué — même
-                * traitement que « Mode d'envoi mail » juste au-dessus — pour
-                * que la valeur enregistrée reste visible et soit repostée
-                * telle quelle plutôt que remise à zéro à chaque sauvegarde.
-                */
-               // Recalculé plutôt que repris du bloc précédent : ce champ ne doit
-               // pas dépendre de l'ordre des blocs du formulaire.
-               $rpActiveMerge = Plugin::isPluginActive('rp') && class_exists('PluginRpCriDetail');
-               $mergeVal      = $config->BlOnlyMergeReport();
-               if ($rpActiveMerge) {
-                  Dropdown::showYesNo('BlOnlyMergeReport', $mergeVal, -1);
-               } else {
-                  echo Html::hidden('BlOnlyMergeReport', ['value' => $mergeVal]);
-                  echo '<select class="form-select" disabled>';
-                  echo '<option>' . ($mergeVal === 1 ? __('Yes') : __('No')) . '</option>';
-                  echo '</select>';
-                  echo '<div class="form-text text-muted">Necessite le plugin RP.</div>';
-               }
-            ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1">
-               <?php echo __("Signature sur ticket sans tâche (rapport impossible)", 'gestion'); ?>
-               <i class='fa-solid fa-circle-info text-secondary ms-1'
-                  data-bs-toggle='tooltip' data-bs-placement='top'
-                  title="<?php echo __("S'applique dans l'onglet « Gestion BL » quand le plugin RP est actif et que le ticket associé n'a aucune tâche (le rapport ne peut pas être généré).", 'gestion'); ?>"></i>
-            </label>
-            <?php
-               Dropdown::showFromArray('NoTaskSignMode', [
-                  0 => __('Message + bouton « Signer le BL seul »', 'gestion'),
-                  1 => __('Bloquer : exiger au moins une tâche', 'gestion'),
-               ], ['value' => (int)$config->NoTaskSignMode()]);
-            ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1">
-               <?php echo __("Association automatique des BL aux tickets", 'gestion'); ?>
-               <i class='fa-solid fa-circle-info text-secondary ms-1'
-                  data-bs-toggle='tooltip' data-bs-placement='top'
-                  title="<?php echo __("Associe automatiquement les BL détectés (BL + 6 chiffres) dans le ticket, à la création et à l'ouverture, en arrière-plan (mode Sage). Remplace l'association du plugin Warrantycheck.", 'gestion'); ?>"></i>
-            </label>
-            <?php Dropdown::showYesNo('AutoAssociateBl', $config->AutoAssociateBl(), -1); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Gabarit : Modèle de notifications', 'gestion'); ?></label>
-            <?php
-               Dropdown::show('NotificationTemplate', [
-                  'name'                => 'gabarit',
-                  'value'               => $config->gabarit(),
-                  'display_emptychoice' => 1,
-                  'emptylabel'          => '-----',
-                  'specific_tags'       => [],
-                  'itemtype'            => 'NotificationTemplate',
-                  'displaywith'         => [],
-                  'used'                => [],
-                  'toadd'               => [],
-                  'entity_restrict'     => 0,
-               ]);
-            ?>
-            </div>
-
-            <?php
-               // Signature à distance : interrupteur et modèles de mail (réglages communs avec le plugin RP).
-               if (class_exists('PluginGestionProof')) {
-                  PluginGestionProof::showConfig('grid');
-               }
-            ?>
-
-            <div class="col-md-6">
-            <label for="ZenDocMail" class="form-label mb-1"><?php echo __('Enregistrement dans ZenDoc par mail', 'gestion'); ?></label>
-            <?php echo Html::input('ZenDocMail', ['value' => $config->ZenDocMail(), 'class' => 'form-control', 'id' => 'ZenDocMail']); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label for="InvoiceMail" class="form-label mb-1"><?php echo __('Envoi facture par mail', 'gestion'); ?></label>
-            <?php echo Html::input('InvoiceMail', ['value' => $config->InvoiceMail(), 'class' => 'form-control', 'id' => 'InvoiceMail']); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __("Conservation du PDF non signé après la signature", 'gestion'); ?></label>
-            <?php Dropdown::showYesNo('ConfigModes', $config->ConfigModes(), -1); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Autoriser la connexion à Sage local', 'gestion'); ?></label>
-            <?php Dropdown::showYesNo('SageOn', $config->SageOn(), -1); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1 d-block"><?php echo __('Recherche de documents dans le dossier local GLPI', 'gestion'); ?></label>
-            <?php $LocalSearch = $config->LocalSearch(); ?>
-            <input type="hidden" name="LocalSearch" value="0">
-            <div class="form-check form-switch">
-               <input class="form-check-input" type="checkbox" id="LocalSearch_switch" name="LocalSearch" value="1" <?php echo ($LocalSearch == 1 ? 'checked' : ''); ?>>
-               <label class="form-check-label" for="LocalSearch_switch"><?php echo __('Activer', 'gestion'); ?></label>
-            </div>
-            </div>
-
-            <?php if ($api_glpi_enabled): ?>
-            <div class="col-md-12">
-               <label class="form-label mb-1 d-block"><?php echo __('API application tierce', 'gestion'); ?></label>
-               <div class="d-flex flex-wrap align-items-center gap-2">
-                  <?php if ($api_hl_enabled): ?>
-                  <span class="badge bg-success text-white"><?php echo __('API High-Level active', 'gestion'); ?></span>
-                  <?php endif; ?>
-                  <?php if ($api_legacy_enabled): ?>
-                  <span class="badge bg-warning text-dark"><?php echo __('API legacy active', 'gestion'); ?></span>
-                  <?php endif; ?>
-                  <a class="btn btn-outline-primary btn-sm"
-                     href="<?php echo htmlescape($api_rootdoc . '/plugins/gestion/front/api_docs.php'); ?>"
-                     target="_blank" rel="noopener">
-                     <?php echo __('Voir la documentation API', 'gestion'); ?>
-                  </a>
-               </div>
-               <div class="form-text text-muted">
-                  <?php echo __('Compatible API v3 en OAuth 2 (Bearer) et legacy (App-Token + user_token/session_token). En API v3, utiliser un token utilisateur.', 'gestion'); ?>
-               </div>
-            </div>
-            <?php endif; ?>
-
-         </div>
-      </div>
-      </div>
-
-      <?php if ($api_glpi_enabled): ?>
+      ob_start();
+      if ($api_glpi_enabled) {
+         ?>
       <div class="modal fade" id="gestionApiDocModal" tabindex="-1" aria-labelledby="gestionApiDocModalLabel" aria-hidden="true">
          <div class="modal-dialog modal-lg">
             <div class="modal-content">
@@ -676,238 +491,13 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
          scriptEl.value = buildScript();
       })();
       </script>
-      <?php endif; ?>
+         <?php
+      }
+      $api_modals = ob_get_clean();
 
-      <?php
-      // --- CARD : Positionnement des éléments (Paramètre : 0 pour masqué) ---
-      ?>
-      <div class="card mb-3">
-      <div class="card-header">
-         <h3 class="card-title mb-0">
-            <?php echo __("Positionnement des éléments (Paramètre : 0 pour masqué)", 'gestion'); ?>
-         </h3>
-      </div>
-      <div class="card-body">
-         <!-- Ligne 1 : Signature (3) + Signataire (2) -->
-         <div class="row gy-4 gx-4">
-            <!-- Bloc Signature : ~3/5 de la largeur (7 colonnes Bootstrap) -->
-            <div class="col-12 col-xl-7">
-            <div class="text-muted fw-semibold mb-2">
-               <?php echo __('Position de la signature sur le PDF', 'gestion'); ?>
-            </div>
-            <div class="row g-3">
-               <div class="col-12 col-md-4">
-                  <label for="SignatureX" class="form-label mb-1"><?php echo __('Signature X', 'gestion'); ?></label>
-                  <?php echo Html::input('SignatureX', ['value' => $config->SignatureX(), 'class' => 'form-control', 'id' => 'SignatureX']); ?>
-               </div>
-               <div class="col-12 col-md-4">
-                  <label for="SignatureY" class="form-label mb-1"><?php echo __('Signature Y', 'gestion'); ?></label>
-                  <?php echo Html::input('SignatureY', ['value' => $config->SignatureY(), 'class' => 'form-control', 'id' => 'SignatureY']); ?>
-               </div>
-               <div class="col-12 col-md-4">
-                  <label for="SignatureSize" class="form-label mb-1"><?php echo __('Signature taille', 'gestion'); ?></label>
-                  <?php echo Html::input('SignatureSize', ['value' => $config->SignatureSize(), 'class' => 'form-control', 'id' => 'SignatureSize']); ?>
-               </div>
-            </div>
-            </div>
-
-            <!-- Bloc Signataire : ~2/5 de la largeur (5 colonnes Bootstrap) -->
-            <div class="col-12 col-xl-5">
-            <div class="text-muted fw-semibold mb-2">
-               <?php echo __('Position nom du signataire', 'gestion'); ?>
-            </div>
-            <div class="row g-3">
-               <div class="col-6">
-                  <label for="SignataireX" class="form-label mb-1"><?php echo __('Position X', 'gestion'); ?></label>
-                  <?php echo Html::input('SignataireX', ['value' => $config->SignataireX(), 'class' => 'form-control', 'id' => 'SignataireX']); ?>
-               </div>
-               <div class="col-6">
-                  <label for="SignataireY" class="form-label mb-1"><?php echo __('Position Y', 'gestion'); ?></label>
-                  <?php echo Html::input('SignataireY', ['value' => $config->SignataireY(), 'class' => 'form-control', 'id' => 'SignataireY']); ?>
-               </div>
-            </div>
-            </div>
-         </div>
-
-         <!-- Ligne 2 : Date (2) + Technicien (2) -->
-         <div class="row gy-4 gx-4 mt-2">
-            <!-- Bloc Date -->
-            <div class="col-12 col-xl-6">
-            <div class="text-muted fw-semibold mb-2">
-               <?php echo __('Position date de signature', 'gestion'); ?>
-            </div>
-            <div class="row g-3">
-               <div class="col-6">
-                  <label for="DateX" class="form-label mb-1"><?php echo __('Position X', 'gestion'); ?></label>
-                  <?php echo Html::input('DateX', ['value' => $config->DateX(), 'class' => 'form-control', 'id' => 'DateX']); ?>
-               </div>
-               <div class="col-6">
-                  <label for="DateY" class="form-label mb-1"><?php echo __('Position Y', 'gestion'); ?></label>
-                  <?php echo Html::input('DateY', ['value' => $config->DateY(), 'class' => 'form-control', 'id' => 'DateY']); ?>
-               </div>
-            </div>
-            </div>
-
-            <!-- Bloc Technicien -->
-            <div class="col-12 col-xl-6">
-            <div class="text-muted fw-semibold mb-2">
-               <?php echo __('Position du nom du technicien', 'gestion'); ?>
-            </div>
-            <div class="row g-3">
-               <div class="col-6">
-                  <label for="TechX" class="form-label mb-1"><?php echo __('Position X', 'gestion'); ?></label>
-                  <?php echo Html::input('TechX', ['value' => $config->TechX(), 'class' => 'form-control', 'id' => 'TechX']); ?>
-               </div>
-               <div class="col-6">
-                  <label for="TechY" class="form-label mb-1"><?php echo __('Position Y', 'gestion'); ?></label>
-                  <?php echo Html::input('TechY', ['value' => $config->TechY(), 'class' => 'form-control', 'id' => 'TechY']); ?>
-               </div>
-            </div>
-            </div>
-         </div>
-      </div>
-      </div>
-
-      <?php
-      // --- CARD : Configuration de l'affichage et Tâche cron ---
-      ?>
-      <div class="card mb-3">
-      <div class="card-header">
-         <h3 class="card-title mb-0"><?php echo __("Configuration de l'affichage", 'gestion'); ?></h3>
-      </div>
-      <div class="card-body">
-         <div class="row g-3">
-
-            <div class="col-md-6">
-            <label class="form-label mb-1">
-               <?php echo __("Prévisualisation du PDF avant signature", 'gestion'); ?>
-               <i class='fa-solid fa-circle-info text-secondary ms-1'
-                  data-bs-toggle='tooltip'
-                  data-bs-placement='top'
-                  title="<?php echo __("(cela peut provoquer des ralentissements).", 'gestion'); ?>"></i>
-            </label>
-            <?php Dropdown::showYesNo('PdfPreview', $config->PdfPreview(), -1); ?>
-            </div>
-
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __("Nombre d'éléments maximum à afficher par requête", 'gestion'); ?></label>
-            <div>
-               <?php
-                  $dropdownValues = [];
-                  for ($i = 10; $i <= 500; $i += 10) $dropdownValues[$i] = $i;
-                  Dropdown::showFromArray('NumberViews', $dropdownValues, [
-                  'value' => $config->NumberViews(),
-                  ]);
-               ?>
-            </div>
-            </div>
-
-            <div class="col-md-6">
-               <label class="form-label mb-1"><?php echo __('Affichage du formulaire dans un modal (Vide pour désactivé)', 'gestion'); ?></label>
-               <div>
-                  <?php
-                  $formcreator_forms = [];
-                  global $DB;
-                  $result = $DB->doQuery("SELECT `id`, `name` FROM `glpi_forms_forms`");
-                  if ($result) {
-                     while ($data = $DB->fetchAssoc($result)) {
-                        $formcreator_forms[$data['id']] = $data['name'];
-                     }
-                  }
-                  Dropdown::showFromArray('formulaire', $formcreator_forms, [
-                     'value'               => $config->formulaire(),
-                     'display_emptychoice' => 1,
-                     'emptylabel'          => "-----"
-                  ]);
-                  ?>
-               </div>
-            </div>
-
-         </div>
-      </div>
-      </div><?php
-
-      ?>
-
-      <script>
-         // Bootstrap 5 : init tooltips quand le DOM est prêt
-         document.addEventListener('DOMContentLoaded', function () {
-         document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
-            new bootstrap.Tooltip(el);
-         });
-         });
-      </script>
-
-      <?php if ($config->SageOn() == 1): ?>
-      <div class="card mb-3">
-         <div class="card-header">
-            <h3 class="card-title mb-0"><?php echo __('Connexion Sage Local', 'gestion'); ?></h3>
-         </div>
-         <div class="card-body">
-            <div class="row g-3">
-            <div class="col-md-6">
-               <label for="SageUrlApi" class="form-label mb-1"><?php echo __('Url Api Sage', 'gestion'); ?></label>
-               <?php echo Html::input('SageUrlApi', ['value' => $config->SageUrlApi(), 'class' => 'form-control', 'id' => 'SageUrlApi']); ?>
-            </div>
-            <div class="col-md-6">
-               <label for="SageToken" class="form-label mb-1"><?php echo __('Sage Token', 'gestion'); ?></label>
-               <?php echo Html::input('SageToken', ['value' => $config->SageToken(), 'class' => 'form-control', 'id' => 'SageToken']); ?>
-               <?php echo PluginGestionCrypto::unreadableNotice($config->fields['SageToken'] ?? ''); ?>
-            </div>
-
-            <div class="col-md-6">
-               <label class="form-label mb-1 d-block"><?php echo __('Recherche de documents dans Sage', 'gestion'); ?></label>
-               <?php
-                  $SageSearch = $config->SageSearch();
-                  echo '<input type="hidden" name="SageSearch" value="0">';
-               ?>
-               <div class="form-check form-switch">
-                  <input class="form-check-input"
-                        type="checkbox"
-                        id="SageSearch_switch"
-                        name="SageSearch"
-                        value="1" <?php echo ($SageSearch == 1 ? 'checked' : ''); ?>>
-                  <label class="form-check-label" for="SageSearch_switch"><?php echo __('Activer', 'gestion'); ?></label>
-               </div>
-            </div>
-            </div>
-         </div>
-      </div>
-      <?php endif;
-
-   // ---------------------------------------------------------------
-   // BIBLIOTHÈQUES (CARTE + TABLEAU ÉDITABLE AVEC AJOUT/SUPPRESSION)
-   // ---------------------------------------------------------------
-
-      // Carte — choix du mode par défaut (inchangé)
-      ?>
-      <div class="card mb-3">
-      <div class="card-header">
-         <h3 class="card-title mb-0"><?php echo __('Bibliothèques', 'gestion'); ?></h3>
-      </div>
-      <div class="card-body">
-         <div class="row g-3 align-items-end">
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __('Mode de recherche par défaut :', 'gestion'); ?></label>
-            <div>
-               <?php
-               $values4 = [];
-               if ($config->SageOn() == 1) $values4[1] = 'Sage Local';
-               $values4[2] = 'Local';
-
-               Dropdown::showFromArray('mode', $values4, [
-                  'value' => $config->mode(),
-               ]);
-               ?>
-            </div>
-            </div>
-         </div>
-      </div>
-      </div>
-
-      <?php
-      // Carte — tableau des dossiers
-      if ($mode == true && !empty($config->SageToken())) :
+      $sage_token_available = !empty($config->SageToken());
+      ob_start();
+      if ($mode && $sage_token_available) :
 
       // --- TABLEAU des dossiers (remplace l’ancien “Ajouter un dossier”)
       // Lecture des lignes existantes
@@ -931,73 +521,11 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
             8 => __('__Non attribué__', 'gestion'),
          ];
       }
+      TemplateRenderer::getInstance()->display('@gestion/config_folders.html.twig', [
+         'folders' => $rows,
+         'actions' => $values2,
+      ]);
       ?>
-
-      <div class="card mb-3">
-         <div class="card-header">
-            <h3 class="card-title mb-0">
-            <?php echo __("Dossiers d'enregistrement du Site", 'gestion'); ?>
-            <small class="text-muted d-block">
-               <?php echo __("Dossier d'archivage local des PDF signés, sous files/_plugins/gestion", 'gestion'); ?>
-            </small>
-            </h3>
-         </div>
-
-         <div class="card-body">
-            <div class="table-responsive">
-            <table class="table table-sm align-middle" id="foldersTable">
-               <thead>
-                  <tr>
-                  <th style="width:45%"><?php echo __('Nom du dossier', 'gestion'); ?></th>
-                  <th style="width:45%"><?php echo __('Action', 'gestion'); ?></th>
-                  <th style="width:10%"></th>
-                  </tr>
-               </thead>
-               <tbody>
-               <?php if (!empty($rows)): ?>
-                  <?php foreach ($rows as $r): ?>
-                  <tr data-id="<?php echo (int)$r['id']; ?>">
-                     <td>
-                        <input type="text"
-                              name="folders[<?php echo (int)$r['id']; ?>][folder_name]"
-                              class="form-control form-control-sm"
-                              value="<?php echo htmlspecialchars($r['folder_name'] ?? '', ENT_QUOTES); ?>"
-                              placeholder="<?php echo __('Ex : Dossiers clients', 'gestion'); ?>">
-                     </td>
-                     <td>
-                        <?php
-                        // on affiche un select simple qui poste folders[id][params]
-                        Dropdown::showFromArray(
-                           "folders[".(int)$r['id']."][params]",
-                           $values2,
-                           [
-                              'value' => (int)($r['params'] ?? 8),
-                              'width' => '100%',
-                              'class' => 'folder-select'
-                           ]
-                        );
-                        ?>
-                     </td>
-                     <td class="text-end">
-                        <button type="button" class="btn btn-outline-danger btn-sm folder-del-row" title="<?php echo __('Supprimer'); ?>">
-                        <i class="fa fa-trash"></i>
-                        </button>
-                        <input type="hidden" name="folders[<?php echo (int)$r['id']; ?>][_delete]" value="0">
-                     </td>
-                  </tr>
-                  <?php endforeach; ?>
-               <?php endif; ?>
-               </tbody>
-            </table>
-            </div>
-
-            <button type="button" class="btn btn-outline-primary btn-sm" id="folderAddRow">
-            <i class="fa fa-plus"></i> <?php echo __('Ajouter un dossier', 'gestion'); ?>
-            </button>
-
-            <input type="hidden" name="save_folders" value="1">
-         </div>
-      </div>
 
       <script>
       (function(){
@@ -1010,7 +538,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
       function buildSelect(nameAttr, selectedVal) {
          const sel = document.createElement('select');
          sel.name  = nameAttr;
-         sel.className = 'form-select form-select-sm folder-select';
+         sel.className = 'form-select folder-select';
          for (const [val, label] of Object.entries(options)) {
             const opt = document.createElement('option');
             opt.value = val;
@@ -1090,13 +618,13 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
             <td>
             <input type="text"
                      name="folders[${uid}][folder_name]"
-                     class="form-control form-control-sm"
+                     class="form-control"
                      placeholder="<?php echo __('Ex : Dossiers clients', 'gestion'); ?>">
             </td>
             <td class="folder-select-cell"></td>
             <td class="text-end">
             <button type="button" class="btn btn-outline-danger btn-sm folder-del-row" title="<?php echo __('Supprimer'); ?>">
-               <i class="fa fa-trash"></i>
+               <i class="ti ti-trash" aria-hidden="true"></i>
             </button>
             <input type="hidden" name="folders[${uid}][_delete]" value="0">
             </td>`;
@@ -1196,182 +724,14 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
       </script>
       <?php endif;
 
-   // --------------------------------------------------------------------- Extraction d'un tracker
-      $ExtractYesNo = (int)$config->ExtractYesNo();
-      ?>
+      $folders = ob_get_clean();
 
-      <div class="card mb-3">
-      <div class="card-header">
-         <h3 class="card-title mb-0"><?php echo __('Tracker', 'gestion'); ?></h3>
-      </div>
-
-      <div class="card-body">
-         <div class="row g-3">
-
-            <!-- Extraction d'un tracker -->
-            <div class="col-md-6">
-            <label class="form-label mb-1"><?php echo __("Extraction d'un tracker", 'gestion'); ?></label>
-            <?php Dropdown::showYesNo('ExtractYesNo', $ExtractYesNo, -1); ?>
-            </div>
-         </div>
-      </div>
-      </div>
-      <?php
-
-      // Facture au comptoire NEW VERSION
-      // valeurs actuelles
-      $CounterInvoice      = (int)$config->CounterInvoice();
-      $CounterInvoiceUsers = $config->CounterInvoiceUsers();   // array d'IDs
-      $CounterInvoiceMail  = (string)$config->CounterInvoiceMail();
-      $CounterInvoiceText  = (string)$config->CounterInvoiceText();
-      $CounterInvoicePdf   = (int)$config->CounterInvoicePdf();
-      ?>
-
-      <div class="card mb-3">
-      <div class="card-header">
-         <h3 class="card-title"><?php echo __('Facturation comptoir', 'gestion'); ?></h3>
-      </div>
-
-      <div class="card-body">
-         <div class="row g-3">
-
-            <!-- ON/OFF principal -->
-            <div class="col-md-6">
-            <label for="CounterInvoice_switch" class="form-label mb-1">
-               <?php echo __('Activer la facturation comptoir sur BL', 'gestion'); ?>
-            </label>
-            <div class="form-check form-switch">
-               <!-- fallback à 0 si décoché -->
-               <input type="hidden" name="CounterInvoice" value="0">
-               <input class="form-check-input"
-                     type="checkbox"
-                     id="CounterInvoice_switch"
-                     name="CounterInvoice"
-                     value="1"
-                     <?php echo ($CounterInvoice === 1 ? 'checked' : ''); ?>>
-            </div>
-            </div>
-
-            <!-- Utilisateurs autorisés -->
-            <div class="col-md-6">
-            <label class="form-label mb-1">
-               <?php echo __('Utilisateurs GLPI autorisés', 'gestion'); ?>
-            </label>
-            <?php
-               Dropdown::show('User', [
-                  'name'     => 'CounterInvoiceUsers[]',
-                  'multiple' => true,
-                  'value'    => $CounterInvoiceUsers,
-                  'width'    => '100%',
-               ]);
-            ?>
-            </div>
-
-            <!-- Mail interne -->
-            <div class="col-md-6">
-            <label for="CounterInvoiceMail" class="form-label mb-1">
-               <?php echo __("Mail interne de confirmation de paiement comptoir", "gestion"); ?>
-            </label>
-            <?php
-               echo Html::input('CounterInvoiceMail', [
-                  'value'       => $CounterInvoiceMail,
-                  'class'       => 'form-control',
-                  'placeholder' => 'facturation@exemple.fr',
-                  'id'          => 'CounterInvoiceMail',
-               ]);
-            ?>
-            </div>
-
-            <!-- Titre du règlement -->
-            <div class="col-md-6">
-            <label for="CounterInvoiceText" class="form-label mb-1">
-               <?php echo __('Titre du règlement comptoir', 'gestion'); ?>
-            </label>
-            <?php
-               echo Html::input('CounterInvoiceText', [
-                  'value'       => $CounterInvoiceText,
-                  'class'       => 'form-control',
-                  'placeholder' => __('Ex : Payé au comptoir', 'gestion'),
-                  'id'          => 'CounterInvoiceText',
-               ]);
-            ?>
-            </div>
-
-            <!-- Libellé “Payé Comptoir” sur le BL -->
-            <div class="col-md-6">
-            <label for="CounterInvoicePdf_switch" class="form-label mb-1">
-               <?php echo __("Libellé « Payé comptoir » sur le BL", "gestion"); ?>
-            </label>
-            <div class="form-check form-switch">
-               <input type="hidden" name="CounterInvoicePdf" value="0">
-               <input class="form-check-input"
-                     type="checkbox"
-                     id="CounterInvoicePdf_switch"
-                     name="CounterInvoicePdf"
-                     value="1"
-                     <?php echo ($CounterInvoicePdf === 1 ? 'checked' : ''); ?>>
-            </div>
-            </div>
-
-         </div>
-      </div>
-      </div>
-      <?php
-
-      // --------------------- SECTION : SIGNATURE DÉPORTÉE (tablette — APPAPPLETAB) ---------------------
-      // Lecture des appareils kiosque enregistrés (auto-enregistrés par l'app, sans token)
-      $devicesExist = $DB->tableExists('glpi_plugin_gestion_devices');
-      $kiosk_devices = $devicesExist
+      $devices_exist = $DB->tableExists('glpi_plugin_gestion_devices');
+      $kiosk_devices = $devices_exist
          ? $DB->request(['FROM' => 'glpi_plugin_gestion_devices', 'ORDER' => 'last_seen DESC'])
          : [];
+      ob_start();
       ?>
-
-      <div class="card mb-3">
-         <div class="card-header d-flex align-items-center gap-2">
-            <i class="fa-solid fa-tablet-screen-button me-1"></i>
-            <h3 class="card-title mb-0"><?php echo __('Signature déportée', 'gestion'); ?></h3>
-         </div>
-         <div class="card-body">
-            <?php
-            $RemoteSignatureOn = (int)$config->RemoteSignatureOn();
-            $selectedUsers     = $config->RemoteSignatureUsers();
-            ?>
-            <div class="row g-3 mb-3">
-               <div class="col-md-6">
-                  <label for="RemoteSignatureOn_switch" class="form-label mb-1">
-                     <?php echo __('Activer la signature déportée', 'gestion'); ?>
-                  </label>
-                  <div class="form-check form-switch">
-                     <input type="hidden" name="RemoteSignatureOn" value="0">
-                     <input class="form-check-input"
-                           type="checkbox"
-                           id="RemoteSignatureOn_switch"
-                           name="RemoteSignatureOn"
-                           value="1"
-                           <?php echo ($RemoteSignatureOn === 1 ? 'checked' : ''); ?>>
-                  </div>
-               </div>
-               <div class="col-md-6">
-                  <label class="form-label mb-1">
-                     <?php echo __('Utilisateurs GLPI autorisés à déclencher', 'gestion'); ?>
-                  </label>
-                  <?php
-                     Dropdown::show('User', [
-                        'name'     => 'RemoteSignatureUsers[]',
-                        'multiple' => true,
-                        'value'    => $selectedUsers,
-                        'width'    => '100%',
-                     ]);
-                  ?>
-               </div>
-            </div>
-            <hr class="my-3">
-
-            <!-- ─── Tableau des appareils kiosque connectés ──────────────────── -->
-            <h5 class="mb-2">
-               <i class="fa fa-mobile-screen me-1"></i>
-               <?php echo __('Appareils connectés', 'gestion'); ?>
-            </h5>
             <div class="table-responsive">
             <table class="table table-sm table-hover align-middle" id="devicesTable">
                <thead class="table-light">
@@ -1445,91 +805,94 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
                </tbody>
             </table>
             </div>
-         </div>
-      </div>
       <?php
-      //---------------------------------------------------------------------------------------------------------------------
+      $devices = ob_get_clean();
 
-      // --------------------- SECTION : SIGNATURE BL À L'AJOUT DE TÂCHE ---------------------
-      $taskSigUsers  = $config->TaskSignatureUsers();
-      $taskSigStates = $config->TaskSignatureTriggerStates();
-      $planningBLSignatureOn = (int)$config->PlanningBLSignatureOn();
-      $taskStateValues = [
+      $forms = [];
+      $result = $DB->doQuery("SELECT `id`, `name` FROM `glpi_forms_forms`");
+      if ($result) {
+         while ($data = $DB->fetchAssoc($result)) {
+            $forms[$data['id']] = $data['name'];
+         }
+      }
+
+      $view_counts = range(10, 500, 10);
+      $search_modes = $config->SageOn() == 1 ? [1 => 'Sage Local', 2 => 'Local'] : [2 => 'Local'];
+      $task_states = [
          Planning::INFO => Planning::getState(Planning::INFO),
          Planning::TODO => Planning::getState(Planning::TODO),
          Planning::DONE => Planning::getState(Planning::DONE),
       ];
-      ?>
-      <div class="card mb-3">
-         <div class="card-header">
-            <h3 class="card-title"><?php echo __('Signature BL à l\'ajout de tâche', 'gestion'); ?></h3>
-         </div>
-         <div class="card-body">
-            <div class="row g-3">
-               <div class="col-md-6">
-                  <label class="form-label mb-1">
-                     <?php echo __('Technicien(s) autorisé(s)', 'gestion'); ?>
-                  </label>
-                  <?php
-                     Dropdown::show('User', [
-                        'name'     => 'TaskSignatureUsers[]',
-                        'multiple' => true,
-                        'value'    => $taskSigUsers,
-                        'width'    => '100%',
-                     ]);
-                  ?>
-               </div>
-               <div class="col-md-6">
-                  <label class="form-label mb-1">
-                     <?php echo __('Déclencheur(s) sur état de tâche', 'gestion'); ?>
-                  </label>
-                  <?php
-                     Dropdown::showFromArray('TaskSignatureTriggerStates', $taskStateValues, [
-                        'multiple' => true,
-                        'values'   => $taskSigStates,
-                        'width'    => '100%',
-                     ]);
-                  ?>
-                  <div class="form-text text-muted">
-                     <?php echo __('Par défaut : Fait.', 'gestion'); ?>
-                  </div>
-               </div>
-               <div class="col-md-12">
-                  <label for="PlanningBLSignatureOn_switch" class="form-label mb-1">
-                     <?php echo __('Signature BL cliquable depuis le planning GLPI', 'gestion'); ?>
-                  </label>
-                  <div class="form-check form-switch">
-                     <input type="hidden" name="PlanningBLSignatureOn" value="0">
-                     <input class="form-check-input"
-                           type="checkbox"
-                           id="PlanningBLSignatureOn_switch"
-                           name="PlanningBLSignatureOn"
-                           value="1"
-                           <?php echo ($planningBLSignatureOn === 1 ? 'checked' : ''); ?>>
-                     <label class="form-check-label" for="PlanningBLSignatureOn_switch"><?php echo __('Activer', 'gestion'); ?></label>
-                  </div>
-                  <div class="form-text text-muted">
-                     <?php echo __('Rend les numeros BL detectes dans les evenements du planning cliquables pour ouvrir le formulaire de signature Gestion.', 'gestion'); ?>
-                  </div>
-               </div>
-            </div>
-         </div>
-      </div>
-      <?php
+      $signature = class_exists('PluginGestionProof') && PluginGestionProof::ready() ? [
+         'link_days'    => PluginGestionProof::linkDays(),
+         'remind_count' => PluginGestionProof::remindCount(),
+         'remind_every' => PluginGestionProof::remindEvery(),
+         'mail_exclude' => (string)PluginGestionProof::cfg('mail_exclude'),
+         'tpl_request'  => (int)PluginGestionProof::cfg('tpl_request'),
+         'tpl_code'     => (int)PluginGestionProof::cfg('tpl_code'),
+      ] : null;
+      $stored_sage_token = $config->fields['SageToken'] ?? '';
 
-      // Base Description / Info : SUPPRIMÉ (v1.7.0_alpha1 — ne plus utiliser)
-      // La table glpi_plugin_gestion_baseitems est droppée en migration.
-
-      echo "<table class='tab_cadre_fixe'>";
-         echo "<tr class='tab_bg_1'>";
-            echo "<td class='right'>";
-               // Un vrai <button name="update"> : GLPI met son indicateur de chargement sur le bouton cliqué. Avec
-               // un <input>, il le mettait sur le premier <button type="submit"> du formulaire — « Bannir ».
-               echo "<button type='submit' class='btn btn-primary' name='update' value='1'>"
-                  . "<i class='ti ti-device-floppy me-1'></i>" . htmlescape(__('Save')) . "</button>";
-            echo "</td>";
-         echo "</tr>";
-      echo "</table>";
+      TemplateRenderer::getInstance()->display('@gestion/config_form.html.twig', [
+         'item'                   => $config,
+         'form_action'            => $config->getFormURL(),
+         'modules'                => $modules,
+         'api_modals'             => $api_modals,
+         'api_docs_url'           => $api_rootdoc . '/plugins/gestion/front/api_docs.php',
+         'api_hl_enabled'         => $api_hl_enabled,
+         'api_legacy_enabled'     => $api_legacy_enabled,
+         'folders'                => $folders,
+         'devices'                => $devices,
+         'rp_active'              => Plugin::isPluginActive('rp') && class_exists('PluginRpCri'),
+         'rp_active_merge'        => Plugin::isPluginActive('rp') && class_exists('PluginRpCriDetail'),
+         'display_pdf_end'        => $config->DisplayPdfEnd(),
+         'mail_to'                => $config->MailTo(),
+         'combined_mail_mode'     => $config->CombinedMailMode(),
+         'bl_only_merge_report'   => $config->BlOnlyMergeReport(),
+         'no_task_sign_mode'      => $config->NoTaskSignMode(),
+         'auto_associate_bl'      => $config->AutoAssociateBl(),
+         'notification_template'  => $config->gabarit(),
+         'signature'              => $signature,
+         'zendoc_mail'            => $config->ZenDocMail(),
+         'invoice_mail'           => $config->InvoiceMail(),
+         'keep_unsigned_pdf'      => $config->ConfigModes(),
+         'sage_on'                => $config->SageOn() == 1,
+         'local_search'           => $config->LocalSearch(),
+         'pdf_positions'          => [
+            'SignatureX'    => $config->SignatureX(),
+            'SignatureY'    => $config->SignatureY(),
+            'SignatureSize' => $config->SignatureSize(),
+            'SignataireX'   => $config->SignataireX(),
+            'SignataireY'   => $config->SignataireY(),
+            'DateX'         => $config->DateX(),
+            'DateY'         => $config->DateY(),
+            'TechX'         => $config->TechX(),
+            'TechY'         => $config->TechY(),
+         ],
+         'pdf_preview'            => $config->PdfPreview(),
+         'view_count'             => $config->NumberViews(),
+         'view_counts'            => array_combine($view_counts, $view_counts),
+         'form'                   => $config->formulaire(),
+         'forms'                  => $forms,
+         'sage_url'               => $config->SageUrlApi(),
+         'sage_token_stored'      => $stored_sage_token !== '',
+         'sage_token_notice'      => PluginGestionCrypto::unreadableNotice($stored_sage_token),
+         'sage_search'            => $config->SageSearch(),
+         'search_mode'            => $config->mode(),
+         'search_modes'           => $search_modes,
+         'extract_tracker'        => (int)$config->ExtractYesNo(),
+         'counter_invoice'        => (int)$config->CounterInvoice(),
+         'counter_invoice_users'  => $config->CounterInvoiceUsers(),
+         'counter_invoice_mail'   => (string)$config->CounterInvoiceMail(),
+         'counter_invoice_text'   => (string)$config->CounterInvoiceText(),
+         'counter_invoice_pdf'    => (int)$config->CounterInvoicePdf(),
+         'remote_signature'       => (int)$config->RemoteSignatureOn(),
+         'remote_signature_users' => $config->RemoteSignatureUsers(),
+         'task_signature_users'   => $config->TaskSignatureUsers(),
+         'task_signature_states'  => $config->TaskSignatureTriggerStates(),
+         'task_states'            => $task_states,
+         'planning_bl_signature'  => (int)$config->PlanningBLSignatureOn(),
+      ]);
 
       /*
        * Actions des appareils (bannir, débannir, supprimer) : de simples boutons, plus des boutons d'envoi du
@@ -1569,9 +932,6 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
          }
 JS);
 
-      // showFormButtons() closes a table before rendering buttons; open a minimal one to keep valid HTML
-      echo "<table class='tab_cadre_fixe'>";
-      $config->showFormButtons(['candel' => false]);
       return false;
    }
 

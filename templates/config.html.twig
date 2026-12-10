@@ -1,0 +1,317 @@
+{% import 'components/form/fields_macros.html.twig' as fields %}
+
+{% macro userField(name, users, label) %}
+   {% import 'components/form/fields_macros.html.twig' as fields %}
+   {% set rand = random() %}
+   {% set input %}
+      {% do call('Dropdown::show', ['User', {
+         name: name ~ '[]',
+         multiple: true,
+         value: users,
+         width: '100%',
+         rand: rand,
+      }]) %}
+   {% endset %}
+   {{ fields.field(name, input, label, {id: 'dropdown_' ~ name ~ '__' ~ rand}) }}
+{% endmacro %}
+
+<div class="container-fluid">
+   {{ modules|raw }}
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-file-certificate me-2"></i>{{ __('Bons de livraison', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ fields.checkboxField('DisplayPdfEnd', display_pdf_end, __('Affichage du PDF après signature', 'gestion')) }}
+            {{ fields.checkboxField('MailTo', mail_to, __('Envoi des PDF par mail', 'gestion')) }}
+
+            {% set mail_modes = {
+               0: __('Un seul mail (BL + Rapport fusionnés)', 'gestion'),
+               1: __('Deux mails séparés (BL + Rapport)', 'gestion'),
+            } %}
+            {% set mail_mode_label = __("Mode d'envoi mail au client (Rapport + BL)", 'gestion') %}
+            {% if rp_active %}
+               {{ fields.dropdownArrayField('CombinedMailMode', combined_mail_mode, mail_modes, mail_mode_label, {
+                  helper: __("Ce choix s'applique à un BL avec un rapport. Une signature groupée envoie toujours un seul PDF fusionné.", 'gestion'),
+               }) }}
+            {% else %}
+               <input type="hidden" name="CombinedMailMode" value="{{ combined_mail_mode }}">
+               {{ fields.readOnlyField('', mail_modes[combined_mail_mode]|default(''), mail_mode_label, {
+                  helper: __('Nécessite le plugin RP.', 'gestion'),
+               }) }}
+            {% endif %}
+
+            {% set merge_label = __("Joindre le rapport signé lors d'une signature « BL seul »", 'gestion') %}
+            {% if rp_active_merge %}
+               {{ fields.checkboxField('BlOnlyMergeReport', bl_only_merge_report, merge_label, {
+                  helper: __("Joint le rapport déjà signé lorsque le ticket n'a pas évolué. Le rapport d'origine reste intact.", 'gestion'),
+               }) }}
+            {% else %}
+               <input type="hidden" name="BlOnlyMergeReport" value="{{ bl_only_merge_report }}">
+               {{ fields.readOnlyField('', bl_only_merge_report == 1 ? __('Yes') : __('No'), merge_label, {
+                  helper: __('Nécessite le plugin RP.', 'gestion'),
+               }) }}
+            {% endif %}
+
+            {{ fields.dropdownArrayField('NoTaskSignMode', no_task_sign_mode, {
+               0: __('Message + bouton « Signer le BL seul »', 'gestion'),
+               1: __('Bloquer : exiger au moins une tâche', 'gestion'),
+            }, __('Signature sur ticket sans tâche (rapport impossible)', 'gestion'), {
+               helper: __("S'applique à l'onglet « Gestion BL » quand RP est actif et que le ticket n'a aucune tâche.", 'gestion'),
+            }) }}
+            {{ fields.checkboxField('AutoAssociateBl', auto_associate_bl, __('Association automatique des BL aux tickets', 'gestion'), {
+               helper: __('En mode Sage, associe les BL détectés dans le ticket à sa création ou à son ouverture.', 'gestion'),
+            }) }}
+            {{ fields.dropdownField('NotificationTemplate', 'gabarit', notification_template, __('Modèle de notification', 'gestion'), {
+               display_emptychoice: 1,
+               emptylabel: '-----',
+               entity_restrict: 0,
+            }) }}
+            {{ fields.textField('ZenDocMail', zendoc_mail, __('Enregistrement dans ZenDoc par mail', 'gestion'), {id: 'ZenDocMail'}) }}
+            {{ fields.textField('InvoiceMail', invoice_mail, __('Envoi facture par mail', 'gestion'), {id: 'InvoiceMail'}) }}
+            {{ fields.checkboxField('ConfigModes', keep_unsigned_pdf, __('Conservation du PDF non signé après la signature', 'gestion')) }}
+         </div>
+      </div>
+   </div>
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-file-type-pdf me-2"></i>{{ __('Positionnement des éléments', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {% set position_labels = {
+               SignatureX: __('Signature X', 'gestion'),
+               SignatureY: __('Signature Y', 'gestion'),
+               SignatureSize: __('Taille de la signature', 'gestion'),
+               SignataireX: __('Signataire X', 'gestion'),
+               SignataireY: __('Signataire Y', 'gestion'),
+               DateX: __('Date X', 'gestion'),
+               DateY: __('Date Y', 'gestion'),
+               TechX: __('Technicien X', 'gestion'),
+               TechY: __('Technicien Y', 'gestion'),
+            } %}
+            {% for name, value in pdf_positions %}
+               {{ fields.numberField(name, value, position_labels[name], {id: name, step: 'any'}) }}
+            {% endfor %}
+         </div>
+         <div class="alert alert-info mb-0">{{ __("Saisissez 0 pour masquer un élément sur le PDF.", 'gestion') }}</div>
+      </div>
+   </div>
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-layout-grid me-2"></i>{{ __("Configuration de l'affichage", 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ fields.checkboxField('PdfPreview', pdf_preview, __('Prévisualisation du PDF avant signature', 'gestion'), {
+               helper: __('La prévisualisation peut ralentir la page.', 'gestion'),
+            }) }}
+            {{ fields.dropdownArrayField('NumberViews', view_count, view_counts, __("Nombre d'éléments maximum à afficher par requête", 'gestion')) }}
+            {{ fields.dropdownArrayField('formulaire', form, forms, __("Formulaire à ouvrir dans une fenêtre", 'gestion'), {
+               display_emptychoice: 1, emptylabel: '-----', helper: __("Laissez le choix vide pour désactiver cette fenêtre.", 'gestion'),
+            }) }}
+            {{ fields.checkboxField('ExtractYesNo', extract_tracker, __("Extraction d'un tracker", 'gestion')) }}
+         </div>
+      </div>
+   </div>
+
+   {% if signature %}
+      <div class="card mb-3">
+         <div class="card-header">
+            <h3 class="card-title"><i class="ti ti-mail me-2"></i>{{ __('Signature à distance', 'gestion') }}</h3>
+         </div>
+         <div class="card-body">
+            <div class="row">
+               {{ fields.numberField('esign_link_days', signature.link_days, __('Validité du lien (jours)', 'gestion'), {
+                  min: 1, max: 90, helper: __('Passé ce délai, le lien expire.', 'gestion'),
+               }) }}
+               {{ fields.numberField('esign_remind_count', signature.remind_count, __('Nombre de relances automatiques', 'gestion'), {
+                  min: 0, max: 10, helper: __('Saisissez 0 pour désactiver les relances.', 'gestion'),
+               }) }}
+               {{ fields.numberField('esign_remind_every', signature.remind_every, __('Relance tous les (jours)', 'gestion'), {
+                  min: 1, max: 30, helper: __('La première relance part après ce délai.', 'gestion'),
+               }) }}
+               {{ fields.textField('esign_mail_exclude', signature.mail_exclude, __('Mail client : domaines à ne pas proposer', 'gestion'), {
+                  additional_attributes: {placeholder: 'exemple.fr, autre-domaine.fr'},
+                  helper: __('Séparez les domaines par une virgule. Une adresse peut toujours être saisie librement.', 'gestion'),
+               }) }}
+               {% set notification_options = {
+                  display_emptychoice: 1,
+                  emptylabel: __("Modèle d'origine du plugin", 'gestion'),
+                  entity_restrict: 0,
+               } %}
+               {{ fields.dropdownField('NotificationTemplate', 'esign_tpl_request', signature.tpl_request, __('Mail de demande de signature', 'gestion'), notification_options|merge({
+                  helper: __('Balises disponibles', 'gestion') ~ ' — ##signature.lien##, ##signature.documents##, ##signature.technicien##, ##signature.destinataire##, ##signature.validite##, ##signature.rappel##, ##ticket.id##, ##ticket.title##.',
+               })) }}
+               {{ fields.dropdownField('NotificationTemplate', 'esign_tpl_code', signature.tpl_code, __('Mail du code de validation', 'gestion'), notification_options|merge({
+                  helper: __('Balises disponibles', 'gestion') ~ ' — ##signature.code##, ##signature.duree##, ##signature.documents##, ##ticket.id##, ##ticket.title##.',
+               })) }}
+            </div>
+            <div class="alert alert-info mb-0">{{ __('Ces réglages sont communs aux plugins RP et Gestion.', 'gestion') }}</div>
+         </div>
+      </div>
+   {% endif %}
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-device-tablet me-2"></i>{{ __('Signature déportée', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ fields.checkboxField('RemoteSignatureOn', remote_signature, __('Activer la signature déportée', 'gestion'), {id: 'RemoteSignatureOn_switch'}) }}
+            {{ _self.userField('RemoteSignatureUsers', remote_signature_users, __('Utilisateurs GLPI autorisés à déclencher', 'gestion')) }}
+            <div class="col-12">
+               <h4>{{ __('Appareils connectés', 'gestion') }}</h4>
+               {{ devices|raw }}
+            </div>
+         </div>
+      </div>
+   </div>
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-list-check me-2"></i>{{ __('Signature BL à l’ajout de tâche', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ _self.userField('TaskSignatureUsers', task_signature_users, __('Technicien(s) autorisé(s)', 'gestion')) }}
+            {{ fields.dropdownArrayField('TaskSignatureTriggerStates', null, task_states, __('Déclencheur(s) sur état de tâche', 'gestion'), {
+               multiple: true, values: task_signature_states, helper: __('Par défaut : Fait.', 'gestion'),
+            }) }}
+            {{ fields.checkboxField('PlanningBLSignatureOn', planning_bl_signature, __('Signature BL cliquable depuis le planning GLPI', 'gestion'), {
+               id: 'PlanningBLSignatureOn_switch',
+               helper: __('Ouvre le formulaire de signature depuis les numéros de BL détectés dans le planning.', 'gestion'),
+            }) }}
+         </div>
+      </div>
+   </div>
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-cash-register me-2"></i>{{ __('Facturation comptoir', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ fields.checkboxField('CounterInvoice', counter_invoice, __('Activer la facturation comptoir sur BL', 'gestion'), {id: 'CounterInvoice_switch'}) }}
+            {{ _self.userField('CounterInvoiceUsers', counter_invoice_users, __('Utilisateurs GLPI autorisés', 'gestion')) }}
+            {{ fields.textField('CounterInvoiceMail', counter_invoice_mail, __('Mail interne de confirmation de paiement comptoir', 'gestion'), {
+               id: 'CounterInvoiceMail', additional_attributes: {placeholder: 'facturation@exemple.fr'},
+            }) }}
+            {{ fields.textField('CounterInvoiceText', counter_invoice_text, __('Titre du règlement comptoir', 'gestion'), {
+               id: 'CounterInvoiceText', additional_attributes: {placeholder: __('Ex : Payé au comptoir', 'gestion')},
+            }) }}
+            {{ fields.checkboxField('CounterInvoicePdf', counter_invoice_pdf, __('Libellé « Payé comptoir » sur le BL', 'gestion'), {id: 'CounterInvoicePdf_switch'}) }}
+         </div>
+      </div>
+   </div>
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-plug-connected me-2"></i>{{ __('Connexion Sage Local', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ fields.checkboxField('SageOn', sage_on, __('Autoriser la connexion à Sage local', 'gestion')) }}
+            {% if sage_on %}
+               {{ fields.textField('SageUrlApi', sage_url, __('URL de l’API Sage', 'gestion'), {id: 'SageUrlApi'}) }}
+               {% set token_controls %}
+                  {% if sage_token_stored %}
+                     <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="gestion-edit-sage-token"
+                             data-edit="{{ __('Modifier ou effacer le jeton', 'gestion') }}"
+                             data-cancel="{{ __('Annuler la modification', 'gestion') }}">
+                        {{ __('Modifier ou effacer le jeton', 'gestion') }}
+                     </button>
+                  {% endif %}
+               {% endset %}
+               {{ fields.passwordField('SageToken', '', __('Jeton Sage', 'gestion'), {
+                  id: 'SageToken', disabled: sage_token_stored, clearable: false, add_field_html: token_controls,
+                  helper: __('Pour effacer le jeton, autorisez sa modification et laissez le champ vide.', 'gestion'),
+                  additional_attributes: {autocomplete: 'new-password'},
+               }) }}
+               {{ fields.checkboxField('SageSearch', sage_search, __('Recherche de documents dans Sage', 'gestion'), {id: 'SageSearch_switch'}) }}
+            {% endif %}
+         </div>
+         {% if sage_on and sage_token_notice %}
+            <div class="alert alert-warning mb-0">{{ sage_token_notice|raw }}</div>
+         {% endif %}
+      </div>
+   </div>
+   {% if sage_on and sage_token_stored %}
+      <script>
+      (function () {
+         const button = document.getElementById('gestion-edit-sage-token');
+         const input = document.getElementById('SageToken');
+         if (!button || !input) {
+            return;
+         }
+         button.addEventListener('click', function () {
+            input.disabled = !input.disabled;
+            input.value = '';
+            button.textContent = input.disabled ? button.dataset.edit : button.dataset.cancel;
+            if (!input.disabled) {
+               input.focus();
+            }
+         });
+      })();
+      </script>
+   {% endif %}
+
+   <div class="card mb-3">
+      <div class="card-header">
+         <h3 class="card-title"><i class="ti ti-folders me-2"></i>{{ __('Bibliothèques', 'gestion') }}</h3>
+      </div>
+      <div class="card-body">
+         <div class="row">
+            {{ fields.checkboxField('LocalSearch', local_search, __('Recherche de documents dans le dossier local GLPI', 'gestion'), {id: 'LocalSearch_switch'}) }}
+            {{ fields.dropdownArrayField('mode', search_mode, search_modes, __('Mode de recherche par défaut', 'gestion')) }}
+         </div>
+      </div>
+   </div>
+
+   {% if folders|trim %}
+      <div class="card mb-3">
+         <div class="card-header">
+            <h3 class="card-title"><i class="ti ti-folder me-2"></i>{{ __("Dossiers d'enregistrement du Site", 'gestion') }}</h3>
+         </div>
+         <div class="card-body">
+            <div class="row">
+               <div class="col-12">
+                  {{ folders|raw }}
+               </div>
+            </div>
+            <div class="alert alert-info mt-3 mb-0">
+               {{ __("Dossier d'archivage local des PDF signés, sous files/_plugins/gestion", 'gestion') }}
+            </div>
+         </div>
+      </div>
+   {% endif %}
+
+   {% if api_hl_enabled or api_legacy_enabled %}
+      <div class="card mb-3">
+         <div class="card-header">
+            <h3 class="card-title"><i class="ti ti-code me-2" aria-hidden="true"></i>{{ __('API application tierce', 'gestion') }}</h3>
+         </div>
+         <div class="card-body">
+            <div class="alert alert-info mb-0 d-flex flex-wrap align-items-center gap-2">
+               {% if api_hl_enabled %}<span>{{ __('API High-Level active', 'gestion') }}</span>{% endif %}
+               {% if api_legacy_enabled %}<span>{{ __('API legacy active', 'gestion') }}</span>{% endif %}
+               <a class="btn btn-outline-secondary btn-sm ms-auto" href="{{ api_docs_url }}" target="_blank" rel="noopener">
+                  {{ __('Voir la documentation API', 'gestion') }}
+               </a>
+            </div>
+         </div>
+      </div>
+      {{ api_modals|raw }}
+   {% endif %}
+
+   <div class="d-flex flex-row-reverse gap-2 mb-3">
+      <button type="submit" name="update" value="1" class="btn btn-primary">
+         <i class="ti ti-device-floppy"></i>
+         <span>{{ _x('button', 'Save') }}</span>
+      </button>
+   </div>
+</div>
