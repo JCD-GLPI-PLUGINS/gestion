@@ -4,6 +4,8 @@
 
 Les réglages des bons de livraison, de la signature et des dossiers adoptent les cartes et les champs natifs de GLPI. Les modules s’activent avec des cases à cocher.
 
+- Bons de livraison : l'action « Supprimer un document » n'apparaît plus sans le droit Purger du module.
+
 Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
 
 ## 1.8.9 — 2026-12-07

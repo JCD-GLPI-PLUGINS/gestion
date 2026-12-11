@@ -249,6 +249,18 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
    }
 
    /**
+    * « Supprimer un document » (action native de GLPI) : réservé au droit Purger du module, comme la suppression
+    * définitive. Sans ce droit, l'action n'apparaît plus et GLPI la refuse si elle est envoyée quand même.
+    */
+   function getForbiddenStandardMassiveAction() {
+      $forbidden = parent::getForbiddenStandardMassiveAction();
+      if (!Session::haveRight(self::$rightname, PURGE)) {
+         $forbidden[] = 'Document_Item' . MassiveAction::CLASS_ACTION_SEPARATOR . 'remove';
+      }
+      return $forbidden;
+   }
+
+   /**
     * Sur la fiche d'un bon : une seule des deux actions, selon qu'un commentaire existe.
     *
     *  - pas de commentaire : « Amender le commentaire » (native), il n'y a rien à corriger ;
