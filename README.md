@@ -32,7 +32,7 @@ La version pour GLPI 10 est figée : elle ne reçoit plus de correctifs. Seules 
 ## Prérequis
 
 - GLPI : la série indiquée dans le tableau des versions, avec la version de PHP qu'elle demande.
-- Les bibliothèques PDF sont fournies avec le plugin : rien à installer en plus.
+- Les bibliothèques PDF libres sont fournies avec le plugin. Pour les PDF compressés ou protégés, il faut en plus le module payant **FPDI PDF-Parser** de Setasign, à décompresser dans `vendor/setasign/fpdi_pdf-parser/` (dossier `src` directement dedans) et à remettre après chaque mise à jour.
 - Facultatif : le plugin **RP** (signature du bon et du rapport en une fois), l'API Sage locale, les applications mobiles et les tablettes.
 
 ## Installation
