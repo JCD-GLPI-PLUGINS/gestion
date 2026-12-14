@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "43432ebe9d77fd8f4139bda28c21bfc3",
+    "content-hash": "203e8b7d2a946ef2dac2548b3a466150",
     "packages": [
         {
             "name": "setasign/fpdf",
@@ -124,30 +124,6 @@
             ],
             "time": "2026-10-13T07:36:28+00:00",
             "published-time": "2026-10-13T07:38:42+00:00"
-        },
-        {
-            "name": "setasign/fpdi_pdf-parser",
-            "version": "2.1.4",
-            "dist": {
-                "type": "zip",
-                "url": "https://www.setasign.com/downloads/6913817/FPDI_PDF-Parser-2.1.4.zip"
-            },
-            "require": {
-                "setasign/fpdi": "^2.6.0"
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "setasign\\FpdiPdfParser\\": "src/"
-                }
-            },
-            "license": [
-                "proprietary"
-            ],
-            "support": {
-                "email": "support@setasign.com"
-            },
-            "time": "2024-12-10T00:00:00+00:00"
         },
         {
             "name": "smalot/pdfparser",

@@ -5,6 +5,12 @@
 Les réglages des bons de livraison, de la signature et des dossiers adoptent les cartes et les champs natifs de GLPI. Les modules s’activent avec des cases à cocher.
 
 - Bons de livraison : l'action « Supprimer un document » n'apparaît plus sans le droit Purger du module.
+- Le module payant FPDI PDF-Parser (Setasign) n'est plus fourni avec le plugin : sa licence ne permet pas de le publier.
+  **Si vos bons sont des PDF compressés ou protégés**, garder une copie de `vendor/setasign/fpdi_pdf-parser/` **avant** de
+  remplacer le dossier du plugin, puis la remettre au même endroit. Le détail est dans *Installation et mise à jour*.
+- Quand ce module manque, le message d'erreur le dit et renvoie à la documentation.
+- Signature de plusieurs bons : un PDF illisible, ou un PDF joint qui n'a pas pu être ajouté, est noté dans
+  `plugin-gestion.log`.
 
 Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
 
@@ -426,7 +432,7 @@ rechargent le nouveau script d'eux-mêmes.
 - **Code mort retiré** : l'ancienne fenêtre de signature à l'ajout de tâche (`ajax/task_signature_form.php` et la
   première fonction `openSignatureModal()` de `scripts_gestion.js`), que rien n'appelait plus.
 - Le lien du plugin (Configuration → Plugins) mène à sa documentation.
-- **Documentation** : https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_12/docs/index.md
+- **Documentation** : https://jcd-glpi-plugins.github.io/gestion/
   (guides utilisateur, administrateur et développeur).
 
 **À faire après la mise à jour : cliquer « Mettre à jour » dans Configuration → Plugins**, puis vider le cache

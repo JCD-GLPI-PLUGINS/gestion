@@ -5,3 +5,5 @@ composer.phar
 /composer
 # Jeton de la licence setasign (fpdi_pdf-parser) : ne doit pas être publié.
 auth.json
+# Module payant FPDI PDF-Parser : installé à la main sur le serveur, jamais publié.
+/vendor/setasign/fpdi_pdf-parser/

@@ -31,6 +31,7 @@ nav_order: 6
 | « Erreur lors de l'ajout » après **Lier des documents** | Le bon n'a pas pu être enregistré (par exemple un tracker de plus de 255 caractères dans le PDF de Sage) ; les autres bons cochés le sont | La raison est dans `plugin-gestion.log` : ligne `[ticket.form]` « bon … non enregistré » |
 | Le champ du jeton Sage le signale illisible ; « Secret illisible » dans le journal | La clé de chiffrement de GLPI a changé ou a été perdue | Ressaisir le jeton, sauvegarder |
 | La signature recouvre du texte, ou tombe à côté | Positions réglées pour un autre modèle de bon | [Positionnement des éléments](configuration.md) : X depuis la gauche, Y depuis le bas, en millimètres, sur la dernière page |
+| « ce PDF est compressé ou protégé, et le module FPDI PDF-Parser n'est pas installé » | Module payant absent, souvent effacé par une mise à jour du plugin | [Installer le module](installation.md#module-pdf-fpdi-pdf-parser-facultatif-payant) |
 | « Fichier introuvable sur le disque » | Le document GLPI pointe vers un fichier absent (ancien bon, dossier déplacé) | Vérifier `files/_plugins/gestion/` ; rattacher de nouveau le bon |
 | La signature s'arrête avec un message de dossier | Le dossier *client / année / mois* n'a pas pu être créé | Droits d'écriture du serveur web sur `files/_plugins/gestion/` |
 | Le mail au client ne part pas | *Envoi des PDF par mail* sur Non, case non cochée, ou adresse vide | Carte *Gestion* ; `mail-error.log` |

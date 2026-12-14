@@ -208,6 +208,7 @@ if (!function_exists('pluginGestionRenderSignedBl')) {
             }
          }
       } catch (Throwable $e) {
+         PluginGestionLogger::error('sign_bl', "PDF du bon illisible : " . PluginGestionPdfmodule::explain($e));
          return null;
       }
 
@@ -280,6 +281,7 @@ if (!function_exists('pluginGestionRenderSignedBl')) {
             }
          } catch (Throwable $e) {
             // En cas d'echec de fusion, on garde le PDF tamponne seul.
+            PluginGestionLogger::warning('sign_bl', "PDF joint non fusionne : " . PluginGestionPdfmodule::explain($e));
          }
       }
 

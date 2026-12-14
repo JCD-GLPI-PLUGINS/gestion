@@ -233,7 +233,7 @@ try {
    if (file_exists($bl_signed_pdf)) {
       @unlink($bl_signed_pdf);
    }
-   gestion_combined_message("Fusion des PDF impossible : " . $e->getMessage(), ERROR);
+   gestion_combined_message("Fusion des PDF impossible : " . PluginGestionPdfmodule::explain($e), ERROR);
    Html::back();
    exit;
 }

@@ -14,6 +14,7 @@ nav_order: 1
 | Version du plugin | 1.8.x | 1.8.x (même numéro que pour GLPI 11) |
 | PHP | 8.2 ou plus | 8.3 ou plus |
 | Bibliothèques PDF | Fournies dans `vendor/` (FPDF, FPDI, pdfparser) | idem |
+| Module PDF payant | **FPDI PDF-Parser**, seulement pour les PDF compressés ou protégés : [voir plus bas](#module-pdf-fpdi-pdf-parser-facultatif-payant) | idem |
 | Facultatif | Plugin **RP** (rapports d'intervention, signature combinée), API Sage locale, applications mobiles et tablettes | idem |
 
 ## Installer
@@ -28,7 +29,47 @@ un dossier temporaire). Elle donne tous les droits du plugin au profil qui insta
 **Signature à distance**, ses deux modèles de notification (demande de signature, code de validation) et la tâche
 automatique **esign** (relances, expiration des liens).
 
+## Module PDF FPDI PDF-Parser (facultatif, payant)
+
+Le plugin écrit la signature dans le PDF avec FPDI, qui est libre. FPDI lit les PDF simples, mais pas les PDF
+**compressés** (format 1.5 et plus) ni les PDF **protégés**. Pour ceux-là, il faut le module **FPDI PDF-Parser**,
+vendu par Setasign. Sa licence interdit de le publier : il n'est donc pas fourni avec le plugin.
+
+**En avez-vous besoin ?** Signez un bon. Si le message dit que le PDF est compressé ou protégé et que le module
+n'est pas installé, la réponse est oui. Sinon, il n'y a rien à faire.
+
+### Installer le module
+
+1. Acheter le module, ou retrouver votre licence, sur <https://www.setasign.com/products/fpdi-pdf-parser/>, puis
+   télécharger l'archive ZIP depuis votre compte Setasign. Prendre une version 2.1.x.
+2. Décompresser l'archive dans `plugins/gestion/vendor/setasign/fpdi_pdf-parser/`. Le dossier `src` doit se trouver
+   directement dedans :
+
+   ```text
+   plugins/gestion/vendor/setasign/fpdi_pdf-parser/
+   ├── LICENSE.txt
+   └── src/
+       ├── autoload.php
+       └── PdfParser/
+   ```
+
+3. Vérifier, depuis le dossier de GLPI :
+
+   ```bash
+   php -r 'require "plugins/gestion/vendor/autoload.php"; echo class_exists("setasign\\FpdiPdfParser\\PdfParser\\PdfParser") ? "module présent\n" : "module absent\n";'
+   ```
+
+4. Signer de nouveau le bon. Il n'y a aucun réglage à changer ni de cache à vider.
+
+> **Attention**
+> Remplacer le dossier du plugin supprime le module. **À chaque mise à jour**, gardez une copie de
+> `vendor/setasign/fpdi_pdf-parser/` et remettez-la ensuite.
+
+Ne publiez jamais ce dossier, ni le jeton Setasign (`auth.json`), dans un dépôt Git.
+
 ## Mettre à jour
+
+Si le module FPDI PDF-Parser est installé, en garder d'abord une copie (voir ci-dessus).
 
 Remplacer le dossier `plugins/gestion/` par la nouvelle version, puis **Configuration → Plugins → Mettre à jour**, et
 **Activer**. Videz ensuite le cache de GLPI :
