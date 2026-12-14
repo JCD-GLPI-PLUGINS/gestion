@@ -37,15 +37,6 @@
             'aliases' => array(),
             'dev_requirement' => false,
         ),
-        'setasign/fpdi_pdf-parser' => array(
-            'pretty_version' => '2.1.4',
-            'version' => '2.1.4.0',
-            'reference' => null,
-            'type' => 'library',
-            'install_path' => __DIR__ . '/../setasign/fpdi_pdf-parser',
-            'aliases' => array(),
-            'dev_requirement' => false,
-        ),
         'smalot/pdfparser' => array(
             'pretty_version' => 'v2.13.1',
             'version' => '2.13.1.0',

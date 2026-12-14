@@ -405,7 +405,7 @@ function plugin_version_gestion() { // fonction version du plugin (verification 
       'version'        => PLUGIN_GESTION_VERSION,
       'author'         => 'REINERT Joris',
       'license'        => 'GPLv3+',
-      'homepage'       => 'https://jcd-forgejo.francecentral.cloudapp.azure.com/GLPI_PLUGIN_JORIS/gestion/src/branch/GLPI_11/docs/index.md',
+      'homepage'       => 'https://jcd-glpi-plugins.github.io/gestion/',
       'requirements'   => [
          'glpi' => [
             'min' => PLUGIN_GESTION_MIN_GLPI,

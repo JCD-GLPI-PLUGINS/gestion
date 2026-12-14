@@ -509,7 +509,7 @@ try {
         }
     }
 } catch (Exception $e) {
-    gestion_message("Erreur lors de l'importation du fichier PDF : " . $e->getMessage(), ERROR);
+    gestion_message("Erreur lors de l'importation du fichier PDF : " . PluginGestionPdfmodule::explain($e), ERROR);
     Html::back();
     exit;
 }
@@ -698,7 +698,7 @@ if (!empty($pdfBase64) && strpos($pdfBase64, 'data:application/pdf;base64,') ===
                 // Remplacer $pdf par le PDF fusionné
                 $pdf = $pdfMerged;
             } catch (Exception $e) {
-                gestion_message("Erreur lors de la fusion du PDF joint : " . $e->getMessage(), ERROR);
+                gestion_message("Erreur lors de la fusion du PDF joint : " . PluginGestionPdfmodule::explain($e), ERROR);
             }
             if (file_exists($tempAttachedPath)) {
                 unlink($tempAttachedPath);

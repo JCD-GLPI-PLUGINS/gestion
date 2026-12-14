@@ -459,7 +459,7 @@ try {
    @unlink($signaturePath);
    foreach ($signed_bl_pdfs as $p) { @file_exists($p) && @unlink($p); }
    if ($rp_repointed && !empty($rp_pdf) && file_exists($rp_pdf)) { @unlink($rp_pdf); }
-   gestion_multi_message("Fusion des PDF impossible : " . $e->getMessage(), ERROR);
+   gestion_multi_message("Fusion des PDF impossible : " . PluginGestionPdfmodule::explain($e), ERROR);
    Html::back();
    exit;
 }

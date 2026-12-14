@@ -1,8 +1,8 @@
 # Gestion signature PDF
 
-[![Documentation](https://img.shields.io/badge/documentation-en%20ligne-1f6feb?style=for-the-badge)](docs/index.md) ![GLPI](https://img.shields.io/badge/GLPI-10%20%7C%2011%20%7C%2012-0e8a16) ![Licence](https://img.shields.io/badge/licence-GPL%20v3%2B-6e7781)
+[![Documentation](https://img.shields.io/badge/documentation-en%20ligne-1f6feb?style=for-the-badge)](https://jcd-glpi-plugins.github.io/gestion/) ![GLPI](https://img.shields.io/badge/GLPI-10%20%7C%2011%20%7C%2012-0e8a16) ![Licence](https://img.shields.io/badge/licence-GPL%20v3%2B-6e7781)
 
-> 📖 **Documentation complète : [lire la documentation](docs/index.md)**
+> 📖 **Documentation complète : [lire la documentation](https://jcd-glpi-plugins.github.io/gestion/)**
 >
 > Guide utilisateur pas à pas, guide administrateur et documentation développeur, avec des captures.
 
@@ -26,8 +26,8 @@ Gestion est un plugin pour GLPI qui fait **signer les bons de livraison** (BL) p
 
 | GLPI | Branche | Version du plugin | Téléchargement |
 |---|---|---|---|
-| 12.0.x | `GLPI_12` | 1.8.9 | `gestion-1.8.9_glpi12` |
-| 11.0.x | `GLPI_11` | 1.8.9 | `gestion-1.8.9_glpi11` |
+| 12.0.x | `GLPI_12` | 1.8.10 | `gestion-1.8.10_glpi12` |
+| 11.0.x | `GLPI_11` | 1.8.10 | `gestion-1.8.10_glpi11` |
 | 10.0 à 10.2 | `GLPI_10` | 1.6.0 (figée) | `gestion-1.6.0` |
 
 Prenez la version qui correspond à votre GLPI : une version prévue pour une série de GLPI ne s'installe pas sur une autre.
@@ -36,7 +36,7 @@ La version pour GLPI 10 est figée : elle ne reçoit plus de correctifs. Seules 
 ## Prérequis
 
 - GLPI : la série indiquée dans le tableau des versions, avec la version de PHP qu'elle demande.
-- Les bibliothèques PDF sont fournies avec le plugin : rien à installer en plus.
+- Les bibliothèques PDF libres sont fournies avec le plugin. Pour les PDF compressés ou protégés, il faut en plus le module payant **FPDI PDF-Parser** : [comment l'installer](https://jcd-glpi-plugins.github.io/gestion/administrateur/installation.html#module-pdf-fpdi-pdf-parser-facultatif-payant).
 - Facultatif : le plugin **RP** (signature du bon et du rapport en une fois), l'API Sage locale, les applications mobiles et les tablettes.
 
 ## Installation
@@ -45,13 +45,13 @@ La version pour GLPI 10 est figée : elle ne reçoit plus de correctifs. Seules 
 2. Décompressez-la dans le dossier `plugins` de GLPI : le dossier doit s'appeler `gestion`.
 3. Dans GLPI, ouvrez **Configuration > Plugins**, cliquez sur **Installer**, puis sur **Activer**.
 
-Pour une mise à jour, les droits et les réglages, suivez le [guide administrateur](docs/administrateur/index.md).
+Pour une mise à jour, les droits et les réglages, suivez le [guide administrateur](https://jcd-glpi-plugins.github.io/gestion/administrateur/).
 
 ## Documentation
 
-- [Guide utilisateur](docs/utilisateur/index.md) : rattacher un bon, le faire signer à l'écran ou sur une tablette, le retrouver, signature à distance, preuves de signature
-- [Guide administrateur](docs/administrateur/index.md) : installation, droits, sources des bons, position de la signature, tablettes, API, dépannage
-- [Documentation développeur](docs/developpeur/index.md) : architecture, flux de signature, données, tests, différences entre GLPI 11 et GLPI 12
+- [Guide utilisateur](https://jcd-glpi-plugins.github.io/gestion/utilisateur/) : rattacher un bon, le faire signer à l'écran ou sur une tablette, le retrouver, signature à distance, preuves de signature
+- [Guide administrateur](https://jcd-glpi-plugins.github.io/gestion/administrateur/) : installation, droits, sources des bons, position de la signature, tablettes, API, dépannage
+- [Documentation développeur](https://jcd-glpi-plugins.github.io/gestion/developpeur/) : architecture, flux de signature, données, tests, différences entre GLPI 11 et GLPI 12
 - [Journal des modifications](CHANGELOG.md)
 
 ## Licence
