@@ -4,10 +4,14 @@
         "glpi-project/tools": "^0.7.4",
         "setasign/fpdf": "^1.8",
         "setasign/fpdi": "^2.6",
-        "setasign/fpdi_pdf-parser": "^2.1",
         "smalot/pdfparser": "^2.11",
         "symfony/console": "^6.4",
         "symfony/string": "^6.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "setasign\\FpdiPdfParser\\": "vendor/setasign/fpdi_pdf-parser/src/"
+        }
     },
     "config": {
         "optimize-autoloader": true,
@@ -15,15 +19,5 @@
             "php": "8.2.0"
         },
         "sort-packages": true
-    },
-    "repositories": {
-        "setasign": {
-            "type": "composer",
-            "url": "https://www.setasign.com/downloads/"
-        },
-        "0": {
-            "type": "composer",
-            "url": "https://www.setasign.com/downloads/"
-        }
     }
 }

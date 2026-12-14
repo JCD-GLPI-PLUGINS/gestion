@@ -1,2 +1,4 @@
 # Identifiants Composer (jeton du dépôt setasign) : jamais dans le dépôt.
 auth.json
+# Module payant FPDI PDF-Parser : installé à la main sur le serveur, jamais publié.
+/vendor/setasign/fpdi_pdf-parser/
