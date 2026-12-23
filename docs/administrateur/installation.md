@@ -23,11 +23,12 @@ nav_order: 1
 2. Copier le dossier dans `plugins/gestion/` de GLPI, `vendor/` compris.
 3. **Configuration → Plugins** → Gestion signature PDF → **Installer**, puis **Activer**.
 
-L'installation crée les tables du plugin, le gabarit de notification **Gestion Mail PDF**, et les dossiers de travail
+L'installation crée les tables du plugin, les modèles de notification **Gestion Mail PDF** et **Facture scannée depuis
+la tablette**, et les dossiers de travail
 dans `files/_plugins/gestion/` (`Documents` pour les bons déposés à la main, `DocumentsSigned` pour les PDF signés,
 un dossier temporaire). Elle donne tous les droits du plugin au profil qui installe. Elle crée aussi le droit
-**Signature à distance**, ses deux modèles de notification (demande de signature, code de validation) et la tâche
-automatique **esign** (relances, expiration des liens).
+**Signature à distance**, ses quatre modèles de notification (demande de signature, code de validation, copie des
+documents signés, avis au technicien) et la tâche automatique **esign** (relances, expiration des liens).
 
 ## Module PDF FPDI PDF-Parser (facultatif, payant)
 

@@ -678,7 +678,8 @@ if (class_exists('PluginPrintgestionTracking')) {
 // on envoie donc le fusionne une seule fois (independamment de CombinedMailMode).
 if ($client_mail_enabled == 1 && !empty($config->fields['MailTo'])
     && $client_email !== '' && $client_email !== 'vide') {
-   $mailer->MailSend($client_email, $config->fields['gabarit'], $mergedPath, "Mail envoye a " . $client_email, null, null, null, null);
+   $mail_bls = array_map(fn($d) => $d->bl, array_filter($valid_bls, fn($d) => !isset($failed_bls[(int)$d->id])));
+   $mailer->MailSend($client_email, $config->fields['gabarit'], $mergedPath, "Mail envoye a " . $client_email, null, null, null, null, null, null, 'document', ['##gestion.document##' => PluginGestionMail::documentLabel($mail_bls)]);
 }
 if (!empty($config->fields['ZenDocMail'])) {
    $bl_list = implode(', ', array_map(fn($d) => $d->bl, array_filter($valid_bls, fn($d) => !isset($failed_bls[(int)$d->id]))));

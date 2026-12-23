@@ -795,7 +795,7 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
     // ENVOIE DES MAILS #GLPI11#
     $allow_client_mail = (!$combined_mode) || ((int)$config->CombinedMailMode() === 1);
     if ($allow_client_mail && $MAILTOCLIENT == 1 && $config->fields['MailTo'] == 1 && $EMAIL != 'vide'){        
-        $mailer->MailSend($EMAIL, $config->fields['gabarit'], $outputPathTemp, "Mail envoye a " . $EMAIL , $id_survey = NULL, $tracker = NULL, $webUrl = NULL, $fileName = NULL);
+        $mailer->MailSend($EMAIL, $config->fields['gabarit'], $outputPathTemp, "Mail envoye a " . $EMAIL , $id_survey = NULL, $tracker = NULL, $webUrl = NULL, $fileName = NULL, NULL, NULL, 'document', ['##gestion.document##' => PluginGestionMail::documentLabel([$DOC_NAME])]);
     }
 
     if ($DOC->tickets_id == 0) {$IdTicket = "Aucun ticket lié";} else { $IdTicket = $DOC->tickets_id; }

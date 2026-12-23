@@ -830,6 +830,8 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
          'mail_exclude' => (string)PluginGestionProof::cfg('mail_exclude'),
          'tpl_request'  => (int)PluginGestionProof::cfg('tpl_request'),
          'tpl_code'     => (int)PluginGestionProof::cfg('tpl_code'),
+         'tpl_copy'     => (int)PluginGestionProof::cfg('tpl_copy'),
+         'tpl_notice'   => (int)PluginGestionProof::cfg('tpl_notice'),
       ] : null;
       $stored_sage_token = $config->fields['SageToken'] ?? '';
 
@@ -852,6 +854,8 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
          'no_task_sign_mode'      => $config->NoTaskSignMode(),
          'auto_associate_bl'      => $config->AutoAssociateBl(),
          'notification_template'  => $config->gabarit(),
+         'invoice_template'       => $config->gabaritInvoice(),
+         'mail_card'              => PluginGestionMailtemplate::card(PluginGestionMail::allMailDefs(), $config->getFormURL()),
          'signature'              => $signature,
          'zendoc_mail'            => $config->ZenDocMail(),
          'invoice_mail'           => $config->InvoiceMail(),
@@ -1053,6 +1057,9 @@ JS);
    function gabarit(){
       return $this->fields['gabarit'] ?? 0;
    }
+   function gabaritInvoice(){
+      return $this->fields['gabarit_invoice'] ?? 0;
+   }
    function ConfigModes(){
       return $this->fields['ConfigModes'] ?? 0;
    }
@@ -1231,43 +1238,6 @@ JS);
             `params` TINYINT NOT NULL DEFAULT '8',
             PRIMARY KEY (`id`)
          ) ENGINE=InnoDB DEFAULT CHARSET={$default_charset} COLLATE={$default_collation} ROW_FORMAT=DYNAMIC;";
-         $DB->doQuery($query) or die($DB->error());
-
-         $result = $DB->doQuery("SELECT id FROM glpi_notificationtemplates WHERE NAME = 'Gestion Mail PDF' AND comment = 'Created by the plugin gestion'");
-
-         while ($ID = $result->fetch_object()) {
-             if (!empty($ID->id)) {
-                 // Suppression de la ligne dans glpi_notificationtemplates
-                 $deleteTemplateQuery = "DELETE FROM glpi_notificationtemplates WHERE id = {$ID->id}";
-                 $DB->doQuery($deleteTemplateQuery);
-         
-                 // Suppression de la ligne correspondante dans glpi_notificationtemplatetranslations
-                 $deleteTranslationQuery = "DELETE FROM glpi_notificationtemplatetranslations WHERE notificationtemplates_id = {$ID->id}";
-                 $DB->doQuery($deleteTranslationQuery);
-             }
-         }
-   
-         require_once PLUGIN_GESTION_DIR.'/front/MailContent.php';
-         $content_html = $ContentHtml;
-
-         // Échapper le contenu HTML
-         $content_html_escaped = $DB->escape(str_replace(['&#039;', '&#39;', '&#x27;', '&apos;', '&quot;'], ["'", "'", "'", "'", '"'], $content_html));
-   
-         // Construire la requête d'insertion
-         $insertQuery1 = "INSERT INTO `glpi_notificationtemplates` (`name`, `itemtype`, `date_mod`, `comment`, `css`, `date_creation`) VALUES ('Gestion Mail PDF', 'Ticket', NULL, 'Created by the plugin gestion', '', NULL);";
-         // Exécuter la requête
-         $DB->doQuery($insertQuery1);
-   
-         // Construire la requête d'insertion
-         $insertQuery2 = "INSERT INTO `glpi_notificationtemplatetranslations` 
-            (`notificationtemplates_id`, `language`, `subject`, `content_text`, `content_html`) 
-            VALUES (LAST_INSERT_ID(), 'fr_FR', '[GLPI] | Document signé', '', '{$content_html_escaped}')";
-         // Exécuter la requête
-         $DB->doQuery($insertQuery2);
-   
-         $ID = $DB->doQuery("SELECT id FROM glpi_notificationtemplates WHERE NAME = 'Gestion Mail PDF' AND comment = 'Created by the plugin gestion'")->fetch_object();
-   
-         $query= "UPDATE glpi_plugin_gestion_configs SET gabarit = $ID->id WHERE id=1;";
          $DB->doQuery($query) or die($DB->error());
       }
       

@@ -577,8 +577,12 @@ switch ($action) {
             "Mail envoye a ".$emails,
             $survey_id,
             $tracker,
-            $survey->fields['doc_url'] ?? null,
-            $fileName
+            plugin_gestion_to_absolute_url((string)($survey->fields['doc_url'] ?? '')), // ##gestion.url## : adresse complète, le mail se lit hors de GLPI
+            $fileName,
+            null,
+            null,
+            'document',
+            ['##gestion.document##' => PluginGestionMail::documentLabel([$survey->fields['bl']])]
          );
 
          if ($filePath && file_exists($filePath)) {

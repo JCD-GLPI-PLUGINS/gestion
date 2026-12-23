@@ -31,7 +31,7 @@ n'apparaît pas. Un changement de droit se voit après un changement de profil o
 ## 2. Allumer les modules et régler la signature à distance
 
 **Configuration → Générale**, onglet **Gestion BL**, carte **Activation des modules** (tout en haut), un
-interrupteur par module, tous deux allumés d'origine :
+case par module, toutes deux cochées d’origine :
 
 ![La carte Activation des modules](../images/admin_config_modules.png)
 
@@ -42,7 +42,7 @@ interrupteur par module, tous deux allumés d'origine :
 
 Un module coupé l'est pour tout le monde, quels que soient les droits : ses pages sont refusées même par leur
 adresse, et ses lignes de droits sont grisées dans les profils (voir [Droits](droits.md)). Ses données restent.
-L'interrupteur **Signature à distance** de Gestion ne règle que les bons ; celui de RP règle les rapports seuls.
+La case **Signature à distance** de Gestion ne règle que les bons ; celui de RP règle les rapports seuls.
 
 Carte **Gestion**, **Mail client : domaines à ne pas proposer** : vos propres domaines. L'envoi en masse s'en sert pour
 trouver l'adresse du client : celle d'un demandeur du ticket du bon, hors de ces domaines. Un bon sans ticket ou sans

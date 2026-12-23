@@ -69,6 +69,11 @@ if ($deviceActionPayload !== '' || (isset($_POST['action_device']) && isset($_PO
    Html::back();
 }
 
+// Carte « Modèles de mails » : reprendre le texte du plugin.
+if (PluginGestionMailtemplate::handlePost(PluginGestionMail::allMailDefs())) {
+   Html::back();
+}
+
 if (isset($_POST["update"])) {
    $encrypted_post = encryptArray($_POST, $config->fields);
 
