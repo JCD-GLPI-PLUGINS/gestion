@@ -11,7 +11,7 @@ nav_order: 2
 | Table | Contenu |
 |---|---|
 | `glpi_plugin_gestion_surveys` | Un bon : `tickets_id`, `entities_id`, `bl` (nom du fichier, sert de titre), `name` (colonne calculée sur `bl`, lue par les listes natives de GLPI), `bl_number` (unique, `BL`/`BC` + chiffres), source `save` (`Local`, `Sage`), `url_bl`, `signed`, `users_id` (technicien), `users_ext` (signataire), `doc_id` / `doc_url` / `doc_date` (PDF signé), `tracker`, `relatedInvoiceToBL`, `paid` (comptoir), `comment`, `completion_type`, champs de l'envoi par transporteur (`transport_*`), `zendoc_sent_at`. |
-| `glpi_plugin_gestion_configs` | Une ligne : toute la configuration (carte *Gestion*, positions, Sage, comptoir, signature déportée, tâche, planning). `SageToken` est chiffré avec la clé de GLPI. |
+| `glpi_plugin_gestion_configs` | Une ligne : toute la configuration (carte *Gestion*, modèles des mails `gabarit` et `gabarit_invoice`, positions, Sage, comptoir, signature déportée, tâche, planning). `SageToken` est chiffré avec la clé de GLPI. |
 | `glpi_plugin_gestion_configsfolder` | Dossiers de destination : `folder_name`, `params` (2 ou 3 : archivage local des PDF signés). |
 | `glpi_plugin_gestion_devices` | Tablettes : `serial` (190 caractères au plus, sans caractère de contrôle), `name` (255), `ip`, `last_seen`, `status` (`active`, `banned`). Une tablette inconnue est ajoutée par `device_checkin.php`, avec une ligne WARN dans `plugin-gestion.log`. |
 | `glpi_plugin_gestion_remote_sign_requests` | Demandes de signature sur tablette : `tickets_id`, `device_serial`, `parameters`, `status`, `signature_base64`, `signer_name`, `signer_email`. Les signatures directes de la tablette (`device_direct_sign.php`) y sont écrites en `done` et ne sont relues par aucun écran. Le poste retrouve ses demandes par leur id, retenu dans sa session (`PluginGestionRemoteSign`). L'événement MariaDB du plugin efface les demandes de plus d'un jour. |
@@ -22,11 +22,11 @@ nav_order: 2
 | `glpi_plugin_gestion_signrequests` | Les demandes de signature à distance (envoi groupé : `group_id` vers l'enveloppe du client, `kind = 'group'` pour l'enveloppe, état `draft` pendant la préparation) : ticket, technicien et profil, traitement à rejouer (`target`, `payload`), documents présentés, jeton et code (leurs empreintes seulement), état, dates (création, expiration, ouverture, signature, relance), motif de refus. |
 
 La signature à distance range ses réglages dans `glpi_configs`, contexte `plugin:esign`, **commun avec le plugin
-RP** (modèles de mail, délais, domaines exclus des propositions de mail client) ; l'interrupteur du module est
+RP** (modèles de mail `tpl_request`, `tpl_code`, `tpl_copy`, `tpl_notice`, délais, domaines exclus des propositions de mail client) ; l'interrupteur du module est
 propre à chaque plugin (`enabled_gestion`, `enabled_rp` ; l'ancien `enabled` commun n'est plus lu qu'en repli).
 L'interrupteur du module **Bons de livraison** (`module_bl`) est dans le contexte `plugin:gestion`. Elle crée le droit
-`plugin_gestion_esign` et deux modèles de notification (*Signature à distance : demande de signature*, *… : code de
-validation*, commentaire *Created by the plugin esign*).
+`plugin_gestion_esign` et quatre modèles de notification (*Signature à distance : demande de signature*, *… : code de
+validation*, *… : copie des documents signés*, *… : avis au technicien*, commentaire *Created by the plugin esign*).
 
 Le droit `plugin_gestion_esign` porte quatre cases (1.8.7) : lecture (suivre les demandes), création (envoyer /
 relancer / annuler depuis le ticket, envoi groupé), mise à jour (relancer et annuler en masse), purge (supprimer
@@ -40,8 +40,22 @@ Les documents liés à un bon sont des liens natifs : `glpi_documents_items`, ty
 `document_types`. Rien n'y est écrit pour le PDF du bon (`doc_id`).
 
 Le plugin utilise aussi `glpi_documents` (PDF signés, originaux du dossier local), `glpi_displaypreferences` (colonnes
-par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (gabarit *Gestion Mail PDF*) et
-`glpi_queuednotifications` (mails sans pièce jointe).
+par défaut de la liste, utilisateur 0), `glpi_notificationtemplates` (modèles *Gestion Mail PDF* et
+*Facture scannée depuis la tablette*, gardés à la désinstallation) et `glpi_queuednotifications` (mails sans pièce
+jointe).
+
+### Modèles de mails
+
+`PluginGestionMail::mailDefs()` décrit les modèles du plugin (sujet, HTML, texte, `previous`) ; `allMailDefs()` y ajoute ceux de la
+signature à distance (`PluginGestionProof::mailDefs()`). La présentation vient de `PluginGestionMailtemplate`. À chaque installation ou mise à
+jour, `PluginGestionMail::installMailTemplates()` :
+
+- crée un modèle qui manque, reconnu par son nom et son commentaire (*Created by the plugin gestion*) ;
+- remplace sur place, sans changer son numéro, un modèle encore dans un texte livré avant. Ces textes ne sont pas dans
+  le code : `previous` garde leur empreinte (`PluginGestionMailtemplate::fingerprint()`, SHA-1 du sujet et du HTML sans espaces) ;
+- laisse tel quel tout autre texte.
+
+**Changer un texte livré** : ajouter d'abord l'empreinte du texte en place à `previous`, puis le modifier.
 
 Entité des documents GLPI : le PDF d'un bon signé (`traitement.php`, aussi repris par le PDF combiné rapport + bon ;
 `traitement_combined_multi.php`) et celui d'un bon ajouté en mode *Local* (`survey.form.php`, `ticket.form.php`,

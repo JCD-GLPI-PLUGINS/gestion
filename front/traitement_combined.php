@@ -323,7 +323,7 @@ $mailer = new PluginGestionMail();
 
 // Envoi mail client (PDF fusionne)
 if ($combined_mail_mode === 0 && $client_mail_enabled == 1 && !empty($config->fields['MailTo']) && $client_email !== '' && $client_email !== 'vide') {
-   $mailer->MailSend($client_email, $config->fields['gabarit'], $mergedPath, "Mail envoye a ". $client_email , $id_survey = NULL, $tracker = NULL, $webUrl = NULL, $fileName = NULL);
+   $mailer->MailSend($client_email, $config->fields['gabarit'], $mergedPath, "Mail envoye a ". $client_email , $id_survey = NULL, $tracker = NULL, $webUrl = NULL, $fileName = NULL, NULL, NULL, 'document', ['##gestion.document##' => PluginGestionMail::documentLabel([$bl_row['bl'] ?? ''])]);
 }
 
 if (!empty($config->fields['ZenDocMail'])) {

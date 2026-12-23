@@ -68,9 +68,16 @@
                display_emptychoice: 1,
                emptylabel: '-----',
                entity_restrict: 0,
+               helper: __('Balises disponibles', 'gestion') ~ ' — ##gestion.document##, ##gestion.id##, ##gestion.tracker##, ##gestion.url##.',
             }) }}
             {{ fields.textField('ZenDocMail', zendoc_mail, __('Enregistrement dans ZenDoc par mail', 'gestion'), {id: 'ZenDocMail'}) }}
             {{ fields.textField('InvoiceMail', invoice_mail, __('Envoi facture par mail', 'gestion'), {id: 'InvoiceMail'}) }}
+            {{ fields.dropdownField('NotificationTemplate', 'gabarit_invoice', invoice_template, __('Modèle du mail « Facture scannée »', 'gestion'), {
+               display_emptychoice: 1,
+               emptylabel: __("Modèle d'origine du plugin", 'gestion'),
+               entity_restrict: 0,
+               helper: __('Balises disponibles', 'gestion') ~ ' — ##facture.fichier##, ##facture.date##.',
+            }) }}
             {{ fields.checkboxField('ConfigModes', keep_unsigned_pdf, __('Conservation du PDF non signé après la signature', 'gestion')) }}
          </div>
       </div>
@@ -149,6 +156,12 @@
                })) }}
                {{ fields.dropdownField('NotificationTemplate', 'esign_tpl_code', signature.tpl_code, __('Mail du code de validation', 'gestion'), notification_options|merge({
                   helper: __('Balises disponibles', 'gestion') ~ ' — ##signature.code##, ##signature.duree##, ##signature.documents##, ##ticket.id##, ##ticket.title##.',
+               })) }}
+               {{ fields.dropdownField('NotificationTemplate', 'esign_tpl_copy', signature.tpl_copy, __('Mail de copie des documents signés', 'gestion'), notification_options|merge({
+                  helper: __('Balises disponibles', 'gestion') ~ ' — ##signature.liste##, ##signature.documents##, ##signature.technicien##, ##signature.destinataire##, ##ticket.id##, ##ticket.title##.',
+               })) }}
+               {{ fields.dropdownField('NotificationTemplate', 'esign_tpl_notice', signature.tpl_notice, __('Mail d’avis au technicien', 'gestion'), notification_options|merge({
+                  helper: __('Balises disponibles', 'gestion') ~ ' — ##signature.sujet##, ##signature.titre##, ##signature.message##, ##signature.documents##, ##signature.technicien##, ##signature.destinataire##, ##ticket.id##, ##ticket.title##, ##ticket.url##.',
                })) }}
             </div>
             <div class="alert alert-info mb-0">{{ __('Ces réglages sont communs aux plugins RP et Gestion.', 'gestion') }}</div>

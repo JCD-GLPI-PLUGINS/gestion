@@ -265,21 +265,18 @@ if (file_put_contents($tmpPath, $fileBytes) === false) {
 }
 
 // ─── Envoi mail via MailSend (pièce jointe + multi-destinataires gérés) ──────
-$subject  = 'Facture scannée';
-$bodyHtml = 'Veuillez trouver ci-joint la facture scannée depuis la tablette.';
-
 $mailOk = null;
 try {
     $mailer = new PluginGestionMail();
-    // MailSend($EMAIL, $gabarit_id=0 -> utilise Subject/Body fournis, $outputPath=pièce jointe, ...)
+    // Modèle GLPI « Facture scannée depuis la tablette » ; absent ou vide : texte du plugin.
     $mailOk = $mailer->MailSend(
         implode(',', $recipientList), // 1ʳᵉ = TO, suivantes = CC
-        0,
+        (int)$config->gabaritInvoice(),
         $tmpPath,
         'Facture scannée envoyée',
-        null, null, null, null,
-        $subject,
-        $bodyHtml
+        null, null, null, null, null, null,
+        'invoice',
+        ['##facture.fichier##' => $safeName, '##facture.date##' => date('d/m/Y')]
     );
 } catch (Throwable $e) {
     // Détail journalisé côté serveur uniquement (pas de fuite d'info au client).

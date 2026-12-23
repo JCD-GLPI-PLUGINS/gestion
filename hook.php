@@ -176,6 +176,15 @@ function plugin_gestion_install() { // fonction installation du plugin
       PluginGestionProof::installSchema();
    }
 
+   // update_1810_1811 : modèles de mails (colonne du modèle « Facture scannée », création, texte actuel).
+   $update1811 = dirname(__FILE__) . '/install/update_1810_1811.php';
+   if (file_exists($update1811)) {
+      require_once $update1811;
+      if (function_exists('update_1810_1811')) {
+         update_1810_1811();
+      }
+   }
+
    return true;
 }
 
