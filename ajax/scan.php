@@ -98,6 +98,11 @@ if (preg_match('#^https?://#i', $q)) {
 
 $results = [];
 
+/** Contrôle départ : le scanner n'affiche que le libellé, il dit donc aussi pourquoi la signature attend. */
+function gestion_scan_depart(array $row): string {
+   return PluginGestionDepart::blocage([$row], 0, false) === '' ? '' : ' (' . __('PC pas encore validé', 'gestion') . ')';
+}
+
 /**
  * Ligne de résultat pour un bon de livraison.
  */
@@ -133,7 +138,7 @@ function gestion_scan_bl_result(array $row, string $webdir, string $rootdoc): ar
       }
 
       $actions = [[
-         'label'   => $combined ? __('Signer BL + rapport', 'gestion') : __('Signer le BL', 'gestion'),
+         'label'   => ($combined ? __('Signer BL + rapport', 'gestion') : __('Signer le BL', 'gestion')) . gestion_scan_depart($row),
          // Repli si le script de signature n'est pas chargé.
          'url'     => $webdir . '/front/survey.form.php?id=' . $survey_id,
          'icon'    => 'ti ti-signature',
@@ -191,7 +196,7 @@ function gestion_scan_ticket_result(Ticket $ticket, string $webdir, string $root
 
    if ($can_read_bl && $DB->tableExists('glpi_plugin_gestion_surveys')) {
       $bl = $DB->request([
-         'SELECT' => ['id', 'bl', 'signed'],
+         'SELECT' => ['id', 'bl', 'signed', 'bl_number', 'tickets_id', 'entities_id'],
          'FROM'   => 'glpi_plugin_gestion_surveys',
          'WHERE'  => ['tickets_id' => $ticket_id],
          'ORDER'  => ['signed ASC', 'id DESC'],
@@ -205,7 +210,7 @@ function gestion_scan_ticket_result(Ticket $ticket, string $webdir, string $root
          // Même raccourci : le ticket étant connu, on ouvre directement le
          // formulaire combiné.
          $bl_action = [
-            'label'   => $signed === 1 ? __('Voir le BL signé', 'gestion') : __('Signer BL + rapport', 'gestion'),
+            'label'   => $signed === 1 ? __('Voir le BL signé', 'gestion') : __('Signer BL + rapport', 'gestion') . gestion_scan_depart($bl),
             'url'     => $webdir . '/front/survey.form.php?id=' . (int)$bl['id'],
             'icon'    => $signed === 1 ? 'ti ti-eye' : 'ti ti-signature',
             'primary' => false,

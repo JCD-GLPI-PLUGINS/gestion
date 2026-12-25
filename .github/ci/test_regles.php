@@ -179,7 +179,9 @@ foreach ($devices as $path) {
 foreach (['ajax/create_remote_signature.php', 'ajax/request_poll.php'] as $rel) {
     $code = $fileCode($rel);
     preg_match_all('/\[[^\[\]]*\'ok\'\s*=>\s*false[^\[\]]*\]/s', $code, $m);
-    $phrase = static fn (string $a): bool => preg_match('/\'(message|error)\'\s*=>\s*\'[^\']*\s[^\']*\'/', $a) === 1;
+    // Contrôle départ : la phrase est celle du plugin, écrite pour la personne à l'écran (PluginGestionDepart::refusTablette()).
+    $phrase = static fn (string $a): bool => preg_match('/\'(message|error)\'\s*=>\s*\'[^\']*\s[^\']*\'/', $a) === 1
+        || (str_contains($a, "'controle_depart'") && str_contains($a, "'message' => \$refus"));
     $mute   = array_values(array_filter($m[0], static fn (string $a): bool => !$phrase($a)));
     $off    = array_values(array_filter($m[0], static fn (string $a): bool => str_contains($a, "'remote_signature_disabled'")));
     $check("pages du poste : $rel, le 503 remote_signature_disabled porte un message",
@@ -321,6 +323,34 @@ foreach ($it as $file) {
 $check('fonctions : isCurrentUserAuthorized() n\'est plus déclarée', $redeclared === [], implode(', ', $redeclared));
 $check('fonctions : toute fonction déclarée dans une fonction est gardée par function_exists()', $unguarded === [],
     implode(', ', $unguarded));
+
+// --- Contrôle départ (1.8.12) --------------------------------------------------------------------------------------
+// Un PC pas validé ne part pas : chaque chemin de signature demande avant d'écrire quoi que ce soit. Et rien ne dépend des
+// tables de l'autre plugin, qui reste facultatif.
+foreach ([
+    'front/traitement.php'                => ['PluginGestionDepart::controlerEnvoi(', "'signed'"],
+    'front/traitement_combined.php'       => ['PluginGestionDepart::controlerEnvoi(', '/front/cripdf.form.php'],
+    'front/traitement_combined_multi.php' => ['PluginGestionDepart::controlerEnvoi(', '/front/cripdf.form.php'],
+    'public/api/bl_sign.php'              => ['PluginGestionDepart::avantSignature(', '$payload = ['],
+    'public/api/combined_sign.php'        => ['PluginGestionDepart::avantSignature(', '/plugins/gestion/api/bl_sign.php'],
+    'ajax/create_remote_signature.php'    => ['PluginGestionDepart::refusTablette(', "\$DB->insert('glpi_plugin_gestion_remote_sign_requests'"],
+] as $rel => [$ask, $write]) {
+    $code = $fileCode($rel);
+    $at   = strpos($code, $ask);
+    $check("Contrôle départ : $rel demande avant d'enregistrer", $at !== false && strpos($code, $write, $at) !== false && strpos(substr($code, 0, $at), $write) === false);
+}
+$check('Contrôle départ : le départ transporteur n\'est jamais arrêté', !str_contains($fileCode('public/api/bl_transport_dispatch.php'), 'PluginGestionDepart')
+    && str_contains($fileCode('front/traitement.php'), "empty(\$_POST['transport_dispatch'])) {\n    PluginGestionDepart::controlerEnvoi("));
+$direct = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($plugin, FilesystemIterator::SKIP_DOTS)) as $file) {
+    $path = str_replace('\\', '/', $file->getPathname());
+    if (!preg_match('#/(vendor|\.git|\.github|docs)/#', $path) && str_ends_with($path, '.php') && !str_ends_with($path, '/inc/depart.class.php')
+        && preg_match('/glpi_plugin_controledepart|PluginControledepart/', $codeOf((string) file_get_contents($path)))) {
+        $direct[] = basename($path);
+    }
+}
+$check('Contrôle départ : seule PluginGestionDepart l\'appelle, et jamais ses tables', $direct === []
+    && !str_contains($fileCode('inc/depart.class.php'), 'glpi_plugin_controledepart'), implode(', ', $direct));
 
 echo $failures === 0 ? "\nToutes les règles sont respectées.\n" : "\n$failures règle(s) en échec.\n";
 exit($failures === 0 ? 0 : 1);

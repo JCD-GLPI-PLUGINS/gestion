@@ -61,6 +61,12 @@ if (!$plugin->isInstalled('rp') || !$plugin->isActivated('rp') || !class_exists(
    exit;
 }
 
+// Contrôle départ : un seul contrôle, avant le rapport ET le bon. Tout passe, ou rien n'est écrit.
+PluginGestionDepart::controlerEnvoi(
+   array_values(array_filter(PluginGestionDepart::lignes([$bl_id]), static fn(array $row): bool => (int)$row['tickets_id'] === $ticket_id)),
+   $ticket_id
+);
+
 /*
  * Signature différée : ne pas produire DEUX FOIS le même envoi.
  *
@@ -152,8 +158,10 @@ try {
     * avant qu'elle n'ait lieu.
     */
    $GLOBALS['PLUGIN_RP_PDF_EMBEDDED'] = true;
+   // Contrôle départ : les PC partent avec le bon, une fois celui-ci signé (traitement.php). RP n'enregistre rien.
+   $GLOBALS['PLUGIN_CONTROLEDEPART_PORTE_PAR_GESTION'] = true;
    include $rp_dir . '/front/cripdf.form.php';
-   unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED']);
+   unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED'], $GLOBALS['PLUGIN_CONTROLEDEPART_PORTE_PAR_GESTION']);
    ob_end_clean();
    $rp_pdf = $SeeFilePath ?? '';
    /*
@@ -164,7 +172,7 @@ try {
     */
    $rp_doc_id = (int)($NewDoc ?? 0);
 } catch (Throwable $e) {
-   unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED']);
+   unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED'], $GLOBALS['PLUGIN_CONTROLEDEPART_PORTE_PAR_GESTION']);
    $rp_pdf = '';
 }
 
@@ -383,8 +391,12 @@ if (!empty($gestion_offline_claim) && $gestion_offline_claim['go']
  * Le formulaire porte `target="_blank"` dans ce cas : le document s'ouvre à
  * côté, la page du ticket reste vivante, et le message ci-dessus s'y affiche au
  * rechargement.
+ *
+ * Jamais pour une signature donnée à distance : le PDF n'a pas d'écran où aller, et sortir ici laisserait la demande
+ * du client « à signer » alors que tout est signé.
  */
 if ((int)($config->fields['DisplayPdfEnd'] ?? 0) === 1
+    && empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])
     && file_exists($mergedPath)
     && !headers_sent()) {
 

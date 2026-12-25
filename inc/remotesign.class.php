@@ -114,6 +114,23 @@ final class PluginGestionRemoteSign
       return $out;
    }
 
+   /** Signature reçue et enregistrée avec son document : elle ne vaut pas pour le suivant. */
+   public static function useRequest(int $tickets_id): void {
+      $mem = self::memory();
+      foreach ($mem as $rid => $entry) {
+         if ($entry['t'] === $tickets_id) {
+            $mem[$rid]['u'] = true;
+         }
+      }
+      if ($mem !== []) {
+         $_SESSION[self::SESSION_KEY] = $mem;
+      }
+   }
+
+   public static function isUsed(int $request_id): bool {
+      return !empty(self::memory()[$request_id]['u']);
+   }
+
    /** Numéro de série d'une tablette : 1 à 190 caractères (taille des colonnes), UTF-8 valide, sans caractère de contrôle. */
    public static function validSerial(string $serial): bool {
       return $serial !== ''

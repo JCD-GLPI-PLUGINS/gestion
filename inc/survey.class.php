@@ -208,7 +208,34 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
          }
       }
 
+      // Contrôle départ : « Signé = Oui » vaut signature. Le même envoi peut changer le ticket : l'ancien et le nouveau comptent.
+      if ((int)($input['signed'] ?? 0) === 1 && (int)($this->fields['signed'] ?? 0) === 0) {
+         $decision = PluginGestionDepart::avantSignature([$this->fields], 0, false, null, (int)($input['tickets_id'] ?? 0));
+         if (!$decision['autorise'] || $decision['avertissement']) {
+            Session::addMessageAfterRedirect(
+               htmlescape(sprintf(__('Bon %1$s : %2$s', 'gestion'), PluginGestionDepart::numero($this->fields), $decision['message'])),
+               false,
+               $decision['autorise'] ? WARNING : ERROR
+            );
+         }
+         if (!$decision['autorise']) {
+            return false;
+         }
+      }
+
       return $input;
+   }
+
+   /** « Signé = Oui » à la main : les PC du bon sont partis. */
+   function post_updateItem($history = true) {
+      parent::post_updateItem($history);
+      if (in_array('signed', $this->updates, true) && (int)$this->fields['signed'] === 1
+          && Session::getLoginUserID() !== false && !Session::isCron()) {
+         PluginGestionDepart::enregistrerSortie([$this->fields], 0, ['mode' => 'manuel'], (int)($this->oldvalues['tickets_id'] ?? 0));
+      } elseif (in_array('tickets_id', $this->updates, true) && (int)$this->fields['tickets_id'] > 0) {
+         // Bon déjà signé, donné à un ticket : rien à bloquer, mais un PC non validé se voit.
+         PluginGestionDepart::archiver([$this->fields]);
+      }
    }
 
    // ======================================================================

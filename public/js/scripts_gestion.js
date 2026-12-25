@@ -414,6 +414,17 @@ function gestion_switchCombinedMode(radio) {
 
   const base = currentPlugin;
 
+  // Contrôle départ : bons à signer dans cette fenêtre, lus au moment du clic (cases cochées), et PC à l'atelier ou non.
+  function departParams() {
+    const button = visibleById('remote-start');
+    const form   = button ? button.closest('form') : null;
+    if (!form) return {};
+    const boxes = Array.from(form.querySelectorAll('[name="bl_ids[]"]'));
+    const list  = boxes.length > 0 ? boxes.filter(box => box.type !== 'checkbox' || box.checked) : Array.from(form.querySelectorAll('[name="id_document"]'));
+    const shop  = form.querySelector('[name="cd_atelier"]');
+    return Object.assign({ bl_ids: list.map(input => parseInt(input.value, 10)).filter(id => id > 0) }, shop && shop.value === '1' ? { cd_atelier: 1 } : {});
+  }
+
   const RemoteSignInstance = {
     plugin: currentPlugin,
     namespace: namespace,
@@ -433,7 +444,7 @@ function gestion_switchCombinedMode(radio) {
       }
 
       if (finalParameters) {
-        const json      = JSON.stringify(window.REMOTE_SIGN_AUTO_PARAMS);
+        const json      = JSON.stringify(Object.assign({}, window.REMOTE_SIGN_AUTO_PARAMS, departParams()));
         const utf8Bytes = new TextEncoder().encode(json);
         let binary = '';
         utf8Bytes.forEach(b => binary += String.fromCharCode(b));

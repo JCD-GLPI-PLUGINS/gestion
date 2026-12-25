@@ -327,7 +327,8 @@ class PluginGestionSignrequest extends CommonDBTM implements \Glpi\Search\Defaul
          }
          $ma->itemDone($item->getType(), $id, $ok ? MassiveAction::ACTION_OK : MassiveAction::ACTION_KO);
          if (!$ok) {
-            $ma->addMessage(htmlspecialchars((string)$item->fields['signer_email']) . ' : demande déjà close, ou envoi en échec.');
+            $wait = $action === 'resend' ? PluginGestionProof::reminderRefusal((int)$id) : '';
+            $ma->addMessage(htmlspecialchars((string)$item->fields['signer_email']) . ' : ' . ($wait ?: 'demande déjà close, ou envoi en échec.'));
          }
       }
    }
