@@ -39,6 +39,7 @@ Quand Actions est coupé dans le dépôt, la CI ne tourne pas. Lancez au moins l
 | Fonctions dans une méthode | Plus de `isCurrentUserAuthorized()` ; toute autre fonction nommée déclarée dans une fonction est gardée par `function_exists()` (sinon « Cannot redeclare » au second affichage). |
 | Lier des documents | Les INSERT de `front/ticket.form.php` passent par une requête préparée (aucune variable entre apostrophes dans le texte SQL) ; le tracker est échappé dans le message affiché. Le comportement (tracker piégé venu de Sage) se vérifie sur le banc avec un faux Sage. |
 | Bon déjà enregistré, hors accès | *Ajouter* (`front/survey.form.php`) appelle `canAccessBl()` avant « Document déjà existant » ; le scanner (`ajax/scan.php`) passe chaque bon trouvé par son numéro par `canAccessBl()` avant de le montrer, et ses deux requêtes lisent `entities_id`. |
+| Contrôle départ | Chaque chemin de signature demande avant toute écriture ; le départ transporteur n'est jamais arrêté ; le plugin n'appelle que la façade `PluginControledepartPasserelle`, jamais ses tables. |
 | GLPI à la racine du site | Les trois replis de `scripts_gestion.js` et la signature déportée (`RemoteSign`) prennent `CFG_GLPI.root_doc` même vide. |
 
 La génération des PDF n'a pas de test automatique : elle se vérifie en signant de vrais bons sur le GLPI 12 de test

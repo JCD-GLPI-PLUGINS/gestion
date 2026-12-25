@@ -25,6 +25,7 @@ nav_order: 1
 | `inc/remotesign.class.php` | `PluginGestionRemoteSign` : contrôles de la signature déportée, communs au poste (`ajax/create_remote_signature.php`, `ajax/request_poll.php`, carte de `PluginGestionCri` et, depuis RP 3.3.8, celle de RP) et aux tablettes (`public/api/device_*.php`) : utilisateur autorisé, ticket lisible, droit *Signer* du compte de la tablette, demandes retenues dans la session, numéro de série, lecture des paramètres, refus journalisés. |
 | `inc/scansearch.class.php`, `inc/userpref.class.php` | Scanner / recherche et préférences des boutons flottants. |
 | `inc/linkeddoc.class.php` | `PluginGestionLinkeddoc` : onglet **Documents liés** d'un bon, bouton de la fiche, rappel dans la fiche d'un document (`pre_show_tab`), droit de modification exigé sur chaque lien (`pre_item_add`, `item_can`). Jumeau de `PluginRpLinkeddoc`. |
+| `inc/depart.class.php` | `PluginGestionDepart` : lien facultatif avec le plugin Contrôle départ. Voir *Contrôle départ* plus bas. |
 | `inc/logger.class.php` | Journal `plugin-gestion.log`. |
 | `inc/signrequest.class.php` | `PluginGestionSignrequest` : liste native « Signatures à distance » (suivi des demandes), actions de masse *Relancer* et *Annuler la demande*, suppression définitive native des demandes closes (annulées, expirées, refusées). La logique reste dans `PluginGestionProof`. |
 | `inc/proof.class.php` | `PluginGestionProof` : preuves de signature et signature à distance (dossier de preuve, journal chaîné, page du client `public/sign.php`, rejeu du traitement une fois le bon signé, onglet **Preuve** de la fiche d'un bon, colonne **Preuve** de la liste, lignes cliquables de l'historique, tâche automatique `esign`). |
@@ -141,6 +142,35 @@ partent dans `console.error`. Avant, le message était `'HTTP ' + res.status + '
 le jumeau `rp_outbox.js` de RP) que s'il échoue. Le rejeu est la même requête vers la même URL, à la première page GLPI
 ouverte. Côté serveur, `PluginGestionOfflinequeue` réserve l'identifiant du rejeu : un rejeu dont la première tentative
 avait abouti ne signe pas une seconde fois.
+
+## Contrôle départ
+
+`PluginGestionDepart` est le seul endroit qui parle au plugin Contrôle départ, et seulement à sa classe
+`PluginControledepartPasserelle`. Plugin absent, désactivé ou trop ancien : rien ne change.
+
+| Chemin | Avant la signature | Après |
+|---|---|---|
+| `front/traitement.php`, `traitement_combined.php`, `traitement_combined_multi.php` | `controlerEnvoi()`, avant toute écriture | `enregistrerSortie()` |
+| `public/api/bl_sign.php`, `combined_sign.php` | `avantSignature()` : 403 `controle_depart` | par le traitement rejoué |
+| Demande à distance | `controlerEnvoi()` ; plusieurs bons : ceux qui ne sont pas prêts sont laissés de côté. Page du client et relance : `demandeBloquee()` | `enregistrerSortie()`, mode `distance` |
+| Tablette | `refusTablette()` à la création et à la lecture | par la fenêtre du poste |
+| Départ transporteur (`transport_dispatch`) | aucun contrôle | `enregistrerSortie()`, mode `transporteur` |
+| Action de masse « Signé = Oui » | `blocage()`, bon par bon | `enregistrerSortie()`, mode `manuel` |
+| Bon ajouté ou rattaché déjà signé | aucun contrôle | `archiver()` |
+| `device_direct_sign.php` | aucun contrôle : la ligne écrite n'est relue par aucun écran et ne signe aucun bon | rien |
+
+**Quatre signatures ne sont jamais refusées**, parce qu'elles existent déjà : `sign_replayed` (sauf pour une demande à distance,
+qui n'a encore rien recueilli), le rejeu d'une signature à distance (`PLUGIN_ESIGN_CONTEXT`), une signature donnée sur la
+tablette à la demande de cette session depuis moins d'une heure (relue en base, une seule fois), le départ transporteur.
+
+**Le refus** est un 403 en JSON (`error: controle_depart`, `message`, `csrf`) pour un `fetch`, et un retour au ticket avec le
+message sinon. `gestion_outbox.js` le reconnaît à son code, renouvelle le jeton et affiche la phrase dans la carte. Les autres 403
+sont traités comme avant.
+
+**Le numéro de série** se lit dans le PDF d'origine du bon, au plus 8 Mo, et le texte est gardé en cache. Un bon illisible devient
+« non vérifiable » : il ne bloque pas pour cette raison.
+
+**Rapport et bon ensemble** : un seul contrôle avant les deux, et Gestion enregistre le départ.
 
 ## Contrôles d'accès
 

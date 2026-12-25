@@ -1,5 +1,22 @@
 # Journal des changements
 
+## 1.8.12 — 2026-12-25
+
+Gestion se relie au nouveau plugin **Contrôle départ** : un bon ne se signe que si son PC est validé. Sans ce plugin, rien ne
+change.
+
+- **Fenêtre de signature** : une carte montre l'état de chaque PC. La signature s'ouvre toute seule dès la validation.
+- **Rapport et bon ensemble** : un seul contrôle, avant d'enregistrer l'un ou l'autre.
+- **Tablette et signature à distance** : la demande attend la validation. À distance, avec plusieurs bons, ceux qui sont prêts
+  partent.
+- **Hors ligne** et **transporteur** : jamais bloqués. Les responsables sont prévenus si le PC n'était pas validé.
+- **« Signé = Oui »** depuis la liste : les bons dont le PC n'est pas validé restent non signés, le message dit lesquels.
+- **API** : `bl_sign` et `combined_sign` répondent 403 `controle_depart` avec une phrase à montrer. Une liste `materiels`
+  invalide est refusée avant de signer le bon.
+- Signature à distance : une relance à la main est refusée, avec sa raison, tant que le document n'est pas prêt.
+
+**Mise à jour** : aucune colonne nouvelle. Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
+
 ## 1.8.11 — 2026-12-23
 
 Tous les mails du plugin ont la même présentation, simple et neutre : ni logo ni nom de société. Vous les ajoutez dans

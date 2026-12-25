@@ -122,6 +122,26 @@ Ce qui est refusé (réponse JSON `{"ok": false, "error": …, "message": …}`,
 | 422 | `sage_document_unreadable` | Bon *Sage* absent de Sage, Sage injoignable ou PDF illisible. |
 | 404 | `bl_not_found` | `?bl=` : numéro absent de Sage. |
 
+## Avec le plugin Contrôle départ
+
+Si Contrôle départ est actif et qu'un PC du bon n'est pas validé (niveau 4), `bl_sign.php` et `combined_sign.php` répondent :
+
+```json
+{"ok": false, "error": "controle_depart", "message": "5CG0000EX1 : en attente d'un responsable."}
+```
+
+avec le statut **403**. Rien n'est signé, ni le bon ni le rapport. L'application montre `message` à la personne, garde la saisie,
+et peut renvoyer la même demande après la validation.
+
+| Point d'entrée | Ce qui change |
+|---|---|
+| `bl_sign.php`, `combined_sign.php` | 403 `controle_depart`. Avec `sign_replayed` à vrai (signature déjà recueillie sans réseau), la signature est **toujours acceptée** : le départ est noté « non contrôlé » et les responsables sont prévenus. À n'envoyer que dans ce cas. |
+| `combined_sign.php` | Un seul contrôle pour le bon et le rapport, avant de signer le bon. La liste `materiels` est aussi relue avant : 422 `invalid_materiels`, rien n'est signé. |
+| `device_poll_v2.php` | Une demande dont le PC n'est plus validé n'est pas donnée à la tablette. Elle reste en attente. |
+| `device_submit_v2.php` | Une signature déjà faite est toujours gardée. |
+| `device_direct_sign.php` | Aucun contrôle : cette signature n'est relue par aucun écran et **ne signe aucun bon**. |
+| `bl_transport_dispatch.php` | **Jamais refusé.** Le départ est toujours noté, avec une alerte si le PC n'était pas validé. |
+
 ## Tablettes : signature déportée (`device_*.php`)
 
 Le parcours : dans la fenêtre de signature (bon Gestion ou rapport RP), le technicien choisit une tablette et clique
