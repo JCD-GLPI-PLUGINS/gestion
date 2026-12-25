@@ -62,14 +62,19 @@ class PluginGestionDepart {
    /**
     * Texte du PDF d'origine d'un bon, vide s'il n'est pas lisible. Gardé dix minutes : une même signature le demande
     * plusieurs fois, et le bon vient parfois d'un autre serveur.
+    *
+    * @param bool $attendre faux pour ne pas aller le chercher ailleurs : vide s'il n'est pas déjà sur ce serveur
     */
-   static function texte(array $row): string {
+   static function texte(array $row, bool $attendre = true): string {
       global $GLPI_CACHE;
 
       $key  = 'gestion_bon_texte_' . (int)($row['id'] ?? 0) . '_' . md5(($row['doc_id'] ?? '') . '|' . ($row['url_bl'] ?? '') . '|' . ($row['bl'] ?? ''));
       $text = $GLPI_CACHE->get($key);
       if (is_string($text)) {
          return $text;
+      }
+      if (!$attendre && ($row['save'] ?? '') === 'Sage' && pluginGestionLocalSourcePdf((object)$row) === '') {
+         return '';
       }
       $text = '';
       $path = '';
@@ -89,6 +94,36 @@ class PluginGestionDepart {
       }
       $GLPI_CACHE->set($key, $text, 600);
       return $text;
+   }
+
+   /**
+    * Bon qui porte ce numéro, pour un code scanné au départ. Le poste attend la réponse : son texte n'est lu que s'il est
+    * déjà sur ce serveur.
+    *
+    * @return array{numero:string,surveys_id:int,entities_id:int,tickets_id:int,texte:callable():string}|null
+    */
+   static function parNumero(string $numero): ?array {
+      global $DB;
+      $numero = trim($numero);
+      if ($numero === '') {
+         return null;
+      }
+      // Le code entier est un numéro de bon : « BL12 » ne se cherche pas dans un numéro de série « BL12AB34 ».
+      $number = pluginGestionBlNumber($numero);
+      $exact  = $number !== '' && strcasecmp($number, (string)preg_replace('/\s+/', '', $numero)) === 0;
+      $row    = $DB->request([
+         'FROM'  => 'glpi_plugin_gestion_surveys',
+         'WHERE' => $exact ? ['bl_number' => $number] : ['bl' => [$numero, $numero . '.pdf']],
+         'ORDER' => 'id DESC',
+         'LIMIT' => 1,
+      ])->current();
+      return $row === null ? null : [
+         'numero'      => self::numero($row),
+         'surveys_id'  => (int)$row['id'],
+         'entities_id' => (int)$row['entities_id'],
+         'tickets_id'  => (int)$row['tickets_id'],
+         'texte'       => static fn(): string => self::texte($row, false),
+      ];
    }
 
    /** Bons que ce compte peut lire, pour la carte de Contrôle départ : elle ne se fie pas à ce que la page envoie. */

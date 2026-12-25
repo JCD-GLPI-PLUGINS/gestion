@@ -17,6 +17,7 @@
  *  - bon déjà enregistré (1.8.9) : *Ajouter* (front/survey.form.php) et le bouton Scanner / Rechercher
  *    (ajax/scan.php) ne montrent un bon trouvé par son numéro que s'il passe PluginGestionCri::canAccessBl() ;
  *  - GLPI servi à la racine du site (1.8.9) : scripts_gestion.js prend CFG_GLPI.root_doc même vide ;
+ *  - bon retrouvé par le code scanné au départ (1.8.12), PluginGestionDepart::parNumero() ;
  *  - aucune fonction déclarée dans une fonction sans garde function_exists() (« Cannot redeclare »).
  *
  * Usage : php test_regles.php <dossier GLPI>
@@ -351,6 +352,14 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($plugin, F
 }
 $check('Contrôle départ : seule PluginGestionDepart l\'appelle, et jamais ses tables', $direct === []
     && !str_contains($fileCode('inc/depart.class.php'), 'glpi_plugin_controledepart'), implode(', ', $direct));
+
+// Code scanné au départ : est-ce un bon connu ?
+$DB->insert('glpi_plugin_gestion_surveys', ['tickets_id' => 12, 'entities_id' => 0, 'bl' => 'BL900077_CI.pdf', 'bl_number' => 'BL900077', 'signed' => 0, 'date_creation' => date('Y-m-d H:i:s')]);
+$bon = (int) $DB->insertId();
+$vus = array_map(static fn(string $code): ?int => PluginGestionDepart::parNumero($code)['surveys_id'] ?? null, ['BL900077', ' bl 900077 ', 'BL900077_CI', 'BL900077_CI.pdf', 'BL90007', 'BL900077AB', '900077', '%', '']);
+$check('parNumero() : le bon entier, quelle que soit la casse ; jamais une partie', $vus === [$bon, $bon, $bon, $bon, null, null, null, null, null], json_encode($vus));
+$check('parNumero() : sans fichier sur le serveur, texte vide et aucun appel ailleurs', PluginGestionDepart::parNumero('BL900077')['texte']() === '' && PluginGestionDepart::parNumero('BL900077')['tickets_id'] === 12);
+$DB->delete('glpi_plugin_gestion_surveys', ['id' => $bon]);
 
 echo $failures === 0 ? "\nToutes les règles sont respectées.\n" : "\n$failures règle(s) en échec.\n";
 exit($failures === 0 ? 0 : 1);
