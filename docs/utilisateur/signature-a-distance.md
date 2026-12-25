@@ -91,7 +91,7 @@ Sur le PDF, le cadre du client porte son nom, sa signature suivie de la mention 
 voit ainsi qu'elle a été donnée à distance), et la date et l'heure : « Signature (15/11/2026 19:53) ».
 
 Une fois signé, le bon suit le traitement habituel, comme pour une signature sur place : il est rangé, joint au
-ticket, envoyé au client s'il a demandé une copie, et une copie part à l'archivage par mail (ZenDoc) quand son
+ticket, envoyé au client s'il a demandé une copie, et une copie part à l'archivage par mail (GED) quand son
 adresse est réglée dans la configuration.
 
 ## Suivre les demandes

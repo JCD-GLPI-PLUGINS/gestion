@@ -9,7 +9,7 @@ PluginGestionHub::checkModule('bl'); // module coupé dans les réglages : page 
  *
  * Commun aux deux : une seule signature client appliquee a chaque document, un
  * PDF fusionne archive dans le dossier local (range par annee/mois),
- * maile au client et a ZenDoc, et chaque BL coche marque signe pointant vers ce
+ * maile au client et a la GED, et chaque BL coche marque signe pointant vers ce
  * PDF fusionne (doc_url).
  */
 
@@ -707,7 +707,7 @@ if (!empty($config->fields['ZenDocMail'])) {
    if (!empty($substituted_bls)) {
       $msg .= "<br><br>PDF d'origine introuvable, page de remplacement signee pour : " . implode(', ', $substituted_bls);
    }
-   $mailer->MailSend($config->fields['ZenDocMail'], 0, $mergedPath, "Envoye vers ZenDoc", null, null, null, null, ($report_merged ? "BL + Rapport signes" : "BL signes"), $msg);
+   $mailer->MailSend($config->fields['ZenDocMail'], 0, $mergedPath, "Envoye vers la GED", null, null, null, null, ($report_merged ? "BL + Rapport signes" : "BL signes"), $msg);
 }
 
 // ---- 8. Nettoyage ----

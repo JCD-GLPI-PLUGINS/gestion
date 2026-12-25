@@ -1,6 +1,6 @@
 <?php
 /**
- * Valide un BL remis au transporteur et l'envoie à ZenDoc.
+ * Valide un BL remis au transporteur et l'envoie à la GED.
  *
  * POST /plugins/gestion/api/bl_transport_dispatch.php
  * {
@@ -329,7 +329,7 @@ if (empty($survey['zendoc_sent_at'])) {
    api_transport_end(502, [
       'ok' => false,
       'error' => 'zendoc_send_failed',
-      'message' => 'Le BL a été préparé mais son envoi à ZenDoc n’a pas été confirmé.',
+      'message' => 'Le BL a été préparé mais son envoi à la GED n’a pas été confirmé.',
       'bl' => $bl,
    ]);
 }

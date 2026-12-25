@@ -324,8 +324,8 @@ if ($rp_doc_id > 0 && file_exists($mergedPath) && filesize($mergedPath) > 0) {
    }
 }
 
-// Envoi mails (client/Zendoc)
-// Envoi Zendoc (PDF fusionné)
+// Envoi mails (client/GED)
+// Envoi vers la GED (PDF fusionné)
 $mailer = new PluginGestionMail();
 
 // Envoi mail client (PDF fusionne)
@@ -347,7 +347,7 @@ if (!empty($config->fields['ZenDocMail'])) {
       $config->fields['ZenDocMail'],
       0,
       $mergedPath,
-      "Envoyé vers ZenDoc",
+      "Envoyé vers la GED",
       $id_survey = NULL,
       $tracker = NULL,
       $webUrl = NULL,

@@ -71,4 +71,4 @@ Une signature ne s'annule pas. Prévenez votre administrateur : il peut supprime
 | **Signataire** | Le client qui signe : son nom est écrit sur le bon. |
 | **Signature déportée** | Signature faite sur une tablette de l'accueil plutôt que sur votre écran. |
 | **Règlement au comptoir** | Le client a payé sur place : le bon est marqué comme tel. |
-| **ZenDoc** | L'archivage des documents signés, alimenté par mail. |
+| **GED** | Gestion électronique de documents : l'archivage des documents signés, alimenté par mail. |

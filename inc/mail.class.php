@@ -1,10 +1,10 @@
 <?php
 /**
- * PluginGestionMail — envoi des mails du plugin (PDF signés, ZenDoc, facture scannée, renvoi d'un bon).
+ * PluginGestionMail — envoi des mails du plugin (PDF signés, GED, facture scannée, renvoi d'un bon).
  *
  * Sans pièce jointe, le mail passe par la file d'attente de GLPI (PluginGestionMailqueue) ; avec pièce jointe, il part
  * en direct. Les modèles GLPI de ces mails sont décrits par mailDefs() ; leur présentation est celle de
- * PluginGestionMailtemplate. Les envois vers ZenDoc et le mail du règlement comptoir gardent leur texte propre.
+ * PluginGestionMailtemplate. Les envois vers la GED et le mail du règlement comptoir gardent leur texte propre.
  */
 
 if (!defined('GLPI_ROOT')) {
@@ -167,7 +167,7 @@ class PluginGestionMail
     $to = array_shift($EMAILS); // retire le premier et le retourne
     $cc = $EMAILS;              // reste du tableau (possiblement vide)
 
-        // Mail d'un modèle ; sinon texte construit à l'envoi (ZenDoc, règlement comptoir), envoyé tel quel.
+        // Mail d'un modèle ; sinon texte construit à l'envoi (GED, règlement comptoir), envoyé tel quel.
         $fromTemplate = (int)$gabarit_id > 0 || $SubjectMail == NULL || $BodyMail == NULL;
 
         // --- Balises : valeurs échappées dans le HTML, en texte simple dans le sujet et la version texte ---
@@ -328,7 +328,7 @@ class PluginGestionMail
          * Sans pièce jointe : file d'attente des notifications de GLPI, envoi immédiat comme avant ; en cas d'échec le
          * mail reste en file et GLPI le renvoie (tâche « queuednotification »). Une ligne de file par destinataire :
          * les copies (cc) reçoivent le même mail, chacune en destinataire principal.
-         * Avec pièce jointe (BL signé, facture de la tablette, PDF fusionné, ZenDoc) : envoi direct inchangé — la file
+         * Avec pièce jointe (BL signé, facture de la tablette, PDF fusionné, GED) : envoi direct inchangé — la file
          * de GLPI ne sait joindre que des documents GLPI, et ces fichiers n'en sont pas.
          */
         $errorInfo = '';
@@ -400,7 +400,7 @@ class PluginGestionMail
         }
 
         // Retourne l'état réel d'envoi (true = remis au transport, ou envoyé depuis la file). Seuls les envois avec
-        // pièce jointe (envoi direct, inchangé) en font usage : ZenDoc (traitement.php), facture de la tablette.
+        // pièce jointe (envoi direct, inchangé) en font usage : GED (traitement.php), facture de la tablette.
         return $ok;
     }
 }
