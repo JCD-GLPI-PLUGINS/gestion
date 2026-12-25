@@ -124,11 +124,11 @@ if (isset($_POST['save_selection']) && isset($_POST['tickets_id'])) {
             // Dedoublonnage par NUMERO de BL (insensible casse/suffixe/source).
             $bl_number = pluginGestionBlNumber($item);
             if ($bl_number !== ''){
-                $existedoc = $DB->doQuery("SELECT tickets_id, bl, entities_id FROM `glpi_plugin_gestion_surveys` WHERE bl_number = '".$DB->escape($bl_number)."'")->fetch_object();
+                $existedoc = $DB->doQuery("SELECT id, tickets_id, bl, entities_id FROM `glpi_plugin_gestion_surveys` WHERE bl_number = '".$DB->escape($bl_number)."'")->fetch_object();
             }elseif ($config->mode() == 1){
-                $existedoc = $DB->doQuery("SELECT tickets_id, bl, entities_id FROM `glpi_plugin_gestion_surveys` WHERE url_bl = '".$DB->escape($item)."'")->fetch_object(); // Récupérer les informations du document
+                $existedoc = $DB->doQuery("SELECT id, tickets_id, bl, entities_id FROM `glpi_plugin_gestion_surveys` WHERE url_bl = '".$DB->escape($item)."'")->fetch_object(); // Récupérer les informations du document
             }else{
-                $existedoc = $DB->doQuery("SELECT tickets_id, bl, entities_id FROM `glpi_plugin_gestion_surveys` WHERE bl = '".$DB->escape($item)."'")->fetch_object(); // Récupérer les informations du document
+                $existedoc = $DB->doQuery("SELECT id, tickets_id, bl, entities_id FROM `glpi_plugin_gestion_surveys` WHERE bl = '".$DB->escape($item)."'")->fetch_object(); // Récupérer les informations du document
             }
             if(empty($existedoc->bl)){
                 // Mêmes valeurs qu'avant : numéro de bon et devis vides = NULL, tracker absent = '' (pas NULL).
@@ -203,6 +203,9 @@ if (isset($_POST['save_selection']) && isset($_POST['tickets_id'])) {
                     if (!$stmt->execute([$ticketId, $itemUrl, $tracker, $relatedInvoiceToBL, $item, $item])) {
                         Session::addMessageAfterRedirect(__("Erreur lors de la mise a jour", 'gestion'), false, ERROR);
                         $success = false;
+                    } else {
+                        // Contrôle départ : bon déjà signé, rien à bloquer, mais un PC non validé se voit.
+                        PluginGestionDepart::archiver(PluginGestionDepart::lignes([(int)$existedoc->id]));
                     }
                 }elseif($existedoc->tickets_id != $ticketId){
                     Session::addMessageAfterRedirect(htmlescape(sprintf(__('%1$s déjà associé au ticket : %2$d', 'gestion'), $item, (int)$existedoc->tickets_id)), false, ERROR);

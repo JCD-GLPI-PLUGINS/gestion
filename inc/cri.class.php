@@ -1531,6 +1531,9 @@ class PluginGestionCri extends CommonDBTM {
                . '<div style="margin-left:auto;display:flex">' . PluginGestionProof::remoteSlot(PluginGestionProof::ticketOfBl((int)$id)) . '</div></div></div></div>';
          }
         
+         // Contrôle départ : avant le bouton, pour le bon de cette fenêtre, ou tous ceux de la liste à cocher.
+         echo PluginGestionDepart::carte($options['depart_bons'] ?? [(array)$DOC]);
+
          // === CARTE ACTIONS ===
          if(Session::haveRight("plugin_gestion_sign", CREATE)){
             echo '<div class="form-card actions-card" id="actions-bottom">';
@@ -2085,10 +2088,12 @@ class PluginGestionCri extends CommonDBTM {
 
       // --------- Formulaire RP ---------
       $_POST['modal'] = 'form_rapport';
+      PluginGestionDepart::annoncerBons([(array)$DOC]);
       ob_start();
       $rp = new PluginRpCri();
       $rp->showForm($ID, ['modal' => 'form_rapport', 'embedded' => true]);
       $rpHtml = ob_get_clean();
+      PluginGestionDepart::annoncerBons([]);
 
       // Remplacer l'action du formulaire
       $rpHtml = str_replace(
@@ -2458,7 +2463,7 @@ class PluginGestionCri extends CommonDBTM {
       if ($bl_only) {
 
          ob_start();
-         $this->showForm($ticket_id, ['modal' => (int)$bls[0]->id, 'multi_bl' => true]);
+         $this->showForm($ticket_id, ['modal' => (int)$bls[0]->id, 'multi_bl' => true, 'depart_bons' => array_map(static fn(object $b): array => (array)$b, $bls)]);
          $html = ob_get_clean();
 
          $html = str_replace(
@@ -2487,10 +2492,12 @@ class PluginGestionCri extends CommonDBTM {
          $label  = 'Signer les BL sélectionnés';
       } else {
          $_POST['modal'] = 'form_rapport';
+         PluginGestionDepart::annoncerBons(array_map(static fn(object $b): array => (array)$b, $bls));
          ob_start();
          $rp = new PluginRpCri();
          $rp->showForm($ticket_id, ['modal' => 'form_rapport', 'embedded' => true]);
          $html = ob_get_clean();
+         PluginGestionDepart::annoncerBons([]);
 
          $html = str_replace(
             PLUGIN_RP_WEBDIR . '/front/cripdf.form.php',

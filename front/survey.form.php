@@ -226,6 +226,8 @@ if (isset($_POST["add"])) {
             $idsurvey = (int)($idsurveyObj->id ?? 0);
          }
          message('Document ajouté : <a href="survey.form.php?id='.$idsurvey.'">Gestion - ID '.$idsurvey.'</a>.', INFO);
+         // Contrôle départ : ajouté déjà signé, rien à bloquer, mais un PC non validé se voit.
+         PluginGestionDepart::archiver(PluginGestionDepart::lignes([$idsurvey]));
       }else{
          message("Erreur de l'ajout du document", ERROR);
       }

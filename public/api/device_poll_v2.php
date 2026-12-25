@@ -176,6 +176,10 @@ $row = null;
 if ($reqRes) {
     while ($candidate = $DB->fetchassoc($reqRes)) {
         if (PluginGestionRemoteSign::canReadTicket((int)$candidate['tickets_id'])) {
+            // Contrôle départ : la demande attend sur le poste tant que le PC n'est pas validé, la tablette ne l'ouvre pas.
+            if (PluginGestionDepart::refusTablette((int)$candidate['tickets_id'], $candidate['parameters'], false) !== '') {
+                continue;
+            }
             $row = $candidate;
             break;
         }
@@ -194,7 +198,8 @@ if (!empty($row['parameters'])) {
     $decoded = json_decode($row['parameters'], true);
     if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
         // Supprimer toute clé relative à base_description / base_info si présente par legacy
-        unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items']);
+        // Bons et atelier : pour Contrôle départ, la tablette n'en a pas l'usage.
+        unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items'], $decoded['bl_ids'], $decoded['cd_atelier']);
         $parameters = $decoded;
     }
 }

@@ -49,7 +49,7 @@ $notice  = '';
 
 if ($can_sign_bl && $DB->tableExists('glpi_plugin_gestion_surveys')) {
    $rows = $DB->request([
-      'SELECT' => ['id', 'bl', 'signed'],
+      'SELECT' => ['id', 'bl', 'bl_number', 'signed', 'tickets_id', 'entities_id'],
       'FROM'   => 'glpi_plugin_gestion_surveys',
       'WHERE'  => ['tickets_id' => $ticket_id],
       'ORDER'  => ['signed ASC', 'id DESC'],
@@ -78,18 +78,20 @@ if ($can_sign_bl && $DB->tableExists('glpi_plugin_gestion_surveys')) {
    if (count($unsigned) > 0) {
       $first = $unsigned[count($unsigned) - 1];   // tri `id DESC` : le plus ancien en dernier
       $nb    = count($unsigned);
+      // Contrôle départ : un PC pas encore validé. La fenêtre s'ouvre quand même : c'est là qu'il se contrôle.
+      $notice = PluginGestionDepart::blocage($unsigned, 0, false);
       $actions[] = [
          'key'     => 'bl',
          'label'   => $nb > 1
             ? __('Signer les bons de livraison', 'gestion')
             : __('Signer le bon de livraison', 'gestion'),
-         'hint'    => $nb > 1
+         'hint'    => $notice !== '' ? __('PC pas encore validé', 'gestion') : ($nb > 1
             ? sprintf(_n('%d bon en attente', '%d bons en attente', $nb, 'gestion'), $nb)
-            : (string)$first['bl'],
+            : (string)$first['bl']),
          'icon'    => 'ti ti-signature',
          'mode'    => 'gestion',
          'bl_id'   => (int)$first['id'],
-         'primary' => true,
+         'primary' => $notice === '',
       ];
    }
 

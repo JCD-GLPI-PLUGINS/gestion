@@ -75,6 +75,21 @@ if (empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])) {
 }
 
 /*
+ * Contrôle départ : un seul contrôle pour tout l'envoi, avant tout enregistrement. Le message nomme le bon arrêté.
+ * Bons seuls à faire signer à distance : un bon arrêté est laissé de côté, les autres partent. Il est aussi retiré de
+ * l'envoi gardé, qui sera rejoué quand le client aura signé.
+ */
+$gestion_depart_rows = array_values(array_filter(
+   PluginGestionDepart::lignes($bl_ids),
+   static fn(array $row): bool => (int)$row['tickets_id'] === $ticket_id && (int)$row['signed'] === 0
+));
+$gestion_depart_left = PluginGestionDepart::controlerEnvoi($gestion_depart_rows, empty($_POST['bl_only']) ? $ticket_id : 0);
+if ($gestion_depart_left !== []) {
+   $bl_ids          = array_values(array_diff($bl_ids, $gestion_depart_left));
+   $_POST['bl_ids'] = $bl_ids;
+}
+
+/*
  * Signature différée : ne pas produire DEUX FOIS le même envoi.
  *
  * Ce fichier est un point d'ENTRÉE : il inclut le générateur du plugin RP, qui
@@ -272,8 +287,10 @@ if (!$bl_only) {
        * bons avant qu'elle n'ait lieu.
        */
       $GLOBALS['PLUGIN_RP_PDF_EMBEDDED'] = true;
+      // Contrôle départ : les PC partent avec les bons, une fois ceux-ci signés (plus bas). RP n'enregistre rien.
+      $GLOBALS['PLUGIN_CONTROLEDEPART_PORTE_PAR_GESTION'] = true;
       include $rp_dir . '/front/cripdf.form.php';
-      unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED']);
+      unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED'], $GLOBALS['PLUGIN_CONTROLEDEPART_PORTE_PAR_GESTION']);
       ob_end_clean();
       $rp_pdf = $SeeFilePath ?? '';
       /*
@@ -284,7 +301,7 @@ if (!$bl_only) {
        */
       $rp_doc_id = (int)($NewDoc ?? 0);
    } catch (Throwable $e) {
-      unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED']);
+      unset($GLOBALS['PLUGIN_RP_PDF_EMBEDDED'], $GLOBALS['PLUGIN_CONTROLEDEPART_PORTE_PAR_GESTION']);
       $rp_pdf = '';
    }
 }
@@ -662,6 +679,9 @@ foreach ($valid_bls as $DOC) {
    }
 }
 
+// Contrôle départ : les PC des bons réellement signés sont partis. Un bon resté à refaire ne compte pas.
+PluginGestionDepart::enregistrerSortie($gestion_depart_rows, $bl_only ? 0 : $ticket_id);
+
 // Print Gestion : un BL signé vaut preuve de livraison. L'expédition qui porte ce BL passe « livrée » tout
 // de suite, sans attendre le passage horaire de sa tâche automatique. Plugin absent, inactif, ou liaison
 // coupée dans sa configuration : il ne se passe rien. Une erreur de son côté ne doit jamais faire échouer
@@ -720,8 +740,12 @@ if (!empty($gestion_offline_claim) && $gestion_offline_claim['go']
  *
  * Le fichier n'est supprime qu'ici, apres envoi : le nettoyage ci-dessus l'a
  * volontairement laisse de cote.
+ *
+ * Jamais pour une signature donnée à distance : le PDF n'a pas d'écran où aller, et sortir ici laisserait la demande
+ * du client « à signer » alors que tout est signé.
  */
 if ((int)($config->fields['DisplayPdfEnd'] ?? 0) === 1
+    && empty($GLOBALS['PLUGIN_ESIGN_CONTEXT'])
     && file_exists($mergedPath)
     && !headers_sent()) {
 

@@ -153,6 +153,14 @@ try {
         exit;
     }
 
+    // ── Contrôle départ : pas de demande tant que le PC n'est pas validé ─────
+    $refus = PluginGestionDepart::refusTablette($ticket_id, $parameters_json, true);
+    if ($refus !== '') {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'controle_depart', 'message' => $refus], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     // ── Vérifier demande existante pour ce ticket + ce serial ────────────────
     $checkRes = $DB->doQuery(
         "SELECT `id`, `status`
@@ -168,6 +176,8 @@ try {
         $existing = $DB->fetchAssoc($checkRes);
 
         if ($existing['status'] === 'pending') {
+            // Le document a pu changer depuis : la tablette, et Contrôle départ, lisent celui de cette fenêtre.
+            $DB->update('glpi_plugin_gestion_remote_sign_requests', ['parameters' => $parameters_json], ['id' => (int)$existing['id'], 'status' => 'pending']);
             PluginGestionRemoteSign::rememberRequest((int)$existing['id'], $ticket_id, $device_serial);
             echo json_encode([
                 'ok'         => true,

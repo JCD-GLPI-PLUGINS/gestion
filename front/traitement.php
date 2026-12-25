@@ -42,6 +42,14 @@ if ($gestion_bl_row === null
     throw new \Glpi\Exception\Http\AccessDeniedHttpException();
 }
 /*
+ * Contrôle départ : un PC non validé ne part pas avec le client. Avant tout enregistrement.
+ * Déjà fait par traitement_combined.php quand il inclut ce fichier. Un départ par transporteur a déjà eu lieu : jamais
+ * bloqué, seulement tracé plus bas (un envoi qui s'en réclame sans le jeton de l'API est refusé juste après).
+ */
+if (empty($gestion_combined_checked) && empty($_POST['transport_dispatch'])) {
+    PluginGestionDepart::controlerEnvoi([$gestion_bl_row]);
+}
+/*
  * Signature à distance d'un bon seul : la demande est enregistrée et le lien part au client, qui lira le PDF
  * d'origine du bon. Rien n'est signé ici : cet envoi sera rejoué quand il aura signé (PluginGestionProof).
  */
@@ -781,6 +789,14 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
         gestion_message("Erreur lors de la mise a jours en Base de donnée.", ERROR);
     }
 
+    // Contrôle départ : le bon est signé, ses PC sont partis. Refait plus bas si le bon n'est marqué signé qu'à la fin.
+    $gestion_depart = $is_transport_dispatch
+        ? ['mode' => 'transporteur', 'transporteur' => (string)$transport_carrier, 'colis' => (string)$transport_tracking, 'instant' => (int)strtotime((string)$transport_departed_at)]
+        : [];
+    // Rapport signé avec lui : les autres PC du ticket partent aussi.
+    $gestion_depart_ticket = empty($gestion_combined_checked) ? 0 : (int)$gestion_bl_row['tickets_id'];
+    PluginGestionDepart::enregistrerSortie([$gestion_bl_row], $gestion_depart_ticket, $gestion_depart);
+
     // Print Gestion : un BL signé vaut preuve de livraison. L'expédition qui porte ce BL passe « livrée » tout
     // de suite, sans attendre le passage horaire de sa tâche automatique. Plugin absent, inactif, ou liaison
     // coupée dans sa configuration : il ne se passe rien. Une erreur de son côté ne doit jamais faire échouer
@@ -1044,6 +1060,7 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
                 unlink($outputPathTemp);
             }
         }
+        PluginGestionDepart::enregistrerSortie([$gestion_bl_row], $gestion_depart_ticket, $gestion_depart);
 
         gestion_message(
             'Documents : ' . $DOC_NAME . ($is_transport_dispatch ? ' envoyé par transporteur' : ' signé'),

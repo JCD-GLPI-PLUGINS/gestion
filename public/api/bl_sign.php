@@ -361,6 +361,15 @@ if ((int)($survey['signed'] ?? 0) === 1) {
    ]);
 }
 
+// Contrôle départ : un PC non validé ne part pas. Une signature prise hors ligne (sign_replayed) est toujours gardée.
+$sign_replayed = api_sign_bool($input['sign_replayed'] ?? '0');
+if (!$sign_replayed) {
+   $depart = PluginGestionDepart::avantSignature([$survey_access_row]);
+   if (!$depart['autorise']) {
+      api_sign_end(403, ['ok' => false, 'error' => 'controle_depart', 'message' => $depart['message']]);
+   }
+}
+
 $technician_login = trim((string)($auth['tech_login'] ?? ''));
 $technician_label = trim((string)($auth['tech_label'] ?? ''));
 if ($technician_override_raw !== '') {
@@ -400,6 +409,12 @@ $payload = [
 
 if ($comment !== '') {
    $payload['comment'] = $comment;
+}
+if ($sign_replayed) {
+   $payload['sign_replayed'] = '1';
+}
+if (is_string($input['sign_captured_at'] ?? null)) {
+   $payload['sign_captured_at'] = $input['sign_captured_at'];
 }
 
 if (session_status() === PHP_SESSION_ACTIVE) {

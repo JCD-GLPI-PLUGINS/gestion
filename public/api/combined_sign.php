@@ -423,6 +423,31 @@ if ($needs_bl) {
    }
 }
 
+// Contrôle départ : un seul contrôle pour le bon ET le rapport, avant tout appel. Tout passe, ou rien n'est signé. Une
+// signature prise hors ligne (sign_replayed) est toujours gardée. Hotline et prise en charge ne sont pas des remises.
+$depart_bons   = $needs_bl ? array_values(array_filter(PluginGestionDepart::lignes([(int)$survey['id']]), static fn(array $row): bool => (int)$row['signed'] === 0)) : [];
+$depart_ticket = $needs_report && is_callable(['PluginRpDepart', 'vautRemise'])
+   && PluginRpDepart::vautRemise(['Form' => 'FormRapport', 'url' => $signature], PluginRpConfig::getInstance())
+   && !preg_match('/hotline|charge|fiche|formclient|prepa|atelier|workshop/i', $document_type)
+   && (new Ticket())->can($resolved_ticket_id, READ) ? $resolved_ticket_id : 0;
+if (!api_combined_bool($input['sign_replayed'] ?? '0') && ($depart_bons !== [] || $depart_ticket > 0)) {
+   $depart = PluginGestionDepart::avantSignature($depart_bons, $depart_ticket);
+   if (!$depart['autorise']) {
+      api_combined_end(403, ['ok' => false, 'error' => 'controle_depart', 'message' => $depart['message']]);
+   }
+}
+
+// La liste des PC est relue avant de signer : une ligne illisible ne doit pas laisser un bon signé sans son rapport. La
+// fiche de prise en charge et le rapport hotline n'ont pas de liste : elle n'est pas transmise.
+$materiels_ok = $needs_report && array_key_exists('materiels', $input) && is_callable(['PluginRpMateriel', 'fromApi'])
+   && !preg_match('/hotline|charge|fiche|formclient/i', $document_type);
+if ($materiels_ok) {
+   $materiels_error = PluginRpMateriel::fromApi($input['materiels'])[1];
+   if ($materiels_error !== '') {
+      api_combined_end(422, ['ok' => false, 'error' => 'invalid_materiels', 'message' => $materiels_error]);
+   }
+}
+
 if (session_status() === PHP_SESSION_ACTIVE) {
    session_write_close();
 }
@@ -452,6 +477,11 @@ if ($needs_bl) {
       'comment'                => $comment,
       'counter_invoice_client' => $counter_invoice_client ? 1 : 0,
    ];
+   foreach (['sign_replayed', 'sign_captured_at'] as $key) {
+      if (array_key_exists($key, $input)) {
+         $bl_payload[$key] = $input[$key];
+      }
+   }
    if ($technician_override !== '') {
       $bl_payload['technician_login'] = $technician_override;
       $bl_payload['technician'] = $technician_override;
@@ -502,11 +532,18 @@ if ($needs_report) {
       'description',
       'entity_group',
       'users_id_tech',
+      'materiels',
+      'serialnumber',
+      'sign_replayed',
+      'sign_captured_at',
    ];
    foreach ($passthrough as $key) {
       if (array_key_exists($key, $input)) {
          $report_payload[$key] = $input[$key];
       }
+   }
+   if (!$materiels_ok) {
+      unset($report_payload['materiels']);
    }
 
    $report_call = api_combined_http_call(

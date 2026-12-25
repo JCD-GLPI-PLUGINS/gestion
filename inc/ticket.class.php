@@ -856,6 +856,7 @@ class PluginGestionTicket extends CommonDBTM {
                // l'utilisateur (son entité) : le numéro vient du texte du ticket, pas d'un choix dans la liste.
                if ((int)$existing['tickets_id'] === 0 && PluginGestionCri::canAccessBl($existing)) {
                   $DB->update('glpi_plugin_gestion_surveys', ['tickets_id' => $ticket_id], ['id' => (int)$existing['id']]);
+                  PluginGestionDepart::archiver(PluginGestionDepart::lignes([(int)$existing['id']]));
                }
                continue; // deja sur un ticket => on ne touche pas (pas de doublon)
             }
