@@ -17,8 +17,14 @@ change.
 - **Configuration** : « Enregistrement dans ZenDoc par mail » s'appelle maintenant **Envoi vers la GED par mail**. L'adresse
   déjà saisie est gardée, l'envoi ne change pas.
 - Une ancienne image, qui ne servait plus, est retirée du dossier `public`.
+- Correction : une mise à jour de Gestion n'efface plus la tâche automatique **RpautoMail** de RP Auto. Avant, elle disparaissait
+  quand RP Auto était désactivé à ce moment-là, et ses envois s'arrêtaient sans message.
+- Correction, avec ou sans Contrôle départ : à la signature, le texte tapé juste avant dans **Commentaire interne** pouvait ne pas
+  être enregistré.
 
 **Mise à jour** : aucune colonne nouvelle. Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
+Avec RP Auto : vérifier ensuite que la tâche **RpautoMail** est dans **Configuration → Actions automatiques**. Elle manque ?
+`php bin/console plugin:install rpauto --force --username=glpi`, puis activer RP Auto.
 
 ## 1.8.11 — 2026-12-23
 
