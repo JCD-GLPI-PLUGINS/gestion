@@ -23,6 +23,12 @@ connaître GLPI (profils, entités, notifications, documents).
 | 7. Si besoin : tablettes, comptoir, signature à l'ajout de tâche | Même page | [Tablettes, comptoir, tâches](options.md) |
 | 8. Si besoin : applications mobiles | Même page, *API application tierce* | [API et applications](api.md) |
 
+## Avec le plugin Contrôle départ
+
+Facultatif. S'il est actif, un bon ne se signe que si son PC est validé. Rien à régler dans Gestion : les niveaux se choisissent
+dans **Configuration → Contrôle départ**. S'il tombe en panne, une signature faite en ligne est refusée avec un message ; le
+désactiver débloque tout. Voir [ce qui change pour les utilisateurs](../utilisateur/controle-depart.md).
+
 ## Les pages de ce guide
 
 - [Installation et mise à jour](installation.md)

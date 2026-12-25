@@ -68,6 +68,7 @@ ticket.
 2. [Faire signer un bon](signer.md) : la page la plus importante
 3. [Faire signer sur une tablette](tablette.md)
 4. [Faire signer à distance](signature-a-distance.md) : le client signe depuis un lien reçu par e-mail
+   Avec le plugin Contrôle départ : [ce qui change](controle-depart.md)
 5. [Suivre et retrouver les bons](suivre.md)
 6. [Les preuves de signature](preuves.md) : qui a signé, quand, et si le PDF est intact
 7. [Sur le terrain](terrain.md) : sans réseau, boutons flottants, planning, signature à l'ajout d'une tâche
