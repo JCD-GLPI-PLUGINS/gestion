@@ -70,7 +70,7 @@ appelle l'API sur un bon de test.
 | `combined_sign.php` | Bon et rapport (plugin RP) en un appel : modes `auto`, `bl`, `report`, `both`. |
 | `ticket_bls.php` | Les bons d'un ticket (numéros, état, date, lien d'aperçu). Le ticket doit être lisible par le compte. |
 | `bl_tracker.php` | Le numéro de suivi (tracker) lu dans un bon de Sage. Un bon déjà enregistré doit être visible du compte (ticket ou entité). |
-| `bl_transport_dispatch.php` | Bon envoyé par transporteur : appose « Envoyé par transporteur », archive et transmet à ZenDoc. Un bon déjà signé est ignoré ; un identifiant de requête évite les doublons. Demande le même droit que la signature. |
+| `bl_transport_dispatch.php` | Bon envoyé par transporteur : appose « Envoyé par transporteur », archive et transmet à la GED. Un bon déjà signé est ignoré ; un identifiant de requête évite les doublons. Demande le même droit que la signature. |
 | `device_checkin.php` | Une tablette se signale (enregistrement automatique, dernière connexion). Une nouvelle tablette est notée dans `plugin-gestion.log`. |
 | `device_poll_v2.php` | La tablette récupère la demande de signature en attente, pour un ticket que son compte peut lire. |
 | `device_submit_v2.php` / `device_refuse_v2.php` | La tablette renvoie la signature, ou le refus du client. Le ticket de la demande doit être lisible par le compte. |

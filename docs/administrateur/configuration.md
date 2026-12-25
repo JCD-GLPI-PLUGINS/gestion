@@ -38,7 +38,7 @@ Pour les relances et le lien de signature, voir la carte [Signature à distance]
 | **Signature sur ticket sans tâche (rapport impossible)** | Avec le plugin RP, quand le ticket n'a aucune tâche : afficher un message et un bouton **Signer le BL seul**, ou bloquer en exigeant une tâche. |
 | **Association automatique des BL aux tickets** | Oui : les numéros **BL + 6 chiffres** écrits dans un ticket sont rattachés tout seuls, à la création et à l'ouverture du ticket (bons de Sage). Seulement par un technicien : interface standard et *Gestion* ou *Documents à signer* en Lecture. Un ticket créé par un client, par mail ou par une tâche automatique est associé à sa première ouverture par un technicien. Le client Sage du bon n'est pas comparé à l'entité du ticket. Un bon déjà enregistré n'est rattaché que s'il n'a pas de ticket et qu'il est visible du technicien (son entité). |
 | **Modèle de notification** | Le modèle GLPI du mail au client (*Gestion Mail PDF*, créé à l'installation). Balises : `##gestion.document##` (le ou les bons signés) ; avec **Renvoyer par mail** seulement, `##gestion.id##`, `##gestion.tracker##` et `##gestion.url##`. Voir [Modèles de mails](#modèles-de-mails). |
-| **Enregistrement dans ZenDoc par mail** | Adresse qui reçoit une copie de chaque PDF signé (archivage). Vide : rien. |
+| **Envoi vers la GED par mail** | GED : gestion électronique de documents. Cette adresse reçoit une copie de chaque PDF signé. Vide : rien. |
 | **Envoi facture par mail** | Destinataires des documents scannés depuis la tablette. Plusieurs adresses séparées par une virgule, un point-virgule ou une espace : la première en destinataire, les autres en copie. |
 | **Modèle du mail « Facture scannée »** | Le modèle GLPI de ce mail (*Facture scannée depuis la tablette*, créé par le plugin). Balises : `##facture.fichier##`, `##facture.date##`. Sans modèle choisi, le plugin envoie son texte d'origine. |
 | **Conservation du PDF non signé après la signature** | Non : après la signature d'un bon **seul** venu du dossier local, l'original non signé et son document GLPI sont supprimés. La signature groupée (plusieurs bons, ou bons + rapport) garde toujours l'original. |
@@ -115,7 +115,7 @@ En bas de la page, cette carte montre les modèles du plugin (mail au client, fa
 2. Dans le texte HTML, cliquez dans la case vide à gauche du titre et insérez l'image.
 3. Réglez sa taille, puis enregistrez. L'image part dans le mail : le client la voit sans se connecter.
 
-Ajoutez de la même façon un nom ou une phrase, par exemple sous **Cordialement,**. Les mails vers ZenDoc et celui du
+Ajoutez de la même façon un nom ou une phrase, par exemple sous **Cordialement,**. Les mails vers la GED et celui du
 règlement comptoir gardent leur texte simple : ils n'ont pas de modèle.
 
 ## Positionnement des éléments

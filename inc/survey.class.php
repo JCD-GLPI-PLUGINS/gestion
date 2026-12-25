@@ -785,7 +785,7 @@ class PluginGestionSurvey extends CommonDBTM implements \Glpi\Search\DefaultSear
                   trim((string)($this->fields['transport_dispatched_at'] ?? '')) !== ''
                      ? 'Départ : ' . trim((string)$this->fields['transport_dispatched_at']) : '',
                   trim((string)($this->fields['zendoc_sent_at'] ?? '')) !== ''
-                     ? 'ZenDoc : ' . trim((string)$this->fields['zendoc_sent_at']) : '',
+                     ? 'GED : ' . trim((string)$this->fields['zendoc_sent_at']) : '',
                ]);
                echo "<tr class='tab_bg_1'><td>" . __('Traçabilité transport', 'gestion') . "</td><td>"
                   . htmlescape(implode(' · ', $transportDetails)) . "</td></tr>";

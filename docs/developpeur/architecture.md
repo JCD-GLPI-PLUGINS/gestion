@@ -89,7 +89,7 @@ sequenceDiagram
     T->>T: fusion (bons + rapport RP + pièces jointes)
     T->>F: <dossier>/<entité>/<année>/<mois>/ (création du dossier, arrêt en cas d'échec)
     T->>G: Document GLPI (entité du ticket, à défaut du bon, non récursif) rattaché au ticket, bons marqués signés
-    T->>G: mail client, ZenDoc, comptoir (selon la configuration)
+    T->>G: mail client, GED, comptoir (selon la configuration)
     T-->>N: PDF affiché ou retour au ticket
 ```
 

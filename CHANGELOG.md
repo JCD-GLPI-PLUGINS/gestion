@@ -14,6 +14,9 @@ change.
 - **API** : `bl_sign` et `combined_sign` répondent 403 `controle_depart` avec une phrase à montrer. Une liste `materiels`
   invalide est refusée avant de signer le bon.
 - Signature à distance : une relance à la main est refusée, avec sa raison, tant que le document n'est pas prêt.
+- **Configuration** : « Enregistrement dans ZenDoc par mail » s'appelle maintenant **Envoi vers la GED par mail**. L'adresse
+  déjà saisie est gardée, l'envoi ne change pas.
+- Une ancienne image, qui ne servait plus, est retirée du dossier `public`.
 
 **Mise à jour** : aucune colonne nouvelle. Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
 

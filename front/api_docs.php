@@ -325,10 +325,10 @@ curl -X GET "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_tra
 {"ok":true,"bl":"BL202852","tracker":"PI + EC","source":"glpi"}</code></pre>
   </div>
 
-  <div class="doc-card" data-doc-item data-search="bl_transport_dispatch transporteur zendoc facturation tampon idempotent request_id">
+  <div class="doc-card" data-doc-item data-search="bl_transport_dispatch transporteur ged zendoc facturation tampon idempotent request_id">
     <div class="doc-meta">POST <?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_transport_dispatch.php', ENT_QUOTES); ?></div>
     <h4>`bl_transport_dispatch.php` <span class="doc-tag">1.8.2</span></h4>
-    <p><?php echo __('Valide le départ transporteur d’un BL, appose un tampon logistique sur son PDF puis l’envoie à l’adresse `ZenDocMail` configurée.', 'gestion'); ?></p>
+    <p><?php echo __('Valide le départ transporteur d’un BL, appose un tampon logistique sur son PDF puis l’envoie à l’adresse de la GED (réglage « Envoi vers la GED par mail »).', 'gestion'); ?></p>
     <div class="doc-note">
       <span class="method method-post">POST</span>
       <?php echo __('Un BL déjà signé par le client est ignoré. `request_id` doit être stable : un rejeu retourne le résultat existant sans produire un second document.', 'gestion'); ?>
@@ -343,8 +343,8 @@ curl -X GET "<?php echo htmlspecialchars($rootdoc . '/plugins/gestion/api/bl_tra
         <tr><td><code>401 / 403</code></td><td><?php echo __('Authentification refusée ou signature distante désactivée.', 'gestion'); ?></td></tr>
         <tr><td><code>404</code></td><td><?php echo __('BL absent de la table des signatures Gestion.', 'gestion'); ?></td></tr>
         <tr><td><code>409</code></td><td><?php echo __('Un traitement du même BL est déjà en cours ; l’appel peut être rejoué.', 'gestion'); ?></td></tr>
-        <tr><td><code>422</code></td><td><?php echo __('Paramètre invalide ou adresse `ZenDocMail` non configurée.', 'gestion'); ?></td></tr>
-        <tr><td><code>502 / 503</code></td><td><?php echo __('Envoi ZenDoc non confirmé ou verrou de traitement indisponible. Aucun succès n’est enregistré et l’appel doit être retenté.', 'gestion'); ?></td></tr>
+        <tr><td><code>422</code></td><td><?php echo __('Paramètre invalide ou adresse de la GED non réglée.', 'gestion'); ?></td></tr>
+        <tr><td><code>502 / 503</code></td><td><?php echo __('Envoi vers la GED non confirmé ou verrou de traitement indisponible. Aucun succès n’est enregistré et l’appel doit être retenté.', 'gestion'); ?></td></tr>
       </tbody>
     </table>
   </div>

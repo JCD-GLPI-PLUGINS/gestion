@@ -70,7 +70,10 @@
                entity_restrict: 0,
                helper: __('Balises disponibles', 'gestion') ~ ' — ##gestion.document##, ##gestion.id##, ##gestion.tracker##, ##gestion.url##.',
             }) }}
-            {{ fields.textField('ZenDocMail', zendoc_mail, __('Enregistrement dans ZenDoc par mail', 'gestion'), {id: 'ZenDocMail'}) }}
+            {{ fields.textField('ZenDocMail', zendoc_mail, __('Envoi vers la GED par mail', 'gestion'), {
+               id: 'ZenDocMail',
+               helper: __('GED : gestion électronique de documents. Cette adresse reçoit une copie de chaque PDF signé. Vide : aucun envoi.', 'gestion'),
+            }) }}
             {{ fields.textField('InvoiceMail', invoice_mail, __('Envoi facture par mail', 'gestion'), {id: 'InvoiceMail'}) }}
             {{ fields.dropdownField('NotificationTemplate', 'gabarit_invoice', invoice_template, __('Modèle du mail « Facture scannée »', 'gestion'), {
                display_emptychoice: 1,

@@ -34,7 +34,7 @@
          },
       }) }}
 
-      {% include '@gestion/config.html.twig' %}
+      {% include '@gestion/config_general.html.twig' %}
 
       {{ call_plugin_hook(constant('Glpi\\Plugin\\Hooks::POST_ITEM_FORM'), {
          item: item,

@@ -3,7 +3,7 @@
  * Migration 1.8.1 -> 1.8.2
  *
  * Distingue une signature client d'une validation automatique au départ du
- * transporteur et garde la preuve de l'envoi du document vers ZenDoc.
+ * transporteur et garde la preuve de l'envoi du document vers la GED.
  */
 function update_181_182(): void
 {

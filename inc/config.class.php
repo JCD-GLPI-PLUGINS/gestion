@@ -835,7 +835,7 @@ Session-Token: &lt;session_token_v1&gt;   (obtenu via initSession)</code></pre>
       ] : null;
       $stored_sage_token = $config->fields['SageToken'] ?? '';
 
-      TemplateRenderer::getInstance()->display('@gestion/config_form.html.twig', [
+      TemplateRenderer::getInstance()->display('@gestion/config_page.html.twig', [
          'item'                   => $config,
          'form_action'            => $config->getFormURL(),
          'plugin_csrf_token'      => Session::getNewCSRFToken(true),

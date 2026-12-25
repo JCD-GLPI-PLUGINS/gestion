@@ -133,7 +133,7 @@ function plugin_gestion_install() { // fonction installation du plugin
    }
 
    // update_181_182 : validation automatique d'un BL remis au transporteur,
-   // avec traçabilité et envoi idempotent vers ZenDoc.
+   // avec traçabilité et envoi idempotent vers la GED.
    $update182 = dirname(__FILE__) . '/install/update_181_182.php';
    if (file_exists($update182)) {
       require_once $update182;

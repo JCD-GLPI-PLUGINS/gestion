@@ -858,20 +858,20 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
             }
             if ($is_transport_dispatch) {
                 if (!is_file($outputPathTemp) || ($transport_pdf_size = filesize($outputPathTemp)) === false || $transport_pdf_size <= 0) {
-                    throw new RuntimeException("Le PDF du BL est introuvable ou vide : envoi ZenDoc annulé.");
+                    throw new RuntimeException("Le PDF du BL est introuvable ou vide : envoi vers la GED annulé.");
                 }
                 // MailSend expédie volontairement les pièces jointes > 15 Mo sans le PDF.
                 // Ce comportement est acceptable pour une notification, mais jamais pour
-                // ZenDoc : sans le BL joint, la facturation ne doit pas être déclarée faite.
+                // la GED : sans le BL joint, la facturation ne doit pas être déclarée faite.
                 if ($transport_pdf_size > 15 * 1024 * 1024) {
-                    throw new RuntimeException("Le PDF du BL dépasse 15 Mo : envoi ZenDoc annulé pour éviter un mail sans pièce jointe.");
+                    throw new RuntimeException("Le PDF du BL dépasse 15 Mo : envoi vers la GED annulé pour éviter un mail sans pièce jointe.");
                 }
             }
             $zendoc_ok = $mailer->MailSend(
                 $config->fields['ZenDocMail'],
                 0,
                 $outputPathTemp,
-                "Envoyé vers ZenDoc",
+                "Envoyé vers la GED",
                 $id_survey = NULL,
                 $tracker = NULL,
                 $webUrl = NULL,
@@ -883,7 +883,7 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
                 $DB->update('glpi_plugin_gestion_surveys', ['zendoc_sent_at' => date('Y-m-d H:i:s')], ['id' => $id_document]);
             }
             if (!$zendoc_ok && $is_transport_dispatch) {
-                throw new RuntimeException("Échec de l'envoi du BL vers ZenDoc.");
+                throw new RuntimeException("Échec de l'envoi du BL vers la GED.");
             }
         }
     }
