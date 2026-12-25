@@ -28,6 +28,9 @@
  * (`PluginGestionReminder::cronGestionPdf`) est conservée, avec son état, sa
  * fréquence et son historique.
  *
+ * « RP Auto » est aussi un vrai plugin, avec la même tâche. GLPI le désactive pendant une mise à jour de RP : sa classe
+ * n'est alors pas chargée, et la tâche paraîtrait fantôme. Installé, même désactivé, il garde la sienne.
+ *
  * Idempotente : sans ligne fantôme, la fonction ne fait rien.
  */
 function update_180_181() {
@@ -94,14 +97,16 @@ function update_180_181() {
       return;
    }
 
+   $rpauto   = $DB->request(['SELECT' => 'state', 'FROM' => 'glpi_plugins', 'WHERE' => ['directory' => 'rpauto']])->current();
+   $rpauto   = $rpauto !== null && !in_array((int)$rpauto['state'], [Plugin::NOTINSTALLED, Plugin::TOBECLEANED], true);
    $iterator = $DB->request([
       'SELECT' => ['id', 'itemtype', 'name'],
       'FROM'   => 'glpi_crontasks',
       'WHERE'  => [
-         'OR' => [
-            ['itemtype' => ['LIKE', 'PluginRpauto%']],
-            ['itemtype' => ['LIKE', 'PluginGestion%']],
-         ],
+         'OR' => array_merge(
+            [['itemtype' => ['LIKE', 'PluginGestion%']]],
+            $rpauto ? [] : [['itemtype' => ['LIKE', 'PluginRpauto%']]]
+         ),
       ],
    ]);
 

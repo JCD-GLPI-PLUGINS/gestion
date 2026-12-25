@@ -18,6 +18,7 @@
  *    (ajax/scan.php) ne montrent un bon trouvé par son numéro que s'il passe PluginGestionCri::canAccessBl() ;
  *  - GLPI servi à la racine du site (1.8.9) : scripts_gestion.js prend CFG_GLPI.root_doc même vide ;
  *  - bon retrouvé par le code scanné au départ (1.8.12), PluginGestionDepart::parNumero() ;
+ *  - tâche automatique de RP Auto gardée pendant une mise à jour (1.8.12) ;
  *  - aucune fonction déclarée dans une fonction sans garde function_exists() (« Cannot redeclare »).
  *
  * Usage : php test_regles.php <dossier GLPI>
@@ -48,6 +49,28 @@ $DB->insert('glpi_plugin_gestion_surveys', ['tickets_id' => 0, 'entities_id' => 
 $survey = new PluginGestionSurvey();
 $survey->getFromDB((int) $DB->insertId());
 $check('fiche : getName() rend le nom du fichier', $survey->getName() === 'BL900001_CI.pdf', (string) $survey->getName());
+
+// --- Mise à jour : la tâche de RP Auto, désactivé par GLPI pendant ce temps, reste -------------------------------------
+$tache = ['itemtype' => 'PluginRpautoReminder', 'name' => 'RpautoMailEssai'];
+$rpauto = $DB->request(['FROM' => 'glpi_plugins', 'WHERE' => ['directory' => 'rpauto']])->current();
+require_once "$plugin/install/update_180_181.php";
+$reste = static function (?int $state) use ($DB, $tache): int {
+    $DB->delete('glpi_plugins', ['directory' => 'rpauto']);
+    if ($state !== null) {
+        $DB->insert('glpi_plugins', ['directory' => 'rpauto', 'name' => 'RP Auto', 'version' => '0', 'state' => $state]);
+    }
+    $DB->delete('glpi_crontasks', $tache);
+    $DB->insert('glpi_crontasks', $tache + ['frequency' => DAY_TIMESTAMP, 'state' => 1]);
+    update_180_181();
+    return countElementsInTable('glpi_crontasks', $tache);
+};
+$vus = array_map($reste, [Plugin::NOTACTIVATED, Plugin::NOTUPDATED, Plugin::NOTINSTALLED, null]);
+$check('mise à jour : la tâche de RP Auto reste s\'il est installé, une tâche orpheline part', $vus === [1, 1, 0, 0], json_encode($vus));
+$DB->delete('glpi_crontasks', $tache);
+$DB->delete('glpi_plugins', ['directory' => 'rpauto']);
+if ($rpauto !== null) {
+    $DB->insert('glpi_plugins', $rpauto);
+}
 
 // --- Colonnes par défaut de la liste -----------------------------------------------------------------------------
 $countPrefs = static function (int $user) use ($DB): int {
