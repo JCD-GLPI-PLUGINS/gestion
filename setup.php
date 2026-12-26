@@ -11,7 +11,7 @@ define('PLUGIN_GESTION_VERSION', '1.8.12'); // version du plugin
  *
  * À incrémenter à chaque modification d'un fichier de public/js ou public/css.
  */
-define('PLUGIN_GESTION_ASSETS_REV', '53');
+define('PLUGIN_GESTION_ASSETS_REV', '54');
 $_SESSION['PLUGIN_GESTION_VERSION'] = PLUGIN_GESTION_VERSION;
 
 /**
