@@ -164,6 +164,7 @@ foreach (['device_poll_v2', 'device_submit_v2', 'device_refuse_v2', 'device_dire
     $check("signature déportée coupée : $ep répond 503, après le contrôle du compte et avant toute écriture",
         $right !== false && $off !== false && $right < $off && $off < ($writes ? min($writes) : PHP_INT_MAX));
 }
+$check('signature sur tablette : datée à l\'heure de la base, qui la compare ensuite', str_contains($fileCode('public/api/device_submit_v2.php'), "'date_mod'     => PluginGestionProof::now()"));
 // Choix voulu : l'enregistrement des tablettes et l'envoi d'un scan par mail restent ouverts.
 foreach (['device_checkin', 'device_send_invoice'] as $ep) {
     $check("signature déportée coupée : $ep n'en dépend pas", !str_contains($fileCode("public/api/$ep.php"), 'RemoteSignatureOn'));
