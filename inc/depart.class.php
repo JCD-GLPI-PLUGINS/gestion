@@ -137,7 +137,8 @@ class PluginGestionDepart {
       $bons = [];
       foreach ($tickets === [] ? [] : $DB->request(['FROM' => 'glpi_plugin_gestion_surveys', 'WHERE' => ['tickets_id' => $tickets, 'signed' => 0], 'ORDER' => 'id', 'LIMIT' => 20]) as $row) {
          if (!in_array((int)$row['id'], $ids, true)) {
-            $bons[] = ['numero' => self::numero($row), 'texte' => static fn(): string => self::texte($row)];
+            $bons[] = ['numero' => self::numero($row), 'surveys_id' => (int)$row['id'], 'entities_id' => (int)$row['entities_id'],
+                       'texte' => static fn(): string => self::texte($row)];
          }
       }
       return $bons;
