@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 1.8.12 — 2026-12-25
+## 1.9.0 — 2026-12-26
 
 Gestion se relie au nouveau plugin **Contrôle départ** : un bon ne se signe que si son PC est validé. Sans ce plugin, rien ne
 change.
@@ -528,7 +528,7 @@ Mêmes corrections que la 1.8.4 de GLPI 11.
   appareil au lieu d'« Enregistrer ». Les actions des appareils ne sont plus des boutons d'envoi du formulaire :
   Entrée dans un champ ne peut plus bannir un appareil.
 
-## 1.9.0 — 2026-10-12
+## 1.9.0, ancienne numérotation de GLPI 12 — 2026-10-12
 
 Première version pour GLPI 12 (12.0.x). La série 1.8.x reste celle de GLPI 11.
 
