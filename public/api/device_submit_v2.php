@@ -233,7 +233,7 @@ foreach ($candidates as $candidate) {
 $updateData = [
     'status'       => 'done',
     'signer_name'  => $signerName,
-    'date_mod'     => date('Y-m-d H:i:s'),
+    'date_mod'     => PluginGestionProof::now(), // l'heure de la base : c'est elle qui la compare ensuite
     $sigCol        => $signatureB64,
 ];
 if ($signerEmail !== '') {
