@@ -713,7 +713,7 @@ class PluginGestionCri extends CommonDBTM {
                echo '<button type="button" onclick="document.getElementById(\'capture-file-input\').click();" id="capture-file-btn" class="file-add-btn" title="Prendre des photos ou joindre un PDF"><i class="ti ti-camera"></i> Photo / PDF</button>';
             echo '</div>';
             echo '<div class="form-content">';
-               echo '<div style="margin-top:8px;font-size:0.85em;color:#666;">';
+               echo '<div style="margin-top:8px;font-size:0.85em;color:var(--tblr-secondary,#666);">';
                   echo '<span id="capture-photo-counter">0/6 image(s) ajoutée(s)</span>';
                   echo ' &mdash; ';
                   echo '<span id="capture-pdf-counter">0/1 PDF ajouté</span>';
@@ -1818,7 +1818,7 @@ class PluginGestionCri extends CommonDBTM {
             <button type="button" onclick="document.getElementById('capture-file-input').click();" id="capture-file-btn" class="file-add-btn" title="Prendre des photos ou joindre un PDF"><i class="ti ti-camera"></i> Photo / PDF</button>
          </div>
          <div class="form-content">
-            <div style="margin-top:8px;font-size:0.85em;color:#666;">
+            <div style="margin-top:8px;font-size:0.85em;color:var(--tblr-secondary,#666);">
                <span id="capture-photo-counter">0/6 image(s) ajoutée(s)</span>
                &mdash;
                <span id="capture-pdf-counter">0/1 PDF ajouté</span>
@@ -2272,7 +2272,7 @@ class PluginGestionCri extends CommonDBTM {
       ob_start();
       echo '<div class="form-card"><div class="form-label">Bons de livraison à signer (' . count($bls) . ')</div>';
       echo '<div class="form-content">';
-      echo '<div style="font-size:.85em;color:#666;margin-bottom:6px;">'
+      echo '<div style="font-size:.85em;color:var(--tblr-secondary,#666);margin-bottom:6px;">'
          . ($check_only > 0
             ? 'Cochez un autre BL pour le signer en même temps.'
             : 'Décochez un BL pour ne pas le signer maintenant.')
@@ -2283,7 +2283,7 @@ class PluginGestionCri extends CommonDBTM {
          echo '<div class="form-card" style="border:1px solid #dee2e6;">';
          echo '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;text-align:left;">';
          echo '<input type="checkbox" id="gestion_bl_chk_' . (int)$b->id . '" name="bl_ids[]" value="' . (int)$b->id . '"' . $checked . ' style="flex:0 0 auto;width:18px;height:18px;min-width:18px;max-width:18px;margin:0;padding:0;cursor:pointer;">';
-         echo '<label for="gestion_bl_chk_' . (int)$b->id . '" style="flex:1 1 auto;min-width:0;margin:0;cursor:pointer;font-size:16px;font-weight:700;color:#343a40;overflow-wrap:anywhere;">' . htmlspecialchars((string)$b->bl, ENT_QUOTES) . '</label>';
+         echo '<label for="gestion_bl_chk_' . (int)$b->id . '" style="flex:1 1 auto;min-width:0;margin:0;cursor:pointer;font-size:16px;font-weight:700;color:var(--tblr-body-color,#343a40);overflow-wrap:anywhere;">' . htmlspecialchars((string)$b->bl, ENT_QUOTES) . '</label>';
          if (!empty($url)) {
             echo '<a href="' . htmlspecialchars($url, ENT_QUOTES) . '" target="_blank" class="pdf-link" style="flex:0 0 auto;white-space:nowrap;">Voir le PDF</a>';
          }
@@ -2351,7 +2351,7 @@ class PluginGestionCri extends CommonDBTM {
             echo '<button type="button" onclick="document.getElementById(\'capture-file-input\').click();" id="capture-file-btn" class="file-add-btn" title="Prendre des photos ou joindre un PDF"><i class="ti ti-camera"></i> Photo / PDF</button>';
          echo '</div>';
          echo '<div class="form-content">';
-            echo '<div style="margin-top:8px;font-size:0.85em;color:#666;">';
+            echo '<div style="margin-top:8px;font-size:0.85em;color:var(--tblr-secondary,#666);">';
                echo '<span id="capture-photo-counter">0/6 image(s) ajoutée(s)</span> &mdash; <span id="capture-pdf-counter">0/1 PDF ajouté</span>';
             echo '</div>';
             echo '<div id="capture-file-list" style="margin-top:8px;"></div>';

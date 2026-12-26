@@ -21,6 +21,7 @@ change.
   quand RP Auto était désactivé à ce moment-là, et ses envois s'arrêtaient sans message.
 - Correction, avec ou sans Contrôle départ : à la signature, le texte tapé juste avant dans **Commentaire interne** pouvait ne pas
   être enregistré.
+- Correction, avec ou sans Contrôle départ : avec un **thème sombre** de GLPI, la fenêtre de signature est lisible.
 
 **Mise à jour** : aucune colonne nouvelle. Copier le dossier de la version prévue pour votre GLPI, puis choisir « Mettre à jour » et « Activer » dans **Configuration → Plugins**.
 Avec RP Auto : vérifier ensuite que la tâche **RpautoMail** est dans **Configuration → Actions automatiques**. Elle manque ?
