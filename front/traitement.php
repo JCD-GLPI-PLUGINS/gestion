@@ -805,7 +805,7 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
         try {
             PluginPrintgestionTracking::onGestionBlSigned();
         } catch (Throwable $e) {
-            Toolbox::logError('Print Gestion : passage en livrée après signature impossible, à reprendre par sa tâche automatique : ' . $e->getMessage());
+            PluginGestionLogger::error('printgestion', 'Print Gestion : passage en livrée après signature impossible, à reprendre par sa tâche automatique : ' . $e->getMessage());
         }
     }
 
@@ -1075,7 +1075,7 @@ if ($pdf->Output('F', $outputPathTemp) === '') {
             try {
                 PluginPrintgestionTracking::onGestionBlSigned();
             } catch (Throwable $e) {
-                Toolbox::logError('Print Gestion : passage en livrée après signature impossible, à reprendre par sa tâche automatique : ' . $e->getMessage());
+                PluginGestionLogger::error('printgestion', 'Print Gestion : passage en livrée après signature impossible, à reprendre par sa tâche automatique : ' . $e->getMessage());
             }
         }
 
