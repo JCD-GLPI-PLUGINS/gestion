@@ -1,6 +1,6 @@
 # Journal des changements
 
-## 1.8.12 — 2026-12-25
+## 1.9.0 — 2026-12-26
 
 Gestion se relie au nouveau plugin **Contrôle départ** : un bon ne se signe que si son PC est validé. Sans ce plugin, rien ne
 change.

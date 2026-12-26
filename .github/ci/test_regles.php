@@ -17,8 +17,8 @@
  *  - bon déjà enregistré (1.8.9) : *Ajouter* (front/survey.form.php) et le bouton Scanner / Rechercher
  *    (ajax/scan.php) ne montrent un bon trouvé par son numéro que s'il passe PluginGestionCri::canAccessBl() ;
  *  - GLPI servi à la racine du site (1.8.9) : scripts_gestion.js prend CFG_GLPI.root_doc même vide ;
- *  - bon retrouvé par le code scanné au départ (1.8.12), PluginGestionDepart::parNumero() ;
- *  - tâche automatique de RP Auto gardée pendant une mise à jour (1.8.12) ;
+ *  - bon retrouvé par le code scanné au départ (1.9.0), PluginGestionDepart::parNumero() ;
+ *  - tâche automatique de RP Auto gardée pendant une mise à jour (1.9.0) ;
  *  - aucune fonction déclarée dans une fonction sans garde function_exists() (« Cannot redeclare »).
  *
  * Usage : php test_regles.php <dossier GLPI>
@@ -349,7 +349,7 @@ $check('fonctions : isCurrentUserAuthorized() n\'est plus déclarée', $redeclar
 $check('fonctions : toute fonction déclarée dans une fonction est gardée par function_exists()', $unguarded === [],
     implode(', ', $unguarded));
 
-// --- Contrôle départ (1.8.12) --------------------------------------------------------------------------------------
+// --- Contrôle départ (1.9.0) --------------------------------------------------------------------------------------
 // Un PC pas validé ne part pas : chaque chemin de signature demande avant d'écrire quoi que ce soit. Et rien ne dépend des
 // tables de l'autre plugin, qui reste facultatif.
 foreach ([
