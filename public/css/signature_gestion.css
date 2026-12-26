@@ -1103,3 +1103,51 @@ a.btn[href*="signature_bl=1"]:focus {
    border-color: var(--tblr-primary-darken) !important;
    filter: brightness(0.9);
 }
+
+/*
+ * Thème sombre de GLPI : les fenêtres prennent ses couleurs. Rien ne change dans un thème clair.
+ * La zone à signer, les images et les aperçus restent sur fond blanc.
+ */
+:root[data-glpi-theme-dark="1"] .form-card,
+:root[data-glpi-theme-dark="1"] .signature-sub-card {
+    background: var(--tblr-bg-surface);
+    border-color: var(--tblr-border-color);
+}
+
+:root[data-glpi-theme-dark="1"] .signature-card {
+    background: color-mix(in srgb, var(--tblr-body-color) 12%, var(--tblr-bg-surface));
+}
+
+:root[data-glpi-theme-dark="1"] .form-label {
+    color: var(--tblr-body-color);
+    border-bottom-color: var(--tblr-border-color);
+}
+
+:root[data-glpi-theme-dark="1"] .signature-sub-title,
+:root[data-glpi-theme-dark="1"] .document-title,
+:root[data-glpi-theme-dark="1"] .signed-details p,
+:root[data-glpi-theme-dark="1"] .signed-details strong {
+    color: var(--tblr-body-color);
+}
+
+:root[data-glpi-theme-dark="1"] .gestion-loader-text {
+    color: color-mix(in srgb, var(--tblr-body-color) 75%, transparent);
+}
+
+:root[data-glpi-theme-dark="1"] .signed-details {
+    border-top-color: var(--tblr-border-color);
+}
+
+:root[data-glpi-theme-dark="1"] .pdf-link:not(:hover) {
+    color: #6cb2ff;
+    border-color: #6cb2ff;
+}
+
+:root[data-glpi-theme-dark="1"] .file-add-btn:not(:hover) {
+    color: #6bd188;
+    border-color: #6bd188;
+}
+
+:root[data-glpi-theme-dark="1"] .form-container .btn-outline-secondary {
+    color: var(--tblr-body-color);
+}
