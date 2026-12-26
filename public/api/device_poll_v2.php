@@ -198,7 +198,7 @@ if (!empty($row['parameters'])) {
     if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
         // Supprimer toute clé relative à base_description / base_info si présente par legacy
         // Bons et atelier : pour Contrôle départ, la tablette n'en a pas l'usage.
-        unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items'], $decoded['bl_ids'], $decoded['cd_atelier']);
+        unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items'], $decoded['bl_ids'], $decoded['cd_atelier'], $decoded['cd_par_atelier']);
         $parameters = $decoded;
     }
 }

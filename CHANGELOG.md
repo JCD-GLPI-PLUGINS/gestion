@@ -8,7 +8,7 @@ change.
 - **Fenêtre de signature** : une carte montre l'état de chaque PC. La signature s'ouvre toute seule dès la validation.
 - **Rapport et bon ensemble** : un seul contrôle, avant d'enregistrer l'un ou l'autre.
 - **Tablette et signature à distance** : la demande attend la validation. À distance, avec plusieurs bons, ceux qui sont prêts
-  partent.
+  partent. Elle se juge avec le compte qui l'a faite, pas avec celui de la tablette.
 - **Hors ligne** et **transporteur** : jamais bloqués. Les responsables sont prévenus si le PC n'était pas validé.
 - **« Signé = Oui »** depuis la liste : les bons dont le PC n'est pas validé restent non signés, le message dit lesquels.
 - **API** : `bl_sign` et `combined_sign` répondent 403 `controle_depart` avec une phrase à montrer. Une liste `materiels`

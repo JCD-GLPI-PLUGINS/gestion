@@ -26,7 +26,7 @@ connaître GLPI (profils, entités, notifications, documents).
 ## Avec le plugin Contrôle départ
 
 Facultatif. S'il est actif, un bon ne se signe que si son PC est validé. Rien à régler dans Gestion : les niveaux se choisissent
-dans **Configuration → Contrôle départ**. S'il tombe en panne, une signature faite en ligne est refusée avec un message ; le
+dans **Configuration → Générale**, onglet **Contrôle départ**. S'il tombe en panne, une signature faite en ligne est refusée avec un message ; le
 désactiver débloque tout. Voir [ce qui change pour les utilisateurs](../utilisateur/controle-depart.md).
 
 ## Les pages de ce guide

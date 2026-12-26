@@ -116,6 +116,7 @@ try {
         $parameters = $parameters_raw;
     }
 
+    $decoded = [];
     if ($parameters !== '') {
         $decoded = json_decode($parameters, true);
         if (!is_array($decoded)) {
@@ -125,6 +126,9 @@ try {
         }
         // Supprimer base_description / base_info s'ils arrivent en legacy
         unset($decoded['base_description'], $decoded['base_info'], $decoded['base_items']);
+    }
+    $decoded = PluginGestionDepart::marquer($decoded);
+    if ($decoded !== [] || $parameters !== '') {
         $parameters_json = json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 

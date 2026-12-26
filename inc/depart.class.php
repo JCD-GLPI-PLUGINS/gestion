@@ -189,14 +189,15 @@ class PluginGestionDepart {
    /**
     * Ce qui empêche un bon de partir, sans rien enregistrer. Vide : rien.
     *
-    * @param bool $lire faux pour une simple liste : le PDF n'est pas ouvert, seule la comparaison déjà faite compte
+    * @param bool  $lire    faux pour une simple liste : le PDF n'est pas ouvert, seule la comparaison déjà faite compte
+    * @param ?bool $demande demande de signature lue plus tard : venait-elle d'un compte de l'atelier ? null : la personne connectée
     */
-   static function blocage(array $rows, int $tickets_id = 0, bool $lire = true, ?bool $atelier = null): string {
+   static function blocage(array $rows, int $tickets_id = 0, bool $lire = true, ?bool $atelier = null, ?bool $demande = null): string {
       if (!self::actif()) {
          return '';
       }
       try {
-         $decision = PluginControledepartPasserelle::peutPartir(self::sujet($rows, $tickets_id, $lire, $atelier));
+         $decision = PluginControledepartPasserelle::peutPartir(self::sujet($rows, $tickets_id, $lire, $atelier) + ['par_atelier' => $demande]);
          return $decision['autorise'] ? '' : $decision['message'];
       } catch (\Throwable $e) {
          return self::message($e);
@@ -310,7 +311,7 @@ class PluginGestionDepart {
     * Ce que la fenêtre fait signer sur la tablette. Une fiche de prise en charge se signe au dépôt et un rapport hotline ne
     * touche aucun PC : ils ne sont pas concernés.
     *
-    * @return array{type:string,bons:?int[],atelier:bool}|null null : pas une remise. `bons` à null : page ouverte avant cette
+    * @return array{type:string,bons:?int[],atelier:bool,demande:bool}|null null : pas une remise. `bons` à null : page ouverte avant cette
     *         version, qui ne les nomme pas
     */
    private static function demandeTablette(?string $parametres): ?array {
@@ -323,11 +324,13 @@ class PluginGestionDepart {
          'type'    => $type,
          'bons'    => is_array($params['bl_ids'] ?? null) ? array_values(array_filter(array_map('intval', array_filter($params['bl_ids'], 'is_scalar')))) : null,
          'atelier' => !empty($params['cd_atelier']),
+         'demande' => !empty($params['cd_par_atelier']),
       ];
    }
 
    /**
-    * Demande de signature sur la tablette : ce qui l'empêche, ou vide.
+    * Demande de signature sur la tablette : ce qui l'empêche, ou vide. Relue ensuite avec le compte de la tablette : seul celui
+    * qui a demandé compte.
     *
     * @param bool $noter vrai quand la demande se crée : le refus laisse une trace
     */
@@ -336,10 +339,12 @@ class PluginGestionDepart {
       if (!self::actif() || $asked === null) {
          return '';
       }
-      $rows   = array_values(array_filter(self::lignes($asked['bons'] ?? []), static fn(array $row): bool => (int)$row['tickets_id'] === $tickets_id && (int)$row['signed'] === 0));
-      $ticket = $rows === [] || $asked['type'] === 'rapport' ? $tickets_id : 0;
+      // Bons pas nommés : tous ceux du ticket qui restent à signer, plutôt que de les laisser passer.
+      $ids    = $asked['bons'] ?? array_column(self::autres([$tickets_id]), 'surveys_id');
+      $rows   = array_values(array_filter(self::lignes($ids), static fn(array $row): bool => (int)$row['tickets_id'] === $tickets_id && (int)$row['signed'] === 0));
+      $ticket = $rows === [] || $asked['bons'] === null || $asked['type'] === 'rapport' ? $tickets_id : 0;
       if (!$noter) {
-         return self::blocage($rows, $ticket, true, $asked['atelier']);
+         return self::blocage($rows, $ticket, true, $asked['atelier'], $asked['demande']);
       }
       $decision = self::avantSignature($rows, $ticket, false, $asked['atelier']);
       return $decision['autorise'] ? '' : $decision['message'];
@@ -371,6 +376,13 @@ class PluginGestionDepart {
          && ($asked['bons'] === null || (array_diff(array_map('intval', $bons), $asked['bons']) === [] && (!$rapport || $asked['type'] === 'rapport')));
    }
 
+   /** Demande de signature : le serveur y note si elle vient d'un compte de l'atelier, quoi que dise le navigateur. */
+   static function marquer(array $demande): array {
+      unset($demande['cd_par_atelier']);
+      return self::actif() && is_callable(['PluginControledepartPasserelle', 'compteAtelier']) && PluginControledepartPasserelle::compteAtelier()
+         ? $demande + ['cd_par_atelier' => 1] : $demande;
+   }
+
    /** Demande de signature à distance dont un PC n'est pas encore validé : la page du client attend. */
    static function demandeBloquee(array $request): bool {
       if (!self::actif()) {
@@ -381,7 +393,7 @@ class PluginGestionDepart {
       $rows    = array_filter(self::lignes(array_filter($ids, 'is_scalar')), static fn(array $row): bool => (int)$row['signed'] === 0);
       $report  = (string)($request['kind'] ?? '') === 'combined' && empty($payload['bl_only']);
       return ($rows !== [] || $report)
-         && self::blocage(array_values($rows), $report ? (int)$request['tickets_id'] : 0, true, !empty($payload['cd_atelier'])) !== '';
+         && self::blocage(array_values($rows), $report ? (int)$request['tickets_id'] : 0, true, !empty($payload['cd_atelier']), !empty($payload['cd_par_atelier'])) !== '';
    }
 
    // ---- Après une signature --------------------------------------------------------------------------------------------

@@ -172,6 +172,9 @@ sont traités comme avant.
 
 **Rapport et bon ensemble** : un seul contrôle avant les deux, et Gestion enregistre le départ.
 
+**Demande de signature** (tablette, à distance) : `marquer()` note, à sa création, si elle vient d'un compte de l'atelier
+(`cd_par_atelier`, toujours écrit par le serveur). Relue ensuite, elle se juge avec cette note, jamais avec le compte de la tablette.
+
 ## Contrôles d'accès
 
 Depuis la 1.8.9, chaque point d'entrée vérifie le droit **et** l'accès au bon.
